@@ -1,14 +1,14 @@
 <h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><img src="docs/readme/banner-light.svg" width="860" alt="Orbit: one app for all of daily life"></picture></h1>
 
 <p align="center">
-<a href="#today"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-today-dark.svg"><img src="docs/readme/tab-today-light.svg" width="92" alt="Today"></picture></a>
-<a href="#study"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-study-dark.svg"><img src="docs/readme/tab-study-light.svg" width="92" alt="Study"></picture></a>
-<a href="#calendar"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-calendar-dark.svg"><img src="docs/readme/tab-calendar-light.svg" width="92" alt="Calendar"></picture></a>
-<a href="#money"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-money-dark.svg"><img src="docs/readme/tab-money-light.svg" width="92" alt="Money"></picture></a>
-<a href="#health"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-health-dark.svg"><img src="docs/readme/tab-health-light.svg" width="92" alt="Health"></picture></a>
-<a href="#look-back"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-back-dark.svg"><img src="docs/readme/tab-back-light.svg" width="92" alt="Look back"></picture></a>
-<a href="#bucket"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-bucket-dark.svg"><img src="docs/readme/tab-bucket-light.svg" width="92" alt="Bucket"></picture></a>
-<a href="#settings"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-settings-dark.svg"><img src="docs/readme/tab-settings-light.svg" width="92" alt="Settings"></picture></a>
+<a href="#today-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-today-dark.svg"><img src="docs/readme/tab-today-light.svg" width="92" alt="Today"></picture></a>
+<a href="#study-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-study-dark.svg"><img src="docs/readme/tab-study-light.svg" width="92" alt="Study"></picture></a>
+<a href="#calendar-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-calendar-dark.svg"><img src="docs/readme/tab-calendar-light.svg" width="92" alt="Calendar"></picture></a>
+<a href="#money-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-money-dark.svg"><img src="docs/readme/tab-money-light.svg" width="92" alt="Money"></picture></a>
+<a href="#health-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-health-dark.svg"><img src="docs/readme/tab-health-light.svg" width="92" alt="Health"></picture></a>
+<a href="#look-back-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-back-dark.svg"><img src="docs/readme/tab-back-light.svg" width="92" alt="Look back"></picture></a>
+<a href="#bucket-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-bucket-dark.svg"><img src="docs/readme/tab-bucket-light.svg" width="92" alt="Bucket"></picture></a>
+<a href="#settings-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-settings-dark.svg"><img src="docs/readme/tab-settings-light.svg" width="92" alt="Settings"></picture></a>
 </p>
 
 Orbit is one app for daily life: check-ins, study, calendar, money, health, and a look back at how things have been going. It replaces several separate apps, and everything syncs between phone, tablet and computer.
@@ -16,45 +16,45 @@ Orbit is one app for daily life: check-ins, study, calendar, money, health, and 
 It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iPhone and iPad app that adds reminders.
 
 > [!TIP]
-> **New here?** Do [First time setup](#first-time-setup), then [Your first day](#your-first-day). Skip the rest until you need it.
+> **New here?** Do [First time setup](#first-time-setup-), then [Your first day](#your-first-day-). Skip the rest until you need it.
 
 ## Contents
 
 <details open><summary><b>Using Orbit</b></summary>
 
-- [First time setup](#first-time-setup)
-- [Your first day](#your-first-day)
-- [Finding your way around](#finding-your-way-around)
-- [Catch it: the one-line box](#catch-it-the-one-line-box)
+- [First time setup](#first-time-setup-)
+- [Your first day](#your-first-day-)
+- [Finding your way around](#finding-your-way-around-)
+- [Catch it: the one-line box](#catch-it-the-one-line-box-)
 
 </details>
 <details><summary><b>Every tab</b></summary>
 
-- [Today](#today)
-- [Study](#study)
-- [Calendar](#calendar)
-- [Money](#money)
-- [Health](#health)
-- [Look back](#look-back)
-- [Bucket](#bucket)
-- [Settings](#settings)
+- [Today](#today-)
+- [Study](#study-)
+- [Calendar](#calendar-)
+- [Money](#money-)
+- [Health](#health-)
+- [Look back](#look-back-)
+- [Bucket](#bucket-)
+- [Settings](#settings-)
 
 </details>
 <details><summary><b>Extras</b></summary>
 
-- [Connect Google Calendar and Notion](#connect-google-calendar-and-notion)
-- [Connect Apple Health](#connect-apple-health)
-- [The iPhone and iPad app](#the-iphone-and-ipad-app)
-- [Open Orbit in every new Edge tab](#open-orbit-in-every-new-edge-tab)
-- [Backups and exports](#backups-and-exports)
-- [Privacy](#privacy)
-- [If something goes wrong](#if-something-goes-wrong)
+- [Connect Google Calendar and Notion](#connect-google-calendar-and-notion-)
+- [Connect Apple Health](#connect-apple-health-)
+- [The iPhone and iPad app](#the-iphone-and-ipad-app-)
+- [Open Orbit in every new Edge tab](#open-orbit-in-every-new-edge-tab-)
+- [Backups and exports](#backups-and-exports-)
+- [Privacy](#privacy-)
+- [If something goes wrong](#if-something-goes-wrong-)
 
 </details>
 <details><summary><b>For changing the app</b></summary>
 
-- [How the code is organized](#how-the-code-is-organized)
-- [How updates go live](#how-updates-go-live)
+- [How the code is organized](#how-the-code-is-organized-)
+- [How updates go live](#how-updates-go-live-)
 
 </details>
 
@@ -68,7 +68,7 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 
 **Make it feel like an app**
 
-- **iPhone or iPad:** open the address in Safari, tap Share, then <kbd>Add to Home Screen</kbd>. If you use the [iPhone app](#the-iphone-and-ipad-app), you don't need this.
+- **iPhone or iPad:** open the address in Safari, tap Share, then <kbd>Add to Home Screen</kbd>. If you use the [iPhone app](#the-iphone-and-ipad-app-), you don't need this.
 - **Windows or Mac:** in Edge or Chrome, open the browser menu and look for the option to install the site as an app.
 
 **Two settings worth checking first**, both in the Settings tab under **Your day**:
@@ -193,7 +193,7 @@ A board of columns, like Notion.
 
 ### Grades
 
-This works with a university planner in Google Sheets. Connect it behind Study's gear, after the [Google setup](#connect-google-calendar-and-notion).
+This works with a university planner in Google Sheets. Connect it behind Study's gear, after the [Google setup](#connect-google-calendar-and-notion-).
 
 - **Final:** your real grades, current GPA and honors.
 - **What if:** try grades or move courses between semesters without touching your real grades. It won't let you put a course before something it requires.
@@ -211,7 +211,7 @@ Study time by day, week, month or 3 months: per subject, your best hours, your l
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/calendar-dark.webp"><img src="docs/readme/calendar-light.webp" width="620" alt="A day and a month in the calendar, with made-up events"></picture></p>
 
-Your Google Calendar and Notion deadlines in one place. It needs [one setup](#connect-google-calendar-and-notion) first.
+Your Google Calendar and Notion deadlines in one place. It needs [one setup](#connect-google-calendar-and-notion-) first.
 
 - **See it** by day, week or month, and choose which calendars show.
 - **Add an event:** press <kbd>Event</kbd>, or drag across an empty time. On a phone, hold first, then drag.
