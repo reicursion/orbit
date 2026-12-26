@@ -6,7 +6,7 @@ const HUES = {
   board: { name: 'Tasks board', say: 'Columns and priority. Colors you picked yourself stay', of: { High: 'red', Medium: 'orange' } },
   bucket: { name: 'Bucket', say: 'One for each group', of: { todo: 'blue', buy: 'green', where: 'teal', idea: 'orange', ask: 'purple', note: 'pink' } },
   life: { name: 'Life events', say: 'One for each kind, and its line on the charts', of: { party: 'pink', people: 'orange', trip: 'teal', show: 'purple', exam: 'red', school: 'blue', work: 'slate', sick: 'green', med: 'steel', hard: 'gray', big: 'brown', other: 'gray' } },
-  tabs: { name: 'Tab icons', say: 'The icons in the menu', of: { today: 'orange', study: 'blue', calendar: 'red', money: 'green', health: 'pink', back: 'purple', caught: 'teal' } },
+  tabs: { name: 'Tab icons', say: 'The icons in the menu', of: { today: 'orange', study: 'blue', calendar: 'red', money: 'green', health: 'pink', back: 'purple', caught: 'teal', me: 'brown' } },
 };
 const colorsOff = () => Store.data.prefs.get('colors')?.off || [], hueOn = (part) => !colorsOff().includes(part);
 // The class that gives something its color, or nothing while that part is off.

@@ -1,9 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in person can reach only their own data. Everything else is refused.
+    // Each signed-in person can reach only their own data. Everything else is refused, except the shared splits below.
     match /users/{uid}/{path=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Shared splits. A code links two accounts: one makes it, the other uses it once before it expires.
+    function me() { return request.auth.uid; }
+    match /codes/{code} {
+      allow get: if request.auth != null && (resource == null || resource.data.used == null || me() in [resource.data.by, resource.data.used]);
+      allow create: if request.auth != null && code.size() == 12 && request.resource.data.keys().hasOnly(['by', 'used', 'until'])
+        && request.resource.data.by == me() && request.resource.data.used == null
+        && request.resource.data.until is int && request.resource.data.until < request.time.toMillis() + 172800000;
+      allow update: if request.auth != null && resource.data.used == null && resource.data.by != me() && resource.data.until > request.time.toMillis()
+        && request.resource.data.used == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
+      allow delete: if request.auth != null && me() in [resource.data.by, resource.data.used];
+    }
+    // The copies of someone's split purchases. Only the owner can write them. The person linked by the owner's code can look.
+    match /shares/{owner}/items/{id} {
+      allow write: if request.auth != null && me() == owner;
+      allow read: if request.auth != null && (me() == owner || linked(owner));
+    }
+    function linked(owner) {
+      let link = get(/databases/$(database)/documents/codes/$(get(/databases/$(database)/documents/users/$(owner)/prefs/pair).data.code)).data;
+      return link.used != null && ((link.by == owner && link.used == me()) || (link.used == owner && link.by == me()));
     }
   }
 }

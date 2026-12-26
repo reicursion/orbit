@@ -83,7 +83,7 @@ const fitting = (ms) => openCards().filter((c) => !onCard(c)?.on).map((c) => { c
 // On Calendar the tasks stay folded, so the day itself keeps its room.
 function FreeTime({ fold }) {
   const f = freeNow(); if (!f) return null; const l = fitting(f.ms);
-  return html`<div class="free">${((say) => fold ? html`<button class="briefline" aria-expanded=${!!CV.fits} onClick=${() => paint({ fits: !CV.fits })}><${Icon} n="hourglass" s="17"/>${say}${l.length > 0 && html`<${Icon} n=${CV.fits ? 'up2' : 'down2'} s="16"/>`}</button>` : html`<div class="briefline"><${Icon} n="hourglass" s="17"/>${say}</div>`)(html`<span>${studyDur(Math.floor(f.ms / 6e4) * 6e4)} free before ${f.next.n || 'your next event'}, ${L.hm(f.next.s, clockZone())}${l.length > 0 && !fold && html`<small>Tap one to start its timer.</small>`}</span>`)}
+  return html`<div class="free">${((say) => fold ? html`<button class="briefline" aria-expanded=${!!CV.fits} onClick=${() => paint({ fits: !CV.fits })}><${Icon} n="hourglass" s="17"/>${say}${l.length > 0 && html`<${Icon} n=${CV.fits ? 'up2' : 'down2'} s="16"/>`}</button>` : html`<div class="briefline"><${Icon} n="hourglass" s="17"/>${say}</div>`)(html`<span>${studyDur(Math.floor(f.ms / 6e4) * 6e4)} free before ${f.next.n || 'your next event'}, ${L.tell(f.next.s, clockZone())}${l.length > 0 && !fold && html`<small>Tap one to start its timer.</small>`}</span>`)}
     ${l.length > 0 && (!fold || CV.fits) && html`<div class="again">${l.map(({ c, left }) => html`<button key=${c.id} aria-label=${'Start the timer for ' + c.n} onClick=${() => startCard(c)}><${Icon} n="play" s="16"/><span>${c.n}${left ? html`<small> about ${usualText(left)}</small>` : ''}</span></button>`)}</div>`}</div>`;
 }
 
@@ -104,7 +104,7 @@ function putBlock(c, s, d, m) { // the first time it asks which calendar
   addEvent(n, cal, at, at + blockLen(c, s) * 6e4);
 }
 function blockSoon(c, s) { const z = zone(), at = Date.now() + 9e5, m = Math.ceil(L.minutes(at, z) / 15) * 15; blockForm(c, s, L.dayIn(at, z), Math.min(m, 1425)); }
-const dayTimes = (s, e) => `${L.hm(s, zone())} to ${L.hm(e, zone())}`;
+const dayTimes = (s, e) => `${L.tell(s, zone())} to ${L.tell(e, zone())}`;
 function changeTimes(x, s, e) {
   if (s === x.s && e === x.e) return; Link.change(x, s, e); const moved = s !== x.s && e !== x.e, at = dayOf(x) !== L.dayIn(s, zone()) ? L.short(L.dayIn(s, zone())) + ', ' : '';
   toast(`${moved ? 'Moved to' : 'Now'} ${at}${dayTimes(s, e)}`, () => { set({ toast: null }); const now = Link.view().events.find((y) => y.cal === x.cal && y.s === s && y.e === e && (y.id === x.id || (x.wait && y.n === x.n))); if (now) Link.change(now, x.s, x.e); });

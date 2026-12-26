@@ -7,7 +7,7 @@
   const live = {}, older = {}, asked = {}, failed = [];
   let pending = 0;
   const unsent = new Set(); // changes made here that the server hasn't confirmed yet, oldest first
-  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, busy: () => pending > 0, kept: () => kept };
+  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, exists: async (col, id) => (await base.collection(col).doc(id).get({ source: 'server' })).exists, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, busy: () => pending > 0, kept: () => kept };
   window.Store = Store;
   const reset = () => { for (const c in COLS) { live[c] = new Map(); older[c] = new Map(); asked[c] = false; Store.data[c] = new Map(); } };
   reset();
@@ -71,6 +71,7 @@
     stops.forEach((f) => f()); stops = []; reset(); unsent.clear();
     Store.email = user.email; Store.state = 'opening';
     base = db.collection('users').doc(user.uid);
+    Pair.use(db, user.uid, changed);
     const waiting = new Set(Object.keys(COLS)), slow = setTimeout(() => { Store.slow = true; changed(); }, 10000);
     for (const col in COLS) stops.push(base.collection(col).orderBy(COLS[col], 'desc').limit(PAGE).onSnapshot((s) => {
       // Something that left the newest page was either pushed out by newer items (keep it) or deleted (drop it).
@@ -112,7 +113,7 @@
         kept = got === 'yes';
       }
       Store.stage = 'sign-in';
-      auth.onAuthStateChanged((u) => { Store.stage = 'entries'; if (u) open(u); else { stops.forEach((f) => f()); stops = []; base = null; reset(); Store.state = 'signedout'; changed(); } });
+      auth.onAuthStateChanged((u) => { Store.stage = 'entries'; if (u) open(u); else { stops.forEach((f) => f()); stops = []; base = null; reset(); Pair.use(); Store.state = 'signedout'; changed(); } });
     } catch { Store.state = 'offline'; changed(); }
   }
   function signIn(email, pass) { return auth.signInWithEmailAndPassword(email, pass); }
@@ -122,7 +123,7 @@
   async function signOut(before) {
     if (pending) return false;
     before?.();
-    stops.forEach((f) => f()); stops = [];
+    stops.forEach((f) => f()); stops = []; Pair.use();
     await auth.signOut(); await db.terminate(); await db.clearPersistence().catch(() => {});
     location.reload(); return true;
   }
