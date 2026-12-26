@@ -83,7 +83,35 @@
     if (x.du !== undefined && x.du !== null) { if (x.du !== due) time = null; due = x.du || null; }
     return { kind, due: act ? due : null, time: act ? time : null, urgent: act && r.urgent, done: (act || kind === 'ask') && !!x.done };
   }
+  // Where a line typed in Catch it goes. Food and purchases need a clear sign, everything else is for the Bucket.
+  // known: { food: names you logged before, spend: names you bought before }, in small letters.
+  const PAYWORD = /\b(atome|maribank|seabank|gcash|cash)\b/, NOTMONEY = /\b(?:chapters?|ch|pages?|pp?|room|rm|quiz|unit|week|day|module|lesson|exam|part|numbers?|no|bus|gate|level|floor|lab|lecture|version|act|activity|assignment|hw|homework|section|building|batch|year|grade|score|step|top|season|episode|ep|password|passcode|pin|code|locker|wifi|id|plate)\s*#?\s*\d/;
+  const ATE = /^(?:i |we |just )*(?:ate|had|eat|eating|drank|drink|drinking)\s+/, big = (t) => t ? t[0].toUpperCase() + t.slice(1) : t, num = (t) => Number(String(t).replace(/,(?=\d{3})/g, ''));
+  function count(t) { // "2 eggs", "2x rice" and "rice x2"
+    let m = t.match(/^(\d{1,2}(?:\.\d+)?)\s*[x×]?\s+(?=\p{L})/iu); if (m && +m[1] > 0) return { n: t.slice(m[0].length), q: +m[1] };
+    m = t.match(/\s+(?:[x×]\s*(\d{1,2}(?:\.\d+)?)|(\d{1,2})\s*[x×])$/i); return m && +(m[1] || m[2]) > 0 ? { n: t.slice(0, m.index), q: +(m[1] || m[2]) } : { n: t, q: 1 };
+  }
+  const asFood = (text) => {
+    const raw = String(text).replace(/\s+/g, ' ').trim(), k = raw.match(/(\d[\d,]*)\s*k?cal(?:ories|s)?\b\.?/i), drank = /^(?:i |we |just )*(?:drank|drink|drinking)\s/i.test(raw);
+    const t = (k ? raw.replace(k[0], ' ') : raw).replace(new RegExp(ATE.source, 'i'), '').replace(/\s+/g, ' ').replace(/^[\s,:-]+|[\s,:-]+$/g, ''), c = count(t);
+    return { n: big(c.n.trim()), q: c.q, kc: k ? num(k[1]) : null, dk: drank };
+  };
+  const asSpend = (text) => {
+    const raw = String(text).replace(/\s+/g, ' ').trim(), pay = raw.toLowerCase().match(PAYWORD), t = raw.replace(new RegExp(`\\s*\\b(?:with |using |on |via |by |in )?(?:my )?${PAYWORD.source}`, 'i'), '');
+    const M = '\\d[\\d,]*(?:\\.\\d{1,2})?', m = t.match(new RegExp(`(?:₱|php|p(?=\\d))\\s*(${M})`, 'i')) || t.match(new RegExp(`\\b(${M})\\s*(?:pesos?|php|₱)`, 'i')) || t.match(new RegExp(`\\b(${M})$`)) || t.match(new RegExp(`^(?:i )?(?:spent|paid)\\s+(${M})\\b`, 'i'));
+    const n = (m ? t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length) : t).replace(/^(?:i |we |just )*(?:bought|spent|paid|got)\b\s*(?:for |on )?/i, '').replace(/\s+/g, ' ').trim().replace(/^(?:for|on)\s+/i, '').replace(/[\s,:-]+(?:for|at|is|was)?$/i, '');
+    return { n: big(n), a: m ? num(m[1]) : null, sure: !!m && /₱|php|pesos?|^p\d/i.test(m[0]), p: pay ? { atome: 'Atome', maribank: 'MariBank', seabank: 'MariBank', gcash: 'GCash', cash: 'Cash' }[pay[1]] : null };
+  };
+  function place(text, base, known = {}) {
+    const s = String(text).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(), r = read(text, base), has = (l, n) => !!l && l.has(n.trim().toLowerCase());
+    const ask = LEAD.test(s) || BUY.test(s) || ASK.test(s) || TODO.test(s) || MUST.test(s), f = asFood(text), m = asSpend(text);
+    if (!LEAD.test(s) && f.kc !== null && f.n && !/\b(burn(?:ed|t)?|goal)\b/.test(s)) return 'food';
+    if (!ask && f.n && (/^(?:i |we |just )*(?:ate|drank)\s/.test(s) || has(known.food, f.n)) && !(m.a > 0 && m.n && (m.sure || has(known.spend, m.n)))) return 'food';
+    const paid = /^(?:i |we |just )*(?:bought|spent|paid)\b/.test(s);
+    if (!ask && m.a > 0 && m.n && !dateIn(s, base) && !timeIn(s) && !NOTMONEY.test(s) && (m.sure || paid || has(known.spend, m.n) || (m.a >= 10 && m.a < 1e6 && /^[\p{L}][\p{L}\s'&.-]*$/u.test(m.n) && m.n.split(' ').length <= 5))) return 'spend';
+    return r.kind;
+  }
   const order = (a, b) => (b.urgent - a.urgent) || (a.due || '9999').localeCompare(b.due || '9999') || (a.time || '99').localeCompare(b.time || '99') || b.t - a.t;
-  const api = { read, note, order };
+  const api = { read, note, order, place, asFood, asSpend, dateIn, timeIn };
   if (typeof module !== 'undefined') module.exports = api; else root.Sorter = api;
 })(typeof window !== 'undefined' ? window : globalThis);
