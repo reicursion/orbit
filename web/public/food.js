@@ -9,8 +9,8 @@ const readKcal = (t, max = 20000) => { const s = String(t ?? '').replace(/k?cal(
 const oneKcal = (f) => { const p = f.parts || [], known = p.filter((x) => L.has(x.kc)), whole = L.has(f.kc) ? f.kc : null; return known.length && (known.length === p.length || whole === null) ? known.reduce((n, x) => n + x.kc * countOf(x), 0) : whole; };
 const countOf = (f) => f.q || 1, kcOf = (f) => { const k = oneKcal(f); return k === null ? null : k * countOf(f); }, foodName = (f) => f.n + (countOf(f) !== 1 ? ` ×${countOf(f)}` : '');
 const readCount = (t) => { const s = String(t ?? '').trim().replace(',', '.').replace('½', '.5'); if (!s) return 1; const n = L.number(s); return n > 0 && n <= 100 ? n : undefined; };
-// A drink is a food with dk. It sits in its meal's own Drinks list.
-const wasDrink = (name) => { const k = name.trim().toLowerCase(), f = k && rows('foods').filter((x) => x.n.trim().toLowerCase() === k).sort(byTime)[0]; return !!f?.dk; };
+// A drink is a food, or one part of a food, with dk.
+const wasDrink = (name) => { const k = name.trim().toLowerCase(), f = k && rows('foods').flatMap((x) => [x, ...(x.parts || []).map((p) => ({ ...p, t: x.t }))]).filter((x) => x.n.trim().toLowerCase() === k).sort(byTime)[0]; return !!f?.dk; };
 // What was really eaten, one by one: the parts of a food in place of the food. With whole, a name that says more than its parts stays too.
 const foodItems = (list, whole) => list.flatMap((f) => !f.parts?.length ? [f] : [...(whole && !f.parts.some((p) => f.n.toLowerCase().includes(p.n.toLowerCase())) ? [f] : []), ...f.parts.map((p) => ({ ...p, d: f.d, t: f.t, q: countOf(p) * countOf(f) }))]);
 const foodText = (f) => foodName(f) + (f.parts?.some((p) => !f.n.toLowerCase().includes(p.n.toLowerCase())) ? `: ${f.parts.map(foodName).join(', ')}` : '');
@@ -38,41 +38,68 @@ function eatMeal(d) {
 // Only the meals that day already has, the next one, and snacks.
 const mealChoices = (d, value) => { const foods = onDayFoods(d), keys = mealKeys(foods), next = value && value !== 's' && !keys.includes(value) ? value : nextMeal(foods); return [...[...keys, next].map((k, n) => [k, `Meal ${n + 1}`]), ['s', 'Snacks']]; };
 const mealWord = (d, k) => mealChoices(d, k).find((m) => m[0] === k)?.[1];
-const MealPick = ({ value, on, d }) => { const l = mealChoices(d, value); return html`<div class="pick mealpick" role="group" aria-label="Meal" style=${`--n:${l.length > 5 ? 4 : l.length}`}>${l.map(([k, t]) => html`<button type="button" key=${k} aria-pressed=${value === k} onClick=${() => on(k)}>${t}</button>`)}</div>`; };
-// A day's foods under its meals. A meal with nothing in it isn't shown.
-const ByMeal = ({ foods, fold, add }) => foods.length > 0 && [...mealKeys(onDayFoods(foods[0].d)).map((k, n) => [k, `Meal ${n + 1}`]), ['s', 'Snacks'], [null, 'No meal picked']].map(([k, t]) => { const l = foods.filter((f) => mealOf(f) === k), sum = eaten(l); return l.length > 0 && html`<div class="mealgroup" key=${t} data-meal=${t}><div class="mealhead"><b>${t}</b>${sum > 0 && html`<small>${kcal(sum)} kcal</small>`}</div>${l.filter((f) => !f.dk).map((f) => html`<${FoodRow} key=${f.id} f=${f} fold=${fold}/>`)}<${Drinks} list=${l.filter((f) => f.dk)} d=${foods[0].d} m=${k} meal=${t} add=${add}/></div>`; });
-// The drinks of one meal, under its food. With none, only the button shows.
-const DR = { at: null, n: '', q: '1', kc: '', own: false, bad: false }, drSet = (p) => { Object.assign(DR, p); draw(); };
-function Drinks({ list, d, m, meal, add }) {
-  const at = d + m, open = add && DR.at === at, id = 'drink-' + (m || 'none');
-  const start = () => { drSet({ at, n: '', q: '1', kc: '', own: false, bad: false }); setTimeout(() => document.getElementById(id)?.focus(), 30); };
-  const name = (n) => { const k = lastKcal(n); drSet({ n, bad: false, ...(DR.own ? {} : { kc: k === null ? '' : String(k) }) }); };
-  const save = (e) => { e.preventDefault(); const n = DR.n.trim(), kc = readKcal(DR.kc), q = readCount(DR.q); if (!n) return; if (kc === undefined || q === undefined) return drSet({ bad: true }); Store.put('foods', uid(), { n, d, t: Date.now(), kc, dk: true, ...(m ? { m } : {}), ...(q !== 1 ? { q } : {}) }); start(); };
-  return html`${list.length > 0 && html`<div class="drinkhead"><${Icon} n="glass" s="15"/>Drinks</div>${list.map((f) => html`<${FoodRow} key=${f.id} f=${f}/>`)}`}
-    ${open ? html`<form class="drinkform stack" onSubmit=${save}><div class="add"><${Suggest} id=${id} col="foods" aria-label=${`A drink with ${meal}`} placeholder="Iced coffee" value=${DR.n} onText=${name} onPick=${(f) => name(f.n)} note=${(f) => { const k = lastKcal(f.n); return k === null ? '' : kcal(k) + ' kcal'; }}/><button class="line" aria-label="Add drink" title="Add drink"><${Icon} n="plus"/></button></div>
-      <div class="between"><${Amount} id=${id + '-count'} value=${DR.q} on=${(q) => drSet({ q, bad: false })}/><label class="kg"><input class="kcal" aria-label="Calories for one drink, if you know them" inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${readKcal(DR.kc) === undefined} value=${DR.kc} onInput=${(e) => drSet({ kc: e.target.value, own: !!e.target.value.trim(), bad: false })}/> kcal</label></div><${Times} q=${DR.q} kc=${DR.kc}/>${DR.bad && html`<p role="alert">${BADFOOD}</p>`}<button type="button" class="link quiet" onClick=${() => drSet({ at: null })}>Done</button></form>`
-      : add && html`<button class="link quiet drinkadd" aria-label=${`Add a drink to ${meal}`} onClick=${start}><${Icon} n="glass" s="15"/>Add a drink</button>`}`;
+const MealPick = ({ value, on, d, list }) => { const l = list || mealChoices(d, value); return html`<div class="pick mealpick" role="group" aria-label="Meal" style=${`--n:${l.length > 5 ? 4 : l.length}`}>${l.map(([k, t]) => html`<button type="button" key=${k} aria-pressed=${value === k} onClick=${() => on(k)}>${t}</button>`)}</div>`; };
+// A day's meals, one card each. A meal with nothing in it isn't shown, except the one you're adding.
+// add is the id for the box you type in. Without it the cards only show.
+function ByMeal({ foods, fold, add, d }) {
+  const day = d || foods[0].d, keys = mealKeys(onDayFoods(day)), at = add ? eatingAt(day) : undefined;
+  const cards = [...keys.map((k, n) => [k, `Meal ${n + 1}`]), ['s', 'Snacks'], [null, 'No meal picked']].map(([k, t]) => [k, t, foods.filter((f) => mealOf(f) === k)]).filter(([, , l]) => l.length);
+  const fresh = at !== undefined && !cards.some(([k]) => k === at), snacks = cards.some(([k]) => k === 's'), next = [nextMeal(foods), `Meal ${keys.length + 1}`];
+  return html`${cards.map(([k, t, l]) => { const sum = eaten(l), first = Math.min(...l.filter(onTime).map((f) => f.t)); return html`<div class="mealcard" key=${t} data-meal=${t}><div class="mealhead"><b>${t}</b>${first < Infinity && html`<small>${L.clock(first)}</small>`}${sum > 0 && html`<strong>${kcal(sum)}<small> kcal</small></strong>`}</div>
+      ${[...l.filter((f) => !f.dk), ...l.filter((f) => f.dk)].map((f) => html`<${FoodRow} key=${f.id} f=${f} fold=${fold}/>`)}
+      ${add && k !== null && (at === k ? html`<${FoodForm} id=${add} d=${day} m=${k} meal=${t} done/>` : html`<div class="mealadd"><button class="soft" aria-label=${`Add food to ${t}`} onClick=${() => openEat(add, day, k)}><${Icon} n="plus" s="16"/>Food</button><button class="soft" aria-label=${`Add a drink to ${t}`} onClick=${() => openEat(add, day, k, true)}><${Icon} n="glass" s="16"/>Drink</button></div>`)}</div>`; })}
+    ${add && (fresh ? html`<div class="mealcard fresh"><div class="mealhead">${snacks ? html`<b>${next[1]}</b>` : html`<${MealPick} value=${at} on=${(k) => { set({ eatAt: { d: day, k }, eatM: { k, d: day, t: Date.now() } }); focusEat(add); }} list=${[next, ['s', 'Snacks']]}/>`}</div><${FoodForm} id=${add} d=${day} m=${at} meal=${at === 's' ? 'Snacks' : next[1]} done=${foods.length > 0}/></div>`
+      : html`<button class="newmeal" onClick=${() => openEat(add, day, next[0])}><${Icon} n="plus" s="18"/>New meal</button>`)}`;
 }
-// Food or drink, beside the box you add with and when you change one.
+// The meal you're adding to. A day with nothing yet starts with its first meal open.
+const eatingAt = (d) => S.eatAt?.d === d ? S.eatAt.k : onDayFoods(d).length ? undefined : eatMeal(d);
+const focusEat = (id) => setTimeout(() => document.getElementById(id)?.focus({ preventScroll: true }), 30);
+const openEat = (id, d, k, drink) => { set({ eatAt: { d, k, drink }, eatM: { k, d, t: Date.now() }, fe: FE(drink) }); setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'nearest' }), 40); focusEat(id); };
+// Food or drink. A glass beside a name you type or a part, and a line with words for a whole food.
+const Glass = ({ id, on, value, label }) => html`<button type="button" class="glass" id=${id} aria-pressed=${!!value} aria-label=${label} title="It's a drink" onClick=${() => on(!value)}><${Icon} n="glass" s="18"/></button>`;
 const DrinkPick = ({ id, on, value }) => html`<label class="check1 isdrink"><input id=${id} type="checkbox" checked=${!!value} onChange=${(e) => on(e.target.checked)}/><${Icon} n="glass" s="16"/><span>It's a drink</span></label>`;
 
 // The parts of a food. While you type, calories are text.
-const partsIn = (list) => (list || []).map((p) => ({ n: p.n, q: String(countOf(p)), kc: L.has(p.kc) ? String(p.kc) : '' }));
+const partsIn = (list) => (list || []).map((p) => ({ n: p.n, q: String(countOf(p)), kc: L.has(p.kc) ? String(p.kc) : '', dk: !!p.dk, set: !!p.dk }));
 // undefined: a number that doesn't make sense. null: no parts.
-const partsOut = (list) => { const l = (list || []).filter((p) => p.n.trim()).map((p) => { const q = readCount(p.q); return { n: p.n.trim(), kc: readKcal(p.kc), ...(q !== 1 ? { q } : {}) }; }); return l.some((p) => p.kc === undefined || ('q' in p && p.q === undefined)) ? undefined : l.length ? l : null; };
+const partsOut = (list) => { const l = (list || []).filter((p) => p.n.trim()).map((p) => { const q = readCount(p.q); return { n: p.n.trim(), kc: readKcal(p.kc), ...(q !== 1 ? { q } : {}), ...(p.dk ? { dk: true } : {}) }; }); return l.some((p) => p.kc === undefined || ('q' in p && p.q === undefined)) ? undefined : l.length ? l : null; };
 const lastDish = (name) => { const k = name.trim().toLowerCase(); return k ? rows('foods').filter((f) => f.parts?.length && f.n.trim().toLowerCase() === k).sort(byTime)[0] : null; };
 // "Tilapia and rice" is two. It's only offered, because "mac and cheese" is one.
 const splitName = (name) => { const l = name.split(/\s*(?:,(?!\d)|\+|&|\n|\band\b|\bwith\b|\bw\/)\s*/i).map((t) => t.trim()).filter(Boolean).slice(0, 12); return l.length > 1 ? l.map((t) => t[0].toUpperCase() + t.slice(1)) : []; };
-const offerParts = (name) => { const was = lastDish(name); return was ? partsIn(was.parts) : splitName(name).map((n) => { const k = lastKcal(n); return { n, q: '1', kc: k === null ? '' : String(k) }; }); };
+const offerParts = (name) => { const was = lastDish(name); return was ? partsIn(was.parts) : splitName(name).map((n) => { const k = lastKcal(n); return { n, q: '1', kc: k === null ? '' : String(k), dk: wasDrink(n) }; }); };
 // What the parts add up to, for one. all: every part has a number, so nothing is typed on the whole.
 const partsSum = (list) => { const p = partsOut(list); if (!p) return { sum: null, all: false }; return { sum: oneKcal({ parts: p }), all: p.every((x) => L.has(x.kc)) }; };
-function PartsEdit({ name, parts, on }) {
-  const list = parts || [], offer = list.length ? [] : offerParts(name), put = (n, p) => on(list.map((x, i) => i === n ? { ...x, ...p } : x));
-  const add = (e) => { const box = e.currentTarget.closest('.parts'); on([...list, { n: '', q: '1', kc: '' }]); setTimeout(() => [...box.querySelectorAll('.partname')].pop()?.focus(), 30); };
+// A food while you type it: { n, q, kc, dk, parts, add, own, many }. add is the line for one more part, own means the calories are yours and not remembered.
+const FE = (drink) => ({ n: '', q: '1', kc: '', dk: drink ? true : null, parts: [], add: null, own: false, many: false, bad: false });
+// "Gravy, 50 kcal" as a part. A food that had its own calories becomes the first part, so they still count.
+function addPart(w) {
+  const f = Sorter.asFood(w.add || ''); if (!f.n) return w;
+  const kc = f.kc ?? lastKcal(f.n), part = { n: f.n, q: String(f.q), kc: kc === null ? '' : String(kc), dk: f.dk || wasDrink(f.n) };
+  if (w.parts.length || !w.n.trim() || !(readKcal(w.kc) > 0)) return { ...w, add: '', parts: [...w.parts, part] };
+  return { ...w, add: '', q: '1', kc: '', dk: null, own: false, many: false, parts: [{ n: w.n.trim(), q: w.q, kc: w.kc, dk: !!w.dk }, part] };
+}
+// What gets saved. A part still in the line counts too. undefined: a number that doesn't make sense.
+function foodOut(typed) {
+  const w = typed.add?.trim() ? addPart(typed) : typed, parts = partsOut(w.parts), q = readCount(w.q), kc = partsSum(w.parts).all ? null : readKcal(w.kc);
+  return parts === undefined || q === undefined || kc === undefined ? undefined : { parts, q, kc, dk: !!w.dk };
+}
+const Each = ({ id, value, on, label, onKey }) => html`<label class="each"><input class="kcal" id=${id} aria-label=${label} inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${readKcal(value) === undefined} value=${value} onKeyDown=${onKey} onInput=${(e) => on(e.target.value)}/><small>kcal<i> each</i></small></label>`;
+const LineSum = ({ q, kc }) => { const n = readCount(q), k = readKcal(kc); return html`<b class="linesum" role="status">${n > 0 && k > 0 ? kcal(n * k) : ''}</b>`; };
+// How many, the calories and the parts, the same when you add a food and when you change one.
+function FoodFields({ pre, w, on }) {
+  const list = w.parts, sum = partsSum(list), offer = list.length ? [] : offerParts(w.n), change = (p) => on({ ...p, bad: false }), put = (n, p) => change({ parts: list.map((x, i) => i === n ? { ...x, ...p } : x) }), many = (q) => change({ q, many: true });
   // Enter goes to the next box, and only saves from the last one.
-  const next = (e) => { if (e.key !== 'Enter') return; const all = [...e.currentTarget.closest('.parts').querySelectorAll('.partname, .kcal')], to = all[all.indexOf(e.currentTarget) + 1]; if (to) { e.preventDefault(); to.focus(); } };
-  return html`<div class="parts">${list.map((p, n) => html`<div class="partrow" key=${n}><div class="partamount"><${Amount} label=${`How many, part ${n + 1}`} value=${p.q} on=${(q) => put(n, { q })} onKey=${next}/></div><input class="partname" aria-label=${`Part ${n + 1}`} placeholder="Rice" autocomplete="off" maxlength="80" value=${p.n} onKeyDown=${next} onInput=${(e) => { const t = e.target.value, k = lastKcal(t); put(n, { n: t, ...(p.own ? {} : k !== null ? { kc: String(k), auto: true } : p.auto ? { kc: '', auto: false } : {}) }); }}/><input class="kcal" aria-label=${`Calories, part ${n + 1}`} inputmode="numeric" placeholder="kcal" autocomplete="off" aria-invalid=${readKcal(p.kc) === undefined} value=${p.kc} onKeyDown=${next} onInput=${(e) => put(n, { kc: e.target.value, own: true })}/><button type="button" class="help" aria-label=${`Remove part ${n + 1}`} title="Remove" onClick=${() => on(list.filter((_, i) => i !== n))}><${Icon} n="x" s="18"/></button><${Times} q=${p.q} kc=${p.kc}/></div>`)}
-    ${offer.length > 0 && html`<button type="button" class="line full splitoffer" onClick=${() => on(offer)}><${Icon} n="food" s="16"/><span>Split into ${offer.map((p) => p.n).join(' + ')}</span></button>`}${(list.length > 0 || name.trim()) && html`<button type="button" class="link quiet" onClick=${add}>Add a part</button>`}</div>`;
+  const next = (e) => { if (e.key !== 'Enter') return; const all = [...e.currentTarget.closest('.parts').querySelectorAll('.partname, .kcal, .partadd')], to = all[all.indexOf(e.currentTarget) + 1]; if (to) { e.preventDefault(); to.focus(); } };
+  const line = () => { change(addPart(w)); setTimeout(() => document.getElementById(pre + '-part')?.focus(), 30); };
+  return html`${!list.length && html`<div class="part2"><${Amount} id=${pre + '-count'} value=${w.q} on=${many}/><${Each} id=${pre + '-kcal'} label="Calories for one, if you know them" value=${w.kc} on=${(kc) => change({ kc, own: !!kc.trim() })}/><${LineSum} q=${w.q} kc=${w.kc}/></div>`}
+    <div class="parts">${list.map((p, n) => html`<div class="partrow" key=${n}><div class="part1"><${Glass} label=${`Part ${n + 1} is a drink`} value=${p.dk} on=${(dk) => put(n, { dk, set: true })}/><input class="partname" aria-label=${`Part ${n + 1}`} placeholder="Rice" autocomplete="off" maxlength="80" value=${p.n} onKeyDown=${next} onInput=${(e) => { const t = e.target.value, k = lastKcal(t); put(n, { n: t, ...(p.set ? {} : { dk: wasDrink(t) }), ...(p.own ? {} : k !== null ? { kc: String(k), auto: true } : p.auto ? { kc: '', auto: false } : {}) }); }}/><button type="button" class="help" aria-label=${`Remove part ${n + 1}`} title="Remove" onClick=${() => change({ parts: list.filter((_, i) => i !== n) })}><${Icon} n="x" s="18"/></button></div>
+      <div class="part2"><${Amount} label=${`How many, part ${n + 1}`} value=${p.q} on=${(q) => put(n, { q })} onKey=${next}/><${Each} label=${`Calories, part ${n + 1}`} value=${p.kc} onKey=${next} on=${(kc) => put(n, { kc, own: true })}/><${LineSum} q=${p.q} kc=${p.kc}/></div></div>`)}
+      ${offer.length > 0 && html`<button type="button" class="line full splitoffer" onClick=${() => change({ parts: offer, ...(w.own ? {} : { kc: '' }) })}><${Icon} n="food" s="16"/><span>Split into ${offer.map((p) => p.n).join(' + ')}</span></button>`}
+      ${w.add === null && !list.length ? html`<button type="button" class="link quiet" onClick=${() => { change({ add: '' }); setTimeout(() => document.getElementById(pre + '-part')?.focus(), 30); }}>Add a part</button>`
+      : html`<div class="addline"><input class="partadd" id=${pre + '-part'} aria-label="Add a part" placeholder="Add: gravy, 50 kcal" autocomplete="off" maxlength="120" value=${w.add || ''} onInput=${(e) => change({ add: e.target.value })} onKeyDown=${(e) => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); line(); } }}/><button type="button" class="help" aria-label="Add this part" title="Add this part" disabled=${!w.add?.trim()} onClick=${line}><${Icon} n="plus" s="18"/></button></div>`}</div>
+    ${list.length > 0 && html`${(w.many || readCount(w.q) !== 1) && html`<div class="between"><span>How many of all this</span><${Amount} id=${pre + '-count'} value=${w.q} on=${many}/></div>`}
+      ${sum.all ? html`<div class="between foodtotal"><span>Total</span><b role="status">${kcal(sum.sum * (readCount(w.q) || 1))} kcal</b></div>` : html`<label class="between foodtotal" for=${pre + '-kcal'}><span>Total<small>Know only the total? Type it here.</small></span><span class="kg"><input class="kcal" id=${pre + '-kcal'} aria-label="Total calories, if you know them" inputmode="numeric" placeholder=${sum.sum === null ? '0' : kcal(sum.sum)} autocomplete="off" aria-invalid=${readKcal(w.kc) === undefined} value=${w.kc} onInput=${(e) => change({ kc: e.target.value, own: !!e.target.value.trim() })}/> kcal</span></label>`}`}
+    ${w.bad && html`<p role="alert">${BADFOOD}</p>`}`;
 }
 const eaten = (list) => list.reduce((n, f) => n + (kcOf(f) || 0), 0), uncounted = (list) => list.reduce((n, f) => n + (f.parts?.length && !L.has(f.kc) ? f.parts.filter((p) => !L.has(p.kc)).length : kcOf(f) === null ? 1 : 0), 0);
 // Only workouts that are still ticked count.
@@ -85,38 +112,44 @@ function lastKcal(name) {
   if (k) rows('foods').forEach((f) => [f, ...(f.parts || [])].forEach((x) => { const kc = oneKcal(x); if (kc !== null && x.n.trim().toLowerCase() === k && (!best || f.t > best.t)) best = { kc, t: f.t }; }));
   return best ? best.kc : null;
 }
-const nameFood = (eat) => { const kc = lastKcal(eat); set({ eat, eatBad: false, ...(kc !== null ? (S.eatOwn ? {} : { eatK: String(kc) }) : S.eatOwn ? {} : { eatK: '' }) }); };
-function FoodForm({ id, d }) {
+function FoodForm({ id, d, m, meal, done }) {
+  const w = S.fe, on = (p) => set({ fe: { ...S.fe, bad: false, ...p } }), name = (n) => { const kc = /\d\s*k?cal/i.test(n) ? Sorter.asFood(n).kc : lastKcal(n); on({ n, ...(S.fe.own ? {} : { kc: kc === null ? '' : String(kc) }) }); };
   const add = (e) => {
-    e.preventDefault(); const n = S.eat.trim(), m = eatMeal(d), parts = partsOut(S.eatP), kc = partsSum(S.eatP).all ? null : readKcal(S.eatK), q = readCount(S.eatQ), dk = S.eatDr ?? wasDrink(n); if (!n) return; if (kc === undefined || q === undefined || parts === undefined) return set({ eatBad: true });
-    Object.assign(S, { eat: '', eatK: '', eatQ: '1', eatOwn: false, eatDr: null, eatBad: false, eatP: null }); Store.put('foods', uid(), { n, d, t: Date.now(), kc, m, ...(parts ? { parts } : {}), ...(dk ? { dk } : {}), ...(q !== 1 ? { q } : {}) }); document.getElementById(id)?.focus({ preventScroll: true });
+    e.preventDefault(); let x = S.fe; const line = /\d\s*k?cal/i.test(x.n) ? Sorter.asFood(x.n) : null; if (line) x = { ...x, n: line.n, kc: String(line.kc), q: line.q !== 1 ? String(line.q) : x.q };
+    const n = x.n.trim(); if (!n) return; const out = foodOut(x), dk = x.dk ?? wasDrink(n); if (!out) return on({ bad: true });
+    const drink = S.eatAt?.k === m && S.eatAt.drink; Object.assign(S, { fe: FE(drink), eatAt: { d, k: m, drink }, eatM: { k: m, d, t: Date.now() } });
+    Store.put('foods', uid(), { n, d, t: Date.now(), kc: out.kc, m, ...(out.parts ? { parts: out.parts } : {}), ...(dk ? { dk } : {}), ...(out.q !== 1 ? { q: out.q } : {}) }); focusEat(id);
   };
-  const sum = partsSum(S.eatP), one = sum.all ? String(sum.sum) : S.eatK;
-  return html`<form class="stack eat" onSubmit=${add}><div class="add"><${Suggest} id=${id} col="foods" aria-label="What did you eat?" placeholder="Rice and adobo" value=${S.eat} onText=${nameFood} onPick=${(f) => { nameFood(f.n); const was = lastDish(f.n); if (was) set({ eatP: partsIn(was.parts), ...(L.has(was.kc) || S.eatOwn ? {} : { eatK: '' }) }); }} note=${(f) => { const k = lastKcal(f.n); return k === null ? '' : kcal(k) + ' kcal'; }}/>
-<button class="line" aria-label="Add food" title="Add food"><${Icon} n="plus"/></button></div><${PartsEdit} name=${S.eat} parts=${S.eatP} on=${(eatP) => set({ eatP: eatP.length ? eatP : null, eatBad: false, ...(S.eatOwn ? {} : { eatK: '' }) })}/><${MealPick} d=${d} value=${eatMeal(d)} on=${(k) => set({ eatM: { k, d, t: Date.now() } })}/>
-      <div class="between"><${Amount} id=${id + '-count'} value=${S.eatQ} on=${(eatQ) => set({ eatQ, eatBad: false })}/><label class="kg"><input class="kcal" id=${id + '-kcal'} aria-label="Calories for one, if you know them" inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${!!S.eatBad && readKcal(S.eatK) === undefined} disabled=${sum.all} value=${one} onInput=${(e) => set({ eatK: e.target.value, eatOwn: !!e.target.value.trim(), eatBad: false })}/> kcal</label></div>
-      ${S.eat.trim() && html`<${DrinkPick} id=${id + '-drink'} value=${S.eatDr ?? wasDrink(S.eat)} on=${(eatDr) => set({ eatDr })}/>`}<${Times} q=${S.eatQ} kc=${one}/><${PartsNote} sum=${sum}/>${S.eatBad && html`<p role="alert">${BADFOOD}</p>`}</form>`;
+  const drink = w.dk ?? wasDrink(w.n);
+  return html`<form class="eat" onSubmit=${add}><div class="add"><${Glass} id=${id + '-drink'} label="It's a drink" value=${drink} on=${(dk) => on({ dk })}/><${Suggest} id=${id} col="foods" aria-label=${`${drink ? 'What did you drink?' : 'What did you eat?'} ${meal}`} placeholder=${w.dk ? 'Iced coffee, 90 kcal' : 'Adobo, 300 kcal'} value=${w.n} onText=${name} onPick=${(f) => { name(f.n); const was = lastDish(f.n); if (was) on({ parts: partsIn(was.parts), ...(L.has(was.kc) || S.fe.own ? {} : { kc: '' }) }); }} note=${(f) => { const k = lastKcal(f.n); return k === null ? '' : kcal(k) + ' kcal'; }}/><button class="line" aria-label="Add food" title="Add it"><${Icon} n="plus"/></button></div>
+    ${(w.n.trim() || w.parts.length > 0) && html`<${FoodFields} pre=${id} w=${w} on=${on}/>`}${w.parts.length > 0 && html`<button class="main">Add</button>`}${done && html`<button type="button" class="link quiet" onClick=${() => set({ eatAt: null, fe: FE() })}>Done</button>`}</form>`;
 }
-const PartsNote = ({ sum }) => sum.sum !== null && html`<small role="status">${sum.all ? `The parts add up to ${kcal(sum.sum)} kcal.` : `Parts so far: ${kcal(sum.sum)} kcal. If you only know the total, type it instead.`}</small>`;
 const BADFOOD = 'Use numbers, like 2 or 1.5 for how many and 450 for calories. You can leave the calories empty.';
 // How many you had. Halves can be typed.
 function Amount({ id, value, on, label = 'How many', onKey }) {
   const n = readCount(value) || 1, step = (by) => on(String(Math.max(1, Math.min(100, Math.round((n + by) * 100) / 100))));
   return html`<span class="step amount"><button type="button" aria-label="One less" title="One less" disabled=${n <= 1} onClick=${() => step(-1)}><${Icon} n="minus" s="18"/></button><input id=${id} aria-label=${label} onKeyDown=${onKey} inputmode="decimal" autocomplete="off" aria-invalid=${readCount(value) === undefined} value=${value} onFocus=${(e) => e.target.select()} onInput=${(e) => on(e.target.value)}/><button type="button" aria-label="One more" title="One more" onClick=${() => step(1)}><${Icon} n="plus" s="18"/></button></span>`;
 }
-const Times = ({ q, kc }) => { const n = readCount(q), k = readKcal(kc); return n > 0 && n !== 1 && html`<small class="times" role="status">${k > 0 ? `${n} × ${kcal(k)} = ${kcal(n * k)} kcal` : 'Calories are for one.'}</small>`; };
 // Enter goes to the next food without calories.
 const nextBlank = (el) => { const all = [...document.querySelectorAll('.foodkc')], to = all.slice(all.indexOf(el) + 1).find((x) => !x.value.trim()); to ? to.focus() : el.blur(); };
-const foodEdit = (f) => ({ col: 'foods', ...f, kc: L.has(f.kc) ? String(f.kc) : '', q: String(countOf(f)), m: mealOf(f), mWas: mealOf(f), parts: partsIn(f.parts) });
-// The box holds the calories for one. The total shows under the name when there is more than one.
+const foodEdit = (f) => ({ col: 'foods', ...f, ...FE(), n: f.n, dk: !!f.dk, dkWas: !!f.dk, kc: L.has(f.kc) ? String(f.kc) : '', own: L.has(f.kc), q: String(countOf(f)), many: countOf(f) !== 1, m: mealOf(f), mWas: mealOf(f), parts: partsIn(f.parts), add: '' });
+// The window for one food you logged.
+function FoodDialog() {
+  const ref = useRef(), e = S.edit, on = (p) => set({ edit: { ...S.edit, bad: false, ...p } });
+  useEffect(() => { ref.current.showModal(); }, []);
+  const save = (ev) => { ev.preventDefault(); const n = e.n.trim(); if (!n) return; const x = e.add.trim() ? addPart(e) : e, out = foodOut(x); if (!out) return on({ bad: true }); Store.put('foods', e.id, { n, kc: out.kc, parts: out.parts, q: out.q === 1 ? null : out.q, dk: out.dk || null, ...(e.m && e.m !== e.mWas ? { m: e.m } : {}) }); set({ edit: null }); };
+  const drop = () => { const x = Store.data.foods.get(e.id); x ? removeItem('foods', { id: e.id, ...x }) : set({ edit: null }); };
+  return html`<dialog ref=${ref} aria-label="Edit" onClose=${() => set({ edit: null })}><form class="stack fooddialog" onSubmit=${save}><div class="foodtitle"><textarea id="edit-text" aria-label="Name" rows=${Math.max(1, Math.ceil(e.n.length / 21))} maxlength="200" value=${e.n} onInput=${(ev) => on({ n: ev.target.value.replace(/\n/g, ' ') })} onKeyDown=${(ev) => { if (ev.key === 'Enter') { ev.preventDefault(); ev.currentTarget.form.requestSubmit(); } }}/><button type="button" class="help" aria-label="Close" title="Close" onClick=${() => ref.current.close()}><${Icon} n="x"/></button></div>
+    <${MealPick} d=${e.d} value=${e.m} on=${(m) => on({ m })}/><${FoodFields} pre="edit" w=${e} on=${on}/>${(!e.parts.length || e.dkWas || e.dk) && html`<${DrinkPick} id="edit-drink" value=${e.dk} on=${(dk) => on({ dk })}/>`}
+    <button class="main">Save</button><button type="button" class="link quiet fooddrop" onClick=${drop}><${Icon} n="bin" s="16"/>Delete</button></form></dialog>`;
+}
+// One food in its meal, with its parts under it. Tap it to change it. Calories are only a box while they're empty.
 function FoodRow({ f, fold }) {
-  const n = countOf(f), when = onTime(f) ? L.clock(f.t) : '', parts = f.parts || [], one = oneKcal(f), sum = partsSum(partsIn(parts)), open = S.fp[f.id] ?? !fold;
-  const edit = () => set({ edit: foodEdit(f) });
+  const n = countOf(f), all = kcOf(f), parts = f.parts || [], sum = partsSum(partsIn(parts)), edit = () => set({ edit: foodEdit(f) }), top = all !== null && (!parts.length || fold || !sum.all || n !== 1), name = (x) => html`${x.n}${countOf(x) !== 1 && html` <em>×${countOf(x)}</em>`}`;
   const savePart = (i, kc) => { const now = Store.data.foods.get(f.id)?.parts || parts; Store.put('foods', f.id, { parts: now.map((p, x) => x === i ? { ...p, kc } : p) }); };
-  return html`<div class="dish"><div class="foodrow"><button class="item" onClick=${edit}><span>${foodName(f)}<small>${when}${n !== 1 && one !== null ? `${when && ', '}×${n} = ${kcal(kcOf(f))} kcal` : ''}</small></span></button>
-  ${parts.length > 0 && html`<button class="help" aria-expanded=${open} aria-label=${`Parts of ${f.n}`} title=${open ? 'Hide the parts' : 'Show the parts'} onClick=${() => set({ fp: { ...S.fp, [f.id]: !open } })}><${Icon} n=${open ? 'vup' : 'vdown'} s="18"/></button>`}
-  ${sum.all ? html`<span class="kg"><b class="partsum">${kcal(sum.sum)}</b><small>kcal</small></span>` : html`<label class="kg"><${Auto} class="foodkc" aria-label=${`Calories for one, ${f.n}`} inputmode="numeric" placeholder=${sum.sum === null ? '–' : kcal(sum.sum)} autocomplete="off" value=${f.kc} check=${(v) => readKcal(v)} save=${(kc) => Store.put('foods', f.id, { kc })} onEnter=${nextBlank}/><small>kcal</small></label>`}</div>
-  ${parts.length > 0 && open && html`<div class="foodparts">${parts.map((p, i) => html`<div class="partline" key=${i}><span>${foodName(p)}${countOf(p) !== 1 && L.has(p.kc) ? html`<small> = ${kcal(p.kc * countOf(p))} kcal</small>` : ''}</span><label class="kg"><${Auto} class="foodkc" aria-label=${`Calories, ${p.n} in ${f.n}`} inputmode="numeric" placeholder="–" autocomplete="off" value=${p.kc} check=${(v) => readKcal(v)} save=${(kc) => savePart(i, kc)} onEnter=${nextBlank}/><small>kcal</small></label></div>`)}</div>`}</div>`;
+  const blank = (label, q, save) => html`<${Auto} class="foodkc" aria-label=${label} inputmode="numeric" placeholder=${q !== 1 ? 'kcal each' : 'add kcal'} autocomplete="off" value=${null} check=${(v) => readKcal(v)} save=${save} onEnter=${nextBlank}/>`;
+  return html`<div class="dish"><div class="foodrow"><button class="item" onClick=${edit}>${f.dk && html`<${Icon} n="glass" s="16"/>`}<span>${name(f)}${fold && parts.length > 0 && html`<small>${parts.map(foodName).join(', ')}</small>`}</span>${top && html`<b>${kcal(all)}</b>`}</button>${all === null && !parts.length && blank(`Calories for one, ${f.n}`, n, (kc) => Store.put('foods', f.id, { kc }))}</div>
+    ${!fold && parts.map((p, i) => html`<div class="foodrow partline" key=${i}><button class="item" aria-label=${`${foodName(p)}${L.has(p.kc) ? `, ${kcal(p.kc * countOf(p))} kcal` : ''}. Part of ${f.n}`} onClick=${edit}>${p.dk && html`<${Icon} n="glass" s="15"/>`}<span>${name(p)}</span>${L.has(p.kc) && html`<b>${kcal(p.kc * countOf(p))}</b>`}</button>${!L.has(p.kc) && !L.has(f.kc) && blank(`Calories for one, ${p.n} in ${f.n}`, countOf(p), (kc) => savePart(i, kc))}</div>`)}</div>`;
 }
 // The calories box for each workout you ticked, and what they add up to.
 const BurnBox = ({ d, x, k }) => { const [, t, i] = WORK.find((w) => w[0] === k), f = BURN[k], sent = L.has(x[f + 'h']) && x[f + 'h'] === x[f]; return html`<label class="between burn"><span><span class=${'name' + hue('work', k)}><${Icon} n=${i} s="18"/>${t}</span>${sent && html`<small>From Apple Health</small>`}</span><span class="kg"><${Auto} key=${d + k} aria-label=${`Calories burned, ${t}`} inputmode="numeric" placeholder="0" autocomplete="off" value=${x[f]} check=${(v) => readKcal(v)} save=${(v) => putDay(d, { [f]: v })}/> kcal</span></label>`; };
@@ -159,9 +192,8 @@ function Food() {
   const hit = q ? all.filter((f) => [f, ...(f.parts || [])].some((x) => x.n.toLowerCase().includes(q))) : all, dates = [...new Set(hit.map((f) => f.d))].filter((x) => q || x !== d), top = usualFoods().slice(0, 12);
   return html`<header><${HealthViews}/><div class="between"><h1>Food</h1><div class="arrows">${d !== t && html`<button class="back" onClick=${() => pickFoodDay(t)}>Today</button>`}<button aria-label="Earlier days" title="Earlier days" onClick=${() => set({ fs: S.fs - 1 })}><${Icon} n="left"/></button><button aria-label="Later days" title="Later days" disabled=${!S.fs} onClick=${() => set({ fs: S.fs + 1 })}><${Icon} n="right"/></button><${Arrange} tab="food"/></div></div><p>${L.short(first)} to ${L.short(L.addDays(first, 13))}</p><${FoodDays} all=${all}/></header>
   <${Cards} tab="food" cards=${{
-    fday: html`<div id="food-day"><div class="between tight"><b>${L.dayName(d, t)}</b>${sumOf > 0 && html`<b>${kcal(sumOf)}<small class="unit"> kcal</small></b>`}</div>${mine.length ? html`<${ByMeal} foods=${mine} add/><${MealLink} foods=${mine}/>` : html`<p>${d === t ? 'What you eat today will show here.' : 'No food logged on this day.'}</p>`}</div>`,
+    fday: html`<div id="food-day"><div class="between tight"><b>${L.dayName(d, t)}</b>${sumOf > 0 && html`<b>${kcal(sumOf)}<small class="unit"> kcal</small></b>`}</div><${ByMeal} foods=${mine} d=${d} add="food"/><${MealLink} foods=${mine}/><label class="between"><small>Another day</small><input id="food-date" class="date" type="date" max=${t} value=${d} onInput=${(e) => pickFoodDay(e.target.value)}/></label></div>`,
     week: html`<${FoodWeek} range=${range} all=${all}/>`,
-    add: html`<div class="stack"><div><label for="food"><b>What did you eat?</b></label><${FoodForm} id="food" d=${d}/></div><label class="between"><span>Date</span><input id="food-date" class="date" type="date" max=${t} value=${d} onInput=${(e) => pickFoodDay(e.target.value)}/></label></div>`,
     often: top.length > 0 && html`<div><b>What you eat most often</b><small>In the last 60 days. Tap one to add it to ${mealWord(d, eatMeal(d))}${d === t ? '' : `, ${L.short(d)}`}.</small><${Often} list=${top} d=${d}/></div>`, meals: html`<${MealList} d=${d}/>`,
     log: html`<div class="log"><input id="food-find" type="search" aria-label="Search what you ate" placeholder="Search, adobo" value=${S.fq} onInput=${(e) => set({ fq: e.target.value })}/>${!dates.length && html`<p>${q ? 'Nothing matches that.' : 'Your other days will show here.'}</p>`}
       ${dates.slice(0, S.fmore).map((day) => { const l = hit.filter((f) => f.d === day), sum = eaten(l); return html`<div key=${day}><div class="between tight"><b>${L.dayName(day, t)}</b>${sum > 0 && html`<b>${kcal(sum)}<small class="unit"> kcal</small></b>`}</div><${ByMeal} foods=${l} fold=${!q}/>${!q && html`<${MealLink} foods=${l}/>`}</div>`; })}
