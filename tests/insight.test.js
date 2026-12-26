@@ -1,4 +1,4 @@
-const I=require('/home/claude/life/kit/public/insight.js'),L=require('/home/claude/life/kit/public/logic.js'),A=require('assert');
+const I=require('./kit/public/insight.js'),L=require('./kit/public/logic.js'),A=require('assert');
 A.deepEqual(I.foods('2 cups of rice and adobo, iced coffee'),['rice','adobo','iced coffee']);A.deepEqual(I.words("I didn't sleep, work was stressful. Work!"),['sleep','work','stressful']);
 const today='2026-12-23',days={},foods=[],spends=[];let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
 for(let i=0;i<60;i++){const d=L.addDays(today,-i),short=i%4===0,gym=i%3===1;days[d]={d,sleep:(short?4:6)+rnd()*.3,ir:short?2+(rnd()<.5?1:0):(rnd()<.4?1:0),hi:rnd()<.5?1:0,lo:0,lift:gym||undefined,jr:short?'work was stressful':'played games'};foods.push({n:'Rice and '+(i%2?'egg':'adobo'),d,t:1});const c=d;spends.push({n:'Milk tea',a:i<30?100:200,cat:'Food',k:i%2?'Impulse':'Planned',d,c,t:new Date(d+'T23:00:00+08:00').getTime()})}

@@ -1,4 +1,4 @@
-const S=require('/home/claude/life/kit/public/sort.js'),A=require('assert');const base='2026-12-23'; // a Wednesday
+const S=require('./kit/public/sort.js'),A=require('assert');const base='2026-12-23'; // a Wednesday
 const T=[['ask my psychiatrist about sleep','ask',null],['side effects: dry mouth','ask',null],['psych exam friday','todo','2026-12-25'],['had side effects today','ask',null],['call doctor tomorrow','todo','2026-12-24'],['ask ana about notes','todo',null],
 ['submit paper friday 3pm','todo','2026-12-25','15:00'],['buy shampoo','buy',null],['keys are in the blue bag','where',null],['idea: paint the shelf pink','idea',null],['pay Atome on the 1st','todo','2027-01-01'],
 ['call mom tomorrow','todo','2026-12-24'],['dentist appointment jan 5 at 10:30','todo','2027-01-05','10:30'],['felt sad today','note',null],['met Ana on friday','note',null],['keys on the hook','where',null],

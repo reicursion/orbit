@@ -6,3 +6,6 @@ xcuserdata/
 build/
 DerivedData/
 *.zip
+web/public/config.json
+web/firebase-name.json
+gha-creds-*.json
