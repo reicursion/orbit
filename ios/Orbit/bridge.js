@@ -9,8 +9,8 @@
   const ready = () => Store.state === 'ready';
 
   // ---- Reminders. Kept on this device, so an iPad doesn't repeat what the iPhone already said.
-  const R = read('ios-remind', { meds: false, medsAt: '12:00', again: 60, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, billAt: '13:00', timers: true });
-  let allowed = 'unknown', last = '';
+  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, billAt: '13:00', timers: true });
+  let allowed = 'unknown', last = '', set1 = null, tested = '';
   // The moment a clock shows a time on a date, in the zone Orbit's days follow.
   function moment(date, hm, z) {
     const want = Date.parse(`${date}T${hm}:00Z`), f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -21,13 +21,22 @@
   // A time before the day starts over belongs to the next calendar date.
   const inDay = (d, hm) => moment(+hm.slice(0, 2) < rollover() ? L.addDays(d, 1) : d, hm, zone());
   function plan(now = Date.now()) {
-    const list = [], done = [], add = (kind, id, at, body, title = 'Orbit') => { if (at > now + 2000) list.push({ kind, id, at, title, body }); };
-    const t = today(), x = Store.data.days.get(t) || {}, days = [...Array(14)].map((_, n) => L.addDays(t, n)), all = allFilled();
+    const list = [], more = [], done = [], add = (kind, id, at, body, title = 'Orbit') => { if (at > now - 6e4) list.push({ kind, id, at, title, body }); }; // kept until just after its time, so nothing is taken back while it is about to show
+    const t = today(), x = Store.data.days.get(t) || {}, days = [...Array(8)].map((_, n) => L.addDays(t, n)), all = allFilled();
     if (x.meds) done.push('meds'); if (x.vit) done.push('vit'); if (all) done.push('check');
+    // Until it's logged, for 8 hours at most and never past the next 05:00, so nobody is woken up.
+    const again = (kind, name, d, hm, at) => {
+      const from = +hm.slice(0, 2) < rollover() ? L.addDays(d, 1) : d, end = Math.min(at + 288e5, moment(hm < '05:00' ? from : L.addDays(from, 1), '05:00', zone()));
+      if (R.every) for (let n = at + R.every * 6e4; n <= end; n += R.every * 6e4) {
+        const same = more.find((m) => m.at === n); // both at once is one reminder, not two
+        if (same) same.body = "Daily meds and vitamins aren't logged yet.";
+        else if (n > now - 6e4) more.push({ kind, id: `again-${kind}-${n}`, at: n, title: 'Orbit', body: `${name} aren't logged yet. If you took them, tap and hold, then Taken.` });
+      }
+    };
     days.forEach((d) => {
       const now0 = d === t;
-      if (R.meds && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.'); if (R.again) add('meds', 'meds2-' + d, at + R.again * 6e4, "Daily meds aren't logged yet. If you took them, tap and hold, then Taken."); }
-      if (R.vit && !(now0 && x.vit)) add('vit', 'vit-' + d, inDay(d, R.vitAt), 'Time for your vitamins.');
+      if (R.meds && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.'); again('meds', 'Daily meds', d, R.medsAt, at); }
+      if (R.vit && !(now0 && x.vit)) { const at = inDay(d, R.vitAt); add('vit', 'vit-' + d, at, 'Time for your vitamins.'); again('vit', 'Vitamins', d, R.vitAt, at); }
       if (R.check && !(now0 && all)) add('check', 'check-' + d, inDay(d, R.checkAt), 'How was your day? Your check-in is ready.');
     });
     if (R.atome) [-1, 0].forEach((n) => {
@@ -40,19 +49,30 @@
       if (r) BREAKS.filter((n) => !off.includes(n)).forEach((n) => add('break', 'break-' + n, r.p + n * 6e4, `${breakText(n)}.`));
       if (ten) add('ten', 'ten', ten.end, "That's 10 minutes. Nice work.", ten.text || 'Orbit');
     }
-    // iPhones keep 64 at most, so the nearest ones go first. Opening Orbit adds the rest.
-    return { list: list.sort((a, b) => a.at - b.at).slice(0, 60), done };
+    // iPhones keep 64 at most: first the reminders themselves, then the nearest repeats. Opening Orbit adds the rest.
+    const near = (a, b) => a.at - b.at, first = list.sort(near).slice(0, 60);
+    return { list: [...first, ...more.sort(near).slice(0, 60 - first.length)].sort(near), done };
   }
   function schedule() {
     if (!ready()) return;
     const p = plan(), k = JSON.stringify(p); if (k === last) return;
-    last = k; send('plan', p).catch(() => { last = ''; });
+    last = k; send('plan', p).then((s) => { set1 = s; draw(); }).catch((e) => { last = ''; set1 = { bad: String(e?.message || e).slice(0, 160) }; });
   }
   const change = (p) => { Object.assign(R, p); write('ios-remind', R); draw(); schedule(); };
+  // Set again once iOS says yes: what was set before that may not have been kept.
+  const know = (s) => { const now = s === 'granted' && allowed !== 'granted'; allowed = s; if (now) { last = ''; schedule(); } draw(); };
   async function turn(p) { // iOS asks once, the first time something is turned on
     change(p); if (Object.values(p)[0] !== true) return;
-    allowed = await send('ask').catch(() => 'unknown'); draw();
+    know(await send('ask').catch(() => 'unknown'));
   }
+
+  async function test() {
+    know(await send('ask').catch(() => 'unknown'));
+    const ok = allowed === 'granted' && await send('test').catch(() => false);
+    tested = ok ? 'It comes in 5 seconds. Lock your phone or stay here.' : allowed === 'denied' ? '' : "That didn't work. Send Claude a screenshot of this."; draw();
+  }
+  // What iOS really has waiting, so it can be checked.
+  const nextText = () => !set1 ? '' : set1.bad ? `Reminders aren't set: ${set1.bad}` : set1.n ? `Next: ${L.short(L.calDay(set1.at))}, ${L.clock(set1.at)}. ${set1.n} waiting in iOS.` : 'Nothing is waiting in iOS.';
 
   // ---- Apple Health, straight from this device
   const H = read('ios-health', { on: false, full: false, at: 0, n: 0, bad: '' });
@@ -113,12 +133,14 @@
   const Turn = ({ id, t, k }) => html`<label class="check1"><input id=${id} type="checkbox" checked=${R[k]} onChange=${(e) => turn({ [k]: e.target.checked })}/><span>${t}</span></label>`;
   const At = ({ t = 'At', k }) => html`<label class="between"><span>${t}</span><input class="date" type="time" value=${R[k]} onChange=${(e) => /^\d\d:\d\d/.test(e.target.value) && change({ [k]: e.target.value.slice(0, 5) })}/></label>`;
   const Reminders = () => html`${allowed === 'denied' && html`<p role="alert">Notifications are off for Orbit in your ${device}'s settings.</p><button class="line full" onClick=${() => send('settings')}>Open ${device} settings</button>`}
-    <${Turn} id="rm-meds" t="Daily meds" k="meds"/>${R.meds && html`<${At} k="medsAt"/><label class="between"><span>Again if not logged</span><select value=${R.again} onChange=${(e) => change({ again: +e.target.value })}>${[[0, 'No'], [30, 'After 30 min'], [60, 'After 1 hour'], [120, 'After 2 hours']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>`}
+    <${Turn} id="rm-meds" t="Daily meds" k="meds"/>${R.meds && html`<${At} k="medsAt"/>`}
     <${Turn} id="rm-vit" t="Vitamins" k="vit"/>${R.vit && html`<${At} k="vitAt"/>`}
+    ${(R.meds || R.vit) && html`<label class="between"><span>Remind again until logged</span><select id="rm-every" value=${R.every} onChange=${(e) => change({ every: +e.target.value })}>${[[0, 'No'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>${!!R.every && html`<small>Stops when you log it, after 8 hours, or at 05:00.</small>`}`}
     <${Turn} id="rm-check" t="Check-in" k="check"/>${R.check && html`<${At} k="checkAt"/>`}
     <${Turn} id="rm-atome" t="Atome bill, 3 days, 1 day and the day itself" k="atome"/><${Turn} id="rm-due" t="Deadlines, the day before" k="due"/>${(R.atome || R.due) && html`<${At} t="Bills and deadlines at" k="billAt"/>`}
     <${Turn} id="rm-timers" t="Breaks and the 10-minute timer" k="timers"/>
-    <small>Times follow ${zoneName(zone())}. What you already logged is skipped. If you log it on another device, open Orbit here so this ${device} knows.</small>`;
+    <button class="line full" id="rm-test" onClick=${test}>Send a test</button>${tested && html`<small role="status">${tested}</small>`}${nextText() && html`<p id="rm-next">${nextText()}</p>`}
+    <small>If the test doesn't show, check that no Focus is on, like Sleep or Do Not Disturb. Times follow ${zoneName(zone())}. What you already logged is skipped. If you log it on another device, open Orbit here so this ${device} knows.</small>`;
   const HealthDirect = () => html`<label class="check1"><input id="ios-health" type="checkbox" checked=${H.on} onChange=${(e) => turnHealth(e.target.checked)}/><span>Read sleep, workouts and weight</span></label>
     ${H.bad && html`<p role="alert">${H.bad}</p>`}${H.on && html`<button class="line full" disabled=${busy} onClick=${() => health(true)}>${busy ? 'Reading…' : 'Read now'}</button><small>${H.at ? `Last read ${L.short(L.calDay(H.at))}, ${L.clock(H.at)}. ${H.n ? `${H.n} ${H.n === 1 ? 'day' : 'days'} had something.` : `Nothing found. Check Health > your picture > Apps > Orbit.`}` : 'Not read yet.'}</small>`}
     <small>Reads when you open Orbit. It never writes to Apple Health, and anything you typed yourself stays. You don't need the Send to Orbit shortcut any more.</small>`;
@@ -139,9 +161,9 @@
     if (document.hidden) { hidden = Date.now(); try { schedule(); } catch { /* next time */ } return; }
     // After a long time away, start fresh to pick up Orbit's newest version, unless something is still open or unsent.
     if (hidden && Date.now() - hidden > 4 * 36e5 && navigator.onLine && !Store.busy() && !document.querySelector('dialog[open]') && !S.note) return location.reload();
-    send('status').then((s) => { allowed = s; draw(); }).catch(() => {}); beat();
+    send('status').then(know).catch(() => {}); beat();
   });
   window.OrbitApp = { poke: take, plan, moment };
-  send('status').then((s) => { allowed = s; }).catch(() => {});
+  send('status').then(know).catch(() => {});
   setInterval(beat, 2000);
 })();

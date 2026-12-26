@@ -58,8 +58,8 @@ final class OrbitPage: NSObject, ObservableObject {
         case "status": return await Reminders.shared.status()
         case "ask": return await Reminders.shared.ask()
         case "plan":
-            await Reminders.shared.replace(with: body["list"] as? [[String: Any]] ?? [], done: body["done"] as? [String] ?? [])
-            return true
+            return await Reminders.shared.replace(with: body["list"] as? [[String: Any]] ?? [], done: body["done"] as? [String] ?? [])
+        case "test": return await Reminders.shared.test()
         case "healthAsk":
             try await Health.shared.ask()
             return true

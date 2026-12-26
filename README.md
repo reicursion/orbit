@@ -441,8 +441,7 @@ You need a Mac with Xcode 15 or newer, opened at least once and signed in to you
 2. In Terminal, go into the folder with the app's code and run `bash install.sh`.
 3. If iOS asks for Developer Mode, turn it on in Settings, Privacy & Security.
 
-> [!NOTE]
-> The `ios/` folder here is slightly older than the version on the Mac, which has repeating reminders, the test button, and an install that also works on newer iPhones. Use the one on the Mac to renew.
+If the iPhone's iOS is much newer than your Xcode, Xcode can build the app but may not be able to install it. `install.sh` then uses a tool called pymobiledevice3, if it's in a `tools` folder next to the app's folder.
 
 ## Open Orbit in every new Edge tab <img src="docs/readme/icon-edge.svg" width="26" alt="">
 
