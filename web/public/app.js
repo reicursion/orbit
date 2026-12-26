@@ -3,7 +3,7 @@ const ICON = { Taken: 'check', Late: 'clock', Skipped: 'x', Yes: 'check', 'Not t
 const CATS = ['Food', 'Transport', 'School', 'Health', 'Fun', 'Bills', 'Shopping', 'Gifts', 'Other'], PAYS = ['Atome', 'MariBank', 'GCash', 'Cash'], KINDS = ['Planned', 'Impulse'];
 const LEVELS = [0, 1, 2, 3, 4, 5], MOODS = [-4, -3, -2, -1, 0, 1, 2, 3, 4], signed = (n) => (n > 0 ? '+' : '') + n;
 const NEW = () => ({ n: '', a: '', c: 'Food', p: 'Atome', k: 'Planned', date: '', split: null, items: [], disc: '', fee: '', back: null });
-const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), eat: '', eatK: '', eatQ: '1', eatOwn: false, eatBad: false, eatP: null, eatDr: null, noteTo: null, notePick: false, search: null, searchAll: {}, fp: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
+const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), fe: FE(), eatAt: null, noteTo: null, notePick: false, search: null, searchAll: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
 const set = (p) => { Object.assign(S, p); if (Store.state === 'ready') reach(); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -27,7 +27,7 @@ const once = (x) => x.g !== 'wait' ? {} : { g: 'buy', n: x.a && !x.n.includes('â
 const rows = (col) => [...Store.data[col]].map(([id, x]) => ({ id, ...x, ...(x.p === 'SeaBank' ? { p: 'MariBank' } : {}), ...(col === 'notes' ? once(x) : {}) })).filter((x) => !x.no);
 const byTime = (a, b) => b.t - a.t;
 const putDay = (d, patch) => Store.put('days', d, { d, ...L.keep5(patch) });
-const go = (tab) => { set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, lifeOnly: null, eatBad: false, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
+const go = (tab) => { set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, eatAt: S.fe.n ? S.eatAt : null, lifeOnly: null, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
 
 let toastTimer;
 function toast(text, undo) { clearTimeout(toastTimer); set({ toast: { text, undo } }); toastTimer = setTimeout(() => set({ toast: null }), 7000); }
@@ -184,8 +184,7 @@ function Today() {
     weight: html`<div class="between"><div><${Name} i="scale">Weight<//><small>${L.has(x.wth) && x.wth === x.wt ? 'From Apple Health' : 'Only when you want to'}</small></div>
       <label class="kg"><${Auto} key=${d} id="weight" aria-label="Weight in kilograms" inputmode="decimal" placeholder="0.0" autocomplete="off" value=${x.wt} check=${(t) => { if (!t.trim()) return null; const n = L.number(t.replace(/^(\d+),(\d{1,2})$/, '$1.$2')); return n >= 20 && n <= 400 ? n : undefined; }} save=${(wt) => putDay(d, { wt })}/> kg</label></div>`,
     food: html`<div><${Name} i="food">What I ate<//>${now && lastAte() && html`<small id="last-ate">${lastAte()}</small>`}
-      <${FoodForm} id="eat" d=${d}/><${QuickFoods} d=${d} foods=${foods}/>
-      <${ByMeal} foods=${foods} add/><${MealLink} foods=${foods}/></div>`,
+      <${ByMeal} foods=${foods} d=${d} add="eat"/><${QuickFoods} d=${d} foods=${foods}/><${MealLink} foods=${foods}/></div>`,
     spent: html`<div><div class="between"><div><${Name} i="wallet">${now ? 'Spent today' : 'Spent this day'}<//><small>${L.peso(L.sum(bought))}</small></div>
       <button class="line" aria-label="Add purchase" title="Add purchase" onClick=${() => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })}><${Icon} n="plus"/></button></div>
       ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat }}/>`)}</div>
@@ -573,11 +572,10 @@ function Urgent() {
 function Editor() {
   const ref = useRef(), e = S.edit;
   useEffect(() => { ref.current.showModal(); }, []);
-  const save = (ev) => { if (e.col === 'spends') return saveSpend(ev, e, e.id); ev.preventDefault(); if (e.col === 'foods' && (readKcal(e.kc) === undefined || readCount(e.q) === undefined || partsOut(e.parts) === undefined)) return set({ bad: true }); if (e.n.trim()) keep(e); };
+  const save = (ev) => { if (e.col === 'spends') return saveSpend(ev, e, e.id); ev.preventDefault(); if (e.n.trim()) keep(e); };
   // A group or date you pick stays. Otherwise new wording is sorted again.
   const keep = (x) => {
     const n = x.n.trim() || x.old, patch = { n };
-    if (e.col === 'foods') Object.assign(patch, { parts: partsOut(e.parts), kc: partsSum(e.parts).all ? null : readKcal(e.kc), q: readCount(e.q) === 1 ? null : readCount(e.q), dk: e.dk ? true : null, ...(x.m && x.m !== x.mWas ? { m: x.m } : {}) });
     if (e.col === 'notes') {
       if (n !== x.old) patch.b = Date.now();
       if (x.g !== x.was) patch.g = x.g;
@@ -589,8 +587,7 @@ function Editor() {
   };
   const original = () => { const x = Store.data[e.col].get(e.id); return x ? { id: e.id, ...x } : null; };
   return html`<dialog ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class="stack" onSubmit=${save}>
-    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>${e.col === 'foods' ? 'What I ate' : 'In your Bucket'}</b></label><textarea id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
-      ${e.col === 'foods' && html`<${PartsEdit} name=${e.n} parts=${e.parts} on=${(parts) => { S.bad = false; set({ edit: { ...e, parts, ...(!e.parts.length && !L.has(Store.data.foods.get(e.id)?.kc) ? { kc: '' } : {}) } }); }}/><${MealPick} d=${e.d} value=${e.m} on=${(m) => set({ edit: { ...e, m } })}/><${DrinkPick} id="edit-drink" value=${e.dk} on=${(dk) => set({ edit: { ...e, dk } })}/><div class="between"><span>How many</span><${Amount} id="edit-count" value=${e.q} on=${(q) => { S.bad = false; set({ edit: { ...e, q } }); }}/></div><label class="between" for="edit-kcal"><span>Calories for one</span><span class="kg"><input id="edit-kcal" inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${S.bad} disabled=${partsSum(e.parts).all} value=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc} onInput=${(ev) => { S.bad = false; set({ edit: { ...e, kc: ev.target.value } }); }}/> kcal</span></label><${Times} q=${e.q} kc=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc}/><${PartsNote} sum=${partsSum(e.parts)}/>${S.bad && html`<p role="alert">${BADFOOD}</p>`}`}
+    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>In your Bucket</b></label><textarea id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
       ${e.col === 'notes' && html`<div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:3">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
         ${(e.g === 'todo' || e.g === 'buy') && html`<label class="between"><span>Due</span><input id="edit-due" class="date" type="date" value=${e.due} onInput=${(ev) => set({ edit: { ...e, due: ev.target.value } })}/></label>`}
         ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}`}`}
@@ -615,7 +612,7 @@ function App() {
   ${S.urgent && !wait ? html`<${Urgent}/>` : S.search !== null && !wait ? html`<${SearchAll}/>` : !S.arrange && html`<${Toast}/>`}
   ${CV.edit && html`<${EventDialog}/>`}${CV.quick && html`<${QuickEvent}/>`}${CV.due && html`<${DueDialog} key=${CV.due}/>`}${MH.read && html`<${SessionDialog} key=${MH.read}/>`}${MH.edit && html`<${SessionForm} key=${MH.edit.id || 'new'}/>`}${MS.edit && html`<${MedDialog}/>`}${MS.refill && html`<${RefillDialog}/>`}
   ${S.jump !== null && html`<${Jump}/>`}${S.guide && html`<${Guide}/>`}${S.synced && html`<${Synced}/>`}${S.life && html`<${LifeDialog} key=${S.life.id || 'new'}/>`}${MEAL.edit && html`<${MealDialog}/>`}${S.work && html`<${WorkDialog} key=${S.work.d + S.work.k}/>`}${ST.subj && html`<${SubjectDialog}/>`}${ST.edit && html`<${StudyDialog}/>`}${TK.open && html`<${TaskDialog} key=${TK.open}/>`}${TK.edit && html`<${BoardDialog}/>`}${GR.open && html`<${CourseDialog} key=${GR.open.tab + GR.open.r + GR.open.c}/>`}${WR.open && html`<${ResetDialog}/>`}${PM.edit && html`<${FlowDialog} key=${PM.edit.id || 'new'}/>`}${PM.tr && html`<${TryDialog}/>`}${FACE.on && !wait && html`<${FaceScreen}/>`}
-  ${S.edit && html`<${Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
+  ${S.edit && html`<${S.edit.col === 'foods' ? FoodDialog : Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
 }
 let queued = false;
 function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); }); }

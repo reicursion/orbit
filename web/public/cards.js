@@ -7,7 +7,7 @@ const CARDS = {
   money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['log', 'Purchases by day']] },
   workouts: { name: 'Health', part: 'Workouts', split: 1, list: [['wweek', 'Your week'], ['wlog', 'Workouts by day']] },
   sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
-  food: { name: 'Health', part: 'Food', split: 5, list: [['fday', 'The day you picked'], ['add', 'Add food'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
+  food: { name: 'Health', part: 'Food', split: 4, list: [['fday', 'The day you picked'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
   study: { name: 'Study', split: 1, list: [['clock', 'Timer'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
   stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['signs', 'Early signs'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
