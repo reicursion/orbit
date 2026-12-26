@@ -21,6 +21,6 @@ jobs:
       - run: tests/quick.sh
       - uses: google-github-actions/auth@v3
         with:
-          workload_identity_provider: projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/orbit
-          service_account: github-orbit@PROJECT_ID.iam.gserviceaccount.com
-      - run: web/deploy.sh PROJECT_ID
+          workload_identity_provider: projects/58837785062/locations/global/workloadIdentityPools/github/providers/orbit
+          service_account: github-orbit@orbit-94510.iam.gserviceaccount.com
+      - run: web/deploy.sh orbit-94510
