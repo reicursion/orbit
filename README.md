@@ -1,49 +1,68 @@
-# Orbit
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><img src="docs/readme/banner-light.svg" width="860" alt="Orbit: one app for all of daily life"></picture></h1>
+
+<p align="center">
+<a href="#today-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-today-dark.svg"><img src="docs/readme/tab-today-light.svg" width="84" alt="Today"></picture></a>
+<a href="#study-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-study-dark.svg"><img src="docs/readme/tab-study-light.svg" width="84" alt="Study"></picture></a>
+<a href="#calendar-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-calendar-dark.svg"><img src="docs/readme/tab-calendar-light.svg" width="84" alt="Calendar"></picture></a>
+<a href="#money-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-money-dark.svg"><img src="docs/readme/tab-money-light.svg" width="84" alt="Money"></picture></a>
+<a href="#health-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-health-dark.svg"><img src="docs/readme/tab-health-light.svg" width="84" alt="Health"></picture></a>
+<a href="#look-back-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-back-dark.svg"><img src="docs/readme/tab-back-light.svg" width="84" alt="Look back"></picture></a>
+<a href="#bucket-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-bucket-dark.svg"><img src="docs/readme/tab-bucket-light.svg" width="84" alt="Bucket"></picture></a>
+<a href="#profile-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-profile-dark.svg"><img src="docs/readme/tab-profile-light.svg" width="84" alt="Profile"></picture></a>
+<a href="#settings-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-settings-dark.svg"><img src="docs/readme/tab-settings-light.svg" width="84" alt="Settings"></picture></a>
+</p>
 
 Orbit is one app for daily life: check-ins, study, calendar, money, health, and a look back at how things have been going. It replaces several separate apps, and everything syncs between phone, tablet and computer.
 
 It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iPhone and iPad app that adds reminders.
 
-**New here?** Do [First time setup](#first-time-setup), then [Your first day](#your-first-day). Skip the rest until you need it.
+> [!TIP]
+> **New here?** Do [First time setup](#first-time-setup-), then [Your first day](#your-first-day-). Skip the rest until you need it.
 
 ## Contents
 
-**Using Orbit**
+<details open><summary><b>Using Orbit</b></summary>
 
-1. [First time setup](#first-time-setup)
-2. [Your first day](#your-first-day)
-3. [Finding your way around](#finding-your-way-around)
-4. [Catch it: the one-line box](#catch-it-the-one-line-box)
+- [First time setup](#first-time-setup-)
+- [Your first day](#your-first-day-)
+- [Finding your way around](#finding-your-way-around-)
+- [Catch it: the one-line box](#catch-it-the-one-line-box-)
 
-**Every tab**
+</details>
+<details><summary><b>Every tab</b></summary>
 
-5. [Today](#today)
-6. [Study](#study)
-7. [Calendar](#calendar)
-8. [Money](#money)
-9. [Health](#health)
-10. [Look back](#look-back)
-11. [Bucket](#bucket)
-12. [Settings](#settings)
+- [Today](#today-)
+- [Study](#study-)
+- [Calendar](#calendar-)
+- [Money](#money-)
+- [Health](#health-)
+- [Look back](#look-back-)
+- [Bucket](#bucket-)
+- [Profile](#profile-)
+- [Settings](#settings-)
 
-**Extras**
+</details>
+<details><summary><b>Extras</b></summary>
 
-13. [Connect Google Calendar and Notion](#connect-google-calendar-and-notion)
-14. [Connect Apple Health](#connect-apple-health)
-15. [The iPhone and iPad app](#the-iphone-and-ipad-app)
-16. [Open Orbit in every new Edge tab](#open-orbit-in-every-new-edge-tab)
-17. [Backups and exports](#backups-and-exports)
-18. [Privacy](#privacy)
-19. [If something goes wrong](#if-something-goes-wrong)
+- [Connect Google Calendar and Notion](#connect-google-calendar-and-notion-)
+- [Connect Apple Health](#connect-apple-health-)
+- [The iPhone and iPad app](#the-iphone-and-ipad-app-)
+- [Open Orbit in every new Edge tab](#open-orbit-in-every-new-edge-tab-)
+- [Backups and exports](#backups-and-exports-)
+- [Privacy](#privacy-)
+- [If something goes wrong](#if-something-goes-wrong-)
 
-**For changing the app**
+</details>
+<details><summary><b>For changing the app</b></summary>
 
-20. [How the code is organized](#how-the-code-is-organized)
-21. [How updates go live](#how-updates-go-live)
+- [How the code is organized](#how-the-code-is-organized-)
+- [How updates go live](#how-updates-go-live-)
 
----
+</details>
 
-## First time setup
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
+
+## First time setup <img src="docs/readme/icon-setup.svg" width="26" alt="">
 
 1. Open <https://hello-orbit.web.app>.
 2. Create your account with an email and a password of at least 6 characters. You do this once.
@@ -51,41 +70,45 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 
 **Make it feel like an app**
 
-- **iPhone or iPad:** open the address in Safari, tap Share, then **Add to Home Screen**. If you use the [iPhone app](#the-iphone-and-ipad-app), you don't need this.
+- **iPhone or iPad:** open the address in Safari, tap Share, then <kbd>Add to Home Screen</kbd>. If you use the [iPhone app](#the-iphone-and-ipad-app-), you don't need this.
 - **Windows or Mac:** in Edge or Chrome, open the browser menu and look for the option to install the site as an app.
 
-**Two settings worth checking first**, both in the Settings tab under **Your day**:
+**Settings worth checking first**, in the Settings tab under **Your day and week**:
 
 - **A new day starts at.** The default is 9:00. If you're awake past midnight, those hours still count as the same day.
 - **Days follow.** The time zone that decides which date an entry lands on. It's the same on every device.
+- **Weeks start on** Monday or Sunday.
 
-## Your first day
+## Your first day <img src="docs/readme/icon-first.svg" width="26" alt="">
 
 You only need the Today tab.
 
 1. Open **Today**.
 2. Fill in **Sleep**, in hours and minutes.
-3. Tap **Taken**, **Late** or **Skipped** for your meds or vitamins.
+3. Tap <kbd>Taken</kbd>, <kbd>Late</kbd> or <kbd>Skipped</kbd> for your meds or vitamins.
 4. Tap a number for **Mood**.
 5. Stop there if you want. Everything else can stay empty.
 
-Entries save by themselves as you go. Most changes and deletes show an **Undo** button for a moment.
+Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo</kbd> button for a moment.
 
-Low on energy? Tap the battery button at the top. Today shrinks to the basics.
+> [!TIP]
+> **Low on energy?** Tap the battery button at the top. Today shrinks to the basics.
 
-## Finding your way around
+## Finding your way around <img src="docs/readme/icon-around.svg" width="26" alt="">
 
 | What you see | What it does |
 | --- | --- |
-| The row of icons | Your tabs: Today, Study, Calendar, Money, Health, Look back, Bucket, Settings |
+| The row of icons | Your tabs: Today, Study, Calendar, Money, Health, Look back, Bucket, Profile, Settings |
 | The **Catch it** box | Type anything in one line and Orbit files it for you |
 | The bell | **Urgent**: deadlines, refills, the Atome bill, the next 24 hours and today's to-dos |
-| The magnifying glass | Searches everything you've logged. On a computer, press **Ctrl+K** or **Cmd+K** |
+| The magnifying glass | Searches everything you've logged. On a computer, press <kbd>Ctrl+K</kbd> or <kbd>Cmd+K</kbd> |
 | The gear on a tab | The settings only that tab uses. On most tabs you can also hide or reorder its cards there |
 
 Hiding a card or a tab never deletes what's in it.
 
-## Catch it: the one-line box
+## Catch it: the one-line box <img src="docs/readme/icon-catch.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/catch-dark.webp"><img src="docs/readme/catch-light.webp" width="380" alt="Typing coffee 180 gcash, which Orbit reads as a purchase"></picture></p>
 
 This is the fastest way to log something. Type a line, check where it's going, press Enter.
 
@@ -102,9 +125,11 @@ A small line by the box shows where your text will go. **Wrong place?** Tap that
 
 Orbit works this out with simple rules on your own device. No AI reads it.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Today
+## Today <img src="docs/readme/icon-today.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/today-dark.webp"><img src="docs/readme/today-light.webp" width="620" alt="The Today tab, with made-up entries"></picture></p>
 
 Your daily check-in. Fill in what fits and skip the rest.
 
@@ -120,14 +145,16 @@ Your daily check-in. Fill in what fits and skip the rest.
 - **Energy, fatigue, irritability and anxiety**, each from 0 to 5. The help button on each scale explains the numbers.
 - **Spending level**, compared with a normal day for you.
 - **Workout:** weights, cardio, dance or yoga.
-- **Anything to remember:** a short note about the day.
+- **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
+- **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
+- **Anything to remember:** a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
 
 **Handy things**
 
 - **Fix a past day:** use the arrows at the top, or tap a day in the row of 14. A dot means something is logged that day.
 - **Only what's left:** folds each finished card into one line, so you only see what's still open.
 - **Low-energy day** (the battery): shows just the basics.
-- **Weekly reset:** a card on Sunday and Monday with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
+- **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
 - **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind Today's gear. It isn't a diagnosis.
 
 ### My meds and refills
@@ -135,11 +162,13 @@ Your daily check-in. Fill in what fits and skip the rest.
 1. Open **Settings**, then **My meds and refills**.
 2. Add each medicine once, with how many pills you have now.
 3. Log as usual on Today. Orbit counts down for you.
-4. When you're running low, it shows under the bell. Tap **Refilled** after you buy more.
+4. When you're running low, it shows under the bell. Tap <kbd>Refilled</kbd> after you buy more.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Study
+## Study <img src="docs/readme/icon-study.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/study-dark.webp"><img src="docs/readme/study-light.webp" width="620" alt="The study timer and the tasks board, with made-up entries"></picture></p>
 
 Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 
@@ -147,29 +176,29 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 
 1. Pick a subject. Subjects can come from Notion, or you can type your own.
 2. To count time for one task, start the timer from that task in the list instead.
-3. Press **Start**, then **Pause** for a break and **Finish** when you're done.
+3. Press <kbd>Start</kbd>, then <kbd>Pause</kbd> for a break and <kbd>Finish</kbd> when you're done.
 
-- **Flip to start** (phone): put the phone face down and the timer runs. Pick it up and it pauses.
+- <kbd>Flip to start</kbd> (phone): put the phone face down and the timer runs. Pick it up and it pauses.
 - **Break alerts** can come 3, 5, 10, 15 and 30 minutes after you pause. Choose which ones behind the gear.
-- **Forgot to stop it, or studied without it?** Tap a session to fix its times, or add one with **+**.
+- **Forgot to stop it, or studied without it?** Tap a session to fix its times, or add one with <kbd>+</kbd>.
 - The timer is shared, so you can start on one device and stop on another.
 
 ### Tasks
 
 A board of columns, like Notion.
 
-1. Type a task and press **+**.
+1. Type a task and press <kbd>+</kbd>.
 2. Open it to add a subject, due date, priority, repeat or subtasks.
 3. Drag it to another column as you go. On a phone, hold it first.
 
 - With Notion connected, your deadlines appear here by themselves. Moving one changes its status in Notion. Tasks you add in Orbit stay in Orbit.
-- **Spread it out** splits a big task over several days and adds the pieces to your plans.
+- <kbd>Spread it out</kbd> splits a big task over several days and adds the pieces to your plans.
 - **Usually about…** shows how long similar tasks have taken, after you've timed and finished a few.
-- **Edit columns** renames, hides, colors, reorders or adds columns.
+- <kbd>Edit columns</kbd> renames, hides, colors, reorders or adds columns.
 
 ### Grades
 
-This works with a university planner in Google Sheets. Connect it behind Study's gear, after the [Google setup](#connect-google-calendar-and-notion).
+This works with a university planner in Google Sheets. Connect it behind Study's gear, after the [Google setup](#connect-google-calendar-and-notion-).
 
 - **Final:** your real grades, current GPA and honors.
 - **What if:** try grades or move courses between semesters without touching your real grades. It won't let you put a course before something it requires.
@@ -181,49 +210,67 @@ Changes go both ways between Orbit and the sheet. Orbit saves a copy of the shee
 
 Study time by day, week, month or 3 months: per subject, your best hours, your longest sittings, and how it lines up with your sleep and mood.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Calendar
+## Calendar <img src="docs/readme/icon-calendar.svg" width="26" alt="">
 
-Your Google Calendar and Notion deadlines in one place. It needs [one setup](#connect-google-calendar-and-notion) first.
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/calendar-dark.webp"><img src="docs/readme/calendar-light.webp" width="620" alt="A day and a month in the calendar, with made-up events"></picture></p>
+
+Your Google Calendar and Notion deadlines in one place. It needs [one setup](#connect-google-calendar-and-notion-) first.
 
 - **See it** by day, week or month, and choose which calendars show.
-- **Add an event:** press **Event**, or drag across an empty time. On a phone, hold first, then drag.
-- **Move or resize it:** drag the event or its edge. There's an **Undo** after each change.
+- **Add an event:** press <kbd>Event</kbd>, or drag across an empty time. On a phone, hold first, then drag.
+- **Move or resize it:** drag the event or its edge. There's an <kbd>Undo</kbd> after each change.
 - **Plan a task:** drag a task from the list onto a time to make a study block. Tap that block later to start its timer.
 - **Free time** shows the gaps you have.
 
-For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
+> [!NOTE]
+> For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Money
+## Money <img src="docs/readme/icon-money.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/money-dark.webp"><img src="docs/readme/money-light.webp" width="620" alt="A month of spending and the purchase form, with made-up amounts"></picture></p>
 
 Five views at the top: **Day**, **Week**, **Month**, **Atome** and **Plan**. Amounts are in Philippine pesos.
 
 ### Log a purchase
 
-1. Open Money, or press **+** on Today's spending card.
+1. Open Money, or press <kbd>+</kbd> on Today's spending card.
 2. Type what you bought and the amount.
-3. Pick a category, how you paid (Atome, MariBank, GCash or Cash), and **Planned** or **Impulse**.
-4. Press **Add**.
+3. Pick a category, how you paid (Atome, MariBank, GCash or Cash), and <kbd>Planned</kbd> or <kbd>Impulse</kbd>.
+4. Press <kbd>Add</kbd>.
 
-**Week** and **Month** show what the money went to and how you paid.
+**Week** and **Month** show what the money went to and how you paid. Don't use one of the five views? Hide it behind Money's gear.
 
 ### Atome
 
-Purchases paid with Atome are grouped into bills by themselves. A bill runs from the 19th to the 18th and is due on the 1st. Tap **Mark paid** when it's done.
+Purchases paid with Atome are grouped into bills by themselves. A bill runs from the 19th to the 18th and is due on the 1st. Tap <kbd>Mark paid</kbd> when it's done.
 
 ### Split a purchase
 
-1. While adding a purchase, tap **Split with my wife**.
+1. While adding a purchase, tap <kbd>Split with my wife</kbd>.
 2. Choose how:
    - **50/50:** half each.
    - **By item:** list the items and mark each one Mine, Theirs or Shared. Discounts and delivery fees are split in half.
    - **Split later:** it waits in your **To split** list.
-3. When the money comes back, mark it **Paid back**.
+3. When the money comes back, mark it <kbd>Paid back</kbd>.
 
 Only your own part counts as your spending. You can also export the split purchases as a PDF.
+
+### Share splits between two accounts
+
+Two Orbit accounts can see each other's split purchases. It's view only, and nothing else is shared.
+
+1. On the first account, open Money's gear, find **Shared splits**, and press <kbd>Make a code</kbd>.
+2. On the other account, open the same place, type the code and press <kbd>Link</kbd>. A code works once, for one day.
+3. Each of you now has a **Shared with me** list in Money, with your part and whether it's paid back.
+
+Purchases marked <kbd>Split later</kbd> appear once you've split them. What's shared with you isn't counted in your own spending.
+
+> [!IMPORTANT]
+> This needs one extra step in Firebase first. If Orbit says "One step is left", copy everything in [`web/firestore.rules`](web/firestore.rules), paste it over the rules in the Firebase console under Firestore, Rules, and press <kbd>Publish</kbd>. Then press <kbd>Check again</kbd> in Orbit.
 
 ### Plan
 
@@ -232,23 +279,26 @@ See how much you'll have left on a future date.
 1. Type what you have now.
 2. Add your next income and bills. They can repeat.
 3. Pick the date to look ahead to.
-4. Under **What if I buy…**, try out a purchase. It never counts as real until you press **Bought it**.
+4. Under **What if I buy…**, try out a purchase. It never counts as real until you press <kbd>Bought it</kbd>.
 
-Everyday spending isn't guessed, so leave some room for it.
+> [!NOTE]
+> Everyday spending isn't guessed, so leave some room for it.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Health
+## Health <img src="docs/readme/icon-health.svg" width="26" alt="">
 
-Four views at the top: **Food**, **Workouts**, **Sleep** and **Mental**.
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/health-dark.webp"><img src="docs/readme/health-light.webp" width="620" alt="Food and sleep, with made-up entries"></picture></p>
+
+Four views at the top: <kbd>Food</kbd>, **Workouts**, **Sleep** and **Mental**.
 
 ### Food
 
-1. Press **Food** or **Drink** on a meal card. Meals are simply Meal 1, Meal 2 and so on, plus Snacks.
+1. Press <kbd>Food</kbd> or <kbd>Drink</kbd> on a meal card. Meals are simply Meal 1, Meal 2 and so on, plus Snacks.
 2. Type what you had. Calories are optional, and you can put them on the same line: `Adobo, 300 kcal`.
 3. For a dish with several parts, add each part with its own amount and calories.
 
-- **Save as a meal** turns something you eat often into one tap.
+- <kbd>Save as a meal</kbd> turns something you eat often into one tap.
 - A **weekly calorie goal** is optional. There's no daily limit.
 
 ### Workouts
@@ -269,9 +319,11 @@ A place for your appointments.
 - **Between sessions** compares how things were from one appointment to the next.
 - **Claude's analysis** is optional. You copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you do that.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Look back
+## Look back <img src="docs/readme/icon-back.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
 
 - **Days:** the last 14 days in colored boxes. Tap a box to open that day.
 - **Week:** a summary of one week next to the one before.
@@ -281,56 +333,74 @@ A place for your appointments.
 
 You can add **life events** here, like a trip, an exam or a celebration, and compare the week before with the week after.
 
-Things that happen together don't always cause each other. Orbit shows patterns. It doesn't explain or diagnose them.
+> [!NOTE]
+> Things that happen together don't always cause each other. Orbit shows patterns. It doesn't explain or diagnose them.
 
-## Bucket
+## Bucket <img src="docs/readme/icon-bucket.svg" width="26" alt="">
 
 Everything from the Catch it box lands here, already sorted: **To do**, **To buy**, **Where things are**, **Ideas**, questions for your next appointment, and **Notes**.
 
 - Tap something to move it, change it or give it a date.
-- **Can't start a to-do?** Open it, write the **First tiny step**, and press **Start 10 minutes**.
+- **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
 
-## Settings
+## Profile <img src="docs/readme/icon-profile.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/profile-dark.webp"><img src="docs/readme/profile-light.webp" width="620" alt="A birth chart, horoscope and tarot card, from a made-up birth date"></picture></p>
+
+Just for fun: your birth chart, a daily horoscope, a tarot card and the moon.
+
+1. Press <kbd>Add my birth details</kbd> and type your birth date.
+2. Add your birth time and city if you know them. They're needed for your rising sign and houses.
+3. Tap a planet in the chart to see what it's about.
+
+- **Tarot of the day:** tap the card to turn it over. There's one card a day, the same on every device.
+- **Moon:** today's phase.
+- **On Today too?** Turn on the horoscope or tarot card behind Profile's gear.
+
+Your chart is worked out on your own device, and your birth details aren't sent to any astrology service. The horoscope never makes predictions about money, health or big decisions.
+
+## Settings <img src="docs/readme/icon-settings.svg" width="26" alt="">
 
 **This device only**
 
 - Light, dark or automatic appearance, and text size.
 - Which tabs show, and their order.
-- The clock's time zone.
+- 12-hour or 24-hour times, and the clock's time zone.
 - A passcode of 4 to 8 numbers. It keeps people nearby from looking. Your phone's own lock is still the real protection.
 
 **All your devices**
 
-- When a day starts, and which time zone days follow.
+- When a day and a week start, and which time zone days follow.
 - Colors for each part of the app.
 - Connections, backup and exports.
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## Connect Google Calendar and Notion
+## Connect Google Calendar and Notion <img src="docs/readme/icon-link.svg" width="26" alt="">
 
 You do this once, on a computer. Orbit walks you through it and gives you each link and the script to copy.
 
-1. Open **Calendar** and press **Set it up**.
+1. Open **Calendar** and press <kbd>Set it up</kbd>.
 2. **Notion** (skip it if you only want Google): create an internal connection in Notion, give it access to your deadlines and subjects databases, and paste its token and the deadlines database link into Orbit.
-3. **Script:** press **Copy the script**, then paste it into a new Google Apps Script project and save. Choose **allow** at the top, press **Run**, and tick every box Google shows.
+3. **Script:** press <kbd>Copy the script</kbd>, then paste it into a new Google Apps Script project and save. Choose **allow** at the top, press <kbd>Run</kbd>, and tick every box Google shows.
 4. **Deploy:** choose Deploy, New deployment, Web app. Set "Execute as" to **Me** and "Who has access" to **Anyone**.
 5. **Connect:** copy the web app address and paste it into Orbit.
 
 Google may warn that the app isn't verified. That's because it's your own script. Choose Advanced, then continue.
 
-"Anyone" means any of your devices can reach the address. The script only answers when Orbit sends your secret key, so **keep the script and its address to yourself**.
+> [!WARNING]
+> "Anyone" means any of your devices can reach the address. The script only answers when Orbit sends your secret key, so **keep the script and its address to yourself**.
 
 This one setup also turns on daily backups and lets you connect the Grades sheet.
 
-## Connect Apple Health
+## Connect Apple Health <img src="docs/readme/icon-apple.svg" width="26" alt="">
 
 Orbit can fill in sleep, weight and workouts. It never changes what you typed yourself, and it never writes to Apple Health. Pick one way:
 
 - **With the iPhone app (easiest):** in Orbit's Settings, under **Orbit on this iPhone**, open **Apple Health, direct** and turn it on.
 - **Without it:** use a shortcut in Apple's Shortcuts app. Open **Health**, tap the gear, and follow the steps under Apple Health. This needs the Google setup above.
 
-## The iPhone and iPad app
+## The iPhone and iPad app <img src="docs/readme/icon-phone.svg" width="26" alt="">
 
 It shows the same Orbit and adds what a website can't do:
 
@@ -342,9 +412,10 @@ It shows the same Orbit and adds what a website can't do:
 
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
 2. Turn on the ones you want and set their times.
-3. Allow notifications when iOS asks, then press **Send a test**.
+3. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
 
-Open the app at least once a week, because reminders are only set about a week ahead.
+> [!IMPORTANT]
+> Open the app at least once a week, because reminders are only set about a week ahead.
 
 ### Renew it every 7 days
 
@@ -366,30 +437,31 @@ If it already ran out, the same steps bring it back. Until then, the website kee
 
 You need a Mac with Xcode 15 or newer, opened at least once and signed in to your Apple account.
 
-1. Plug in the device, unlock it and tap **Trust**.
+1. Plug in the device, unlock it and tap <kbd>Trust</kbd>.
 2. In Terminal, go into the folder with the app's code and run `bash install.sh`.
 3. If iOS asks for Developer Mode, turn it on in Settings, Privacy & Security.
 
+> [!NOTE]
 > The `ios/` folder here is slightly older than the version on the Mac, which has repeating reminders, the test button, and an install that also works on newer iPhones. Use the one on the Mac to renew.
 
-## Open Orbit in every new Edge tab
+## Open Orbit in every new Edge tab <img src="docs/readme/icon-edge.svg" width="26" alt="">
 
-1. On this repository's main page, press the green **Code** button, then **Download ZIP**. Unzip it somewhere it can stay.
+1. On this repository's main page, press the green <kbd>Code</kbd> button, then <kbd>Download ZIP</kbd>. Unzip it somewhere it can stay.
 2. In Edge, go to `edge://extensions` and turn on **Developer mode**.
-3. Choose **Load unpacked** and pick the `edge/orbit-new-tab` folder inside.
-4. Open a new tab, paste `https://hello-orbit.web.app`, and press **Save**.
+3. Choose <kbd>Load unpacked</kbd> and pick the `edge/orbit-new-tab` folder inside.
+4. Open a new tab, paste `https://hello-orbit.web.app`, and press <kbd>Save</kbd>.
 
 Keep the folder where it is, because Edge reads it from there.
 
-## Backups and exports
+## Backups and exports <img src="docs/readme/icon-save.svg" width="26" alt="">
 
 **Backups.** After the Google setup, Orbit saves a copy to **Orbit backups** in your Google Drive once a day, when you open it. It keeps the last 14 days and one copy from each month.
 
 To go back to an older copy:
 
-1. Open **Settings**, then **Backup**, then **Restore**.
+1. Open **Settings**, then **Backup**, then <kbd>Restore</kbd>.
 2. Pick a copy and look at what it holds. Nothing changes yet.
-3. Press **Restore this copy**. What you have now is saved first, so you can undo it.
+3. Press <kbd>Restore this copy</kbd>. What you have now is saved first, so you can undo it.
 
 **Exports**, also in Settings:
 
@@ -398,30 +470,30 @@ To go back to an older copy:
 - **A 30-day page for your care team:** leaves out your notes, food and purchases, and lets you choose what else to include.
 - **Copy for Claude:** your log as text, to paste into a chat yourself.
 
-## Privacy
+## Privacy <img src="docs/readme/icon-lock.svg" width="26" alt="">
 
-- Each account can only reach its own entries. The database rules enforce this.
+- Each account can only reach its own entries. The one exception is split purchases, and only if you link two accounts yourself. The database rules enforce this.
 - Your entries are saved in Orbit's Firebase project, not in this repository.
 - Your calendar, Notion and Drive go through a script in your own Google account.
 - Never put keys, tokens, the script's address or personal entries in this repository.
 
-## If something goes wrong
+## If something goes wrong <img src="docs/readme/icon-help.svg" width="26" alt="">
 
 | Problem | Try this |
 | --- | --- |
 | It says you're offline | Keep going. New entries usually stay on the device and sync later. If it asks you to keep the page open, do that until you're back online |
-| "Orbit didn't open properly" | Press **Repair and reopen** |
+| "Orbit didn't open properly" | Press <kbd>Repair and reopen</kbd> |
 | An update isn't showing | Close Orbit completely and open it again |
-| Forgot your password | Type your email on the sign-in page, then **I forgot my password** |
+| Forgot your password | Type your email on the sign-in page, then <kbd>I forgot my password</kbd> |
 | Forgot the passcode | On the passcode screen, sign out and use your password |
-| The calendar stopped syncing | Calendar, gear, **Sync now**. The message there says what's wrong |
+| The calendar stopped syncing | Calendar, gear, <kbd>Sync now</kbd>. The message there says what's wrong |
 | Notion subjects are missing | In Notion, open the Subjects database, then •••, **Connections**, and add the same connection |
 | The iPhone app won't open | It probably passed 7 days. [Renew it](#renew-it-every-7-days) |
-| No reminders | Press **Send a test** and check that no Focus, like Sleep, is on. Doses you already logged are skipped on purpose |
+| No reminders | Press <kbd>Send a test</kbd> and check that no Focus, like Sleep, is on. Doses you already logged are skipped on purpose |
 
----
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
-## How the code is organized
+## How the code is organized <img src="docs/readme/icon-code.svg" width="26" alt="">
 
 | Folder | What's in it |
 | --- | --- |
@@ -436,14 +508,16 @@ Good places to start in `web/public/`:
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
 - `food.js`, `health-tab.js`, `mind.js`: the Health tab
+- `profile.js`, `astro.js`, `tarot.js`: the Profile tab
+- `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
 - `helper.txt`: the script that runs in your Google account
 - `sw.js`: keeps the app available offline
 
-## How updates go live
+## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-30` to `app-31`. The update check depends on it.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-31` to `app-32`. The update check depends on it.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
@@ -454,8 +528,12 @@ Changes outside `web/`, like this file, don't trigger an update.
 
 **These don't update by themselves:**
 
-- The database rules and sign-in settings. Run `web/setup.sh` in Google Cloud Shell.
+- The database rules, when `web/firestore.rules` changes. Paste them in the Firebase console and press Publish, or run `web/setup.sh` in Google Cloud Shell, which also covers the sign-in settings.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 
 The browser tests in `tests/` need the Firebase emulators, and the paths in `run.sh` and `all.sh` are for the machine they were written on.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
+
+<p align="center"><sub>The pictures show made-up entries.</sub></p>
