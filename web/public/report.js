@@ -22,7 +22,7 @@ function Brief({ x }) {
   if (plans || todo) out.push(['todo', [plans && some(plans, 'plan'), todo && some(todo, 'to-do')].filter(Boolean).join(' and ') + ' for today.', plans ? null : urgent]);
   if (low.length) out.push(['pill', `${low.map((y) => y.m.n).join(' and ')} ${low.length === 1 ? 'needs' : 'need'} a refill soon.`, urgent]);
   if (bill) out.push(['bill', `Atome, ${L.peso(bill.a)}, ${bill.cal > bill.due ? 'was due' : 'is due'} ${L.short(bill.due)}.`, urgent]);
-  return html`<div id="brief" class="daycard"><${Name} i="sun">Your day<//>${out.map(([i, t, f], n) => f ? html`<button class=${'briefline' + (i === 'moon' ? ' night' : '')} key=${n} onClick=${f}><${Icon} n=${i} s="17"/><span>${t}</span></button>` : html`<div class="briefline" key=${n}><${Icon} n=${i} s="17"/><span>${t}</span></div>`)}${!out.some((o) => o[0] !== 'moon') && html`<p>Nothing scheduled or due today.</p>`}<${FreeTime}/></div>`;
+  return html`<div id="brief" class="daycard"><${Name} i="sun" h=" sunny">Your day<//>${out.map(([i, t, f], n) => f ? html`<button class=${'briefline' + (i === 'moon' ? ' night' : '')} key=${n} onClick=${f}><${Icon} n=${i} s="17"/><span>${t}</span></button>` : html`<div class="briefline" key=${n}><${Icon} n=${i} s="17"/><span>${t}</span></div>`)}${!out.some((o) => o[0] !== 'moon') && html`<p>Nothing scheduled or due today.</p>`}<${FreeTime}/></div>`;
 }
 
 // One week, beside the one before it.

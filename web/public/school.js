@@ -183,7 +183,7 @@ function PlanTerm({ b, blocks, tab }) {
 function WhatIf({ v, status }) {
   const blocks = planNow = v.plan, all = gpaOf(coursesIn(blocks)), done = blocks.filter(finishedTerm), wrong = planOrder(blocks).length, show = GR.all ? blocks : blocks.filter((b) => !finishedTerm(b)), years = [...new Set(show.map((b) => b.key[0]))].filter((y) => GR.all || blocks.some((b) => b.key[0] === y && !finishedTerm(b) && (b.rows.some((x) => x.full) || !blocks.some((z) => z.key[0] === y && finishedTerm(z)))));
   useEffect(() => dgClear, []);
-  return html`<div class="boardpage whatif blue"><div class="whattop"><${GradeViews}/>
+  return html`<div class="boardpage whatif"><div class="whattop"><${GradeViews}/>
       <small>Your CURRICULUM PLAN tab. Your final grades don't change. ${matchMedia('(pointer: coarse)').matches ? 'Hold a course, then drag it to another semester.' : 'Drag a course to another semester.'} Tap it to change it.</small>
       <div class="plansum big"><span>Current GPA<b>${all.gpa === null ? '–' : two2(all.gpa)}</b></span><span>Overall units<b>${all.all}</b></span><span>Overall weight<b>${pointText((all.gpa || 0) * all.u)}</b></span></div>
       <div><b>Latin honors</b><${Ranges} kind="all" g=${all.gpa}/></div>${status}
@@ -218,42 +218,59 @@ function Need({ r }) {
 }
 // Every subject in the Grade Calculator tab, each laid out like its block there.
 // Which subject a calculator is for, and the list to pick it from.
+// Emptying a block: the name and what you typed, never a formula. The weights stay, so the block is ready for another subject.
+function clearCalc(b) {
+  const w = [{ r: b.r, c: b.c, v: 'SUBJECT NAME', was: b.title }];
+  [...b.fa, ...b.sa].forEach((y) => [[b.r + 3, y.max], [b.r + 4, y.got]].forEach(([r, was]) => { if (was !== null && !b.fx(r, y.c)) w.push({ r, c: y.c, v: '', was }); }));
+  return { w, k: [{ r: b.r + 1, c: b.c, v: 'FORMATIVES' }] };
+}
+function dropCalc(b) {
+  const op = clearCalc(b), ties = school().tie || {}, calc = school().calc || {}, mine = Object.keys(calc).filter((k) => calc[k] === b.title); if (!writeSheet(b.tab, op, 'the deleted calculator')) return;
+  const link = (tie, title) => saveSchool({ ...(b.title in ties ? { tie: { ...school().tie, [b.title]: tie } } : {}), ...(mine.length ? { calc: { ...school().calc, ...Object.fromEntries(mine.map((k) => [k, title])) } } : {}) });
+  link(null, null); toast('Calculator deleted', () => { writeSheet(b.tab, undoOp(op), 'the calculator'); link(ties[b.title], b.title); set({ toast: null }); });
+}
 function CalcOf({ b, owner }) {
   const [open, setOpen] = useState(false), list = subjects().filter((x) => !x.off || x.id === owner?.sub?.id), now = list.filter((x) => inTerm(x.term)), rest = list.filter((x) => !inTerm(x.term));
   const opt = (x) => html`<option value=${x.id}>${[x.n, x.code, x.term].filter(Boolean).join(', ')}</option>`, use = (v) => { if (v) tieCalc(b.title, v); setOpen(false); };
-  const s = owner?.sub, c = owner?.course, name = s ? s.n : c?.n, more = [s ? s.code : c?.code, owner && ownerTerm(owner)].filter(Boolean).join(', ');
-  if (owner && !open) return html`<div class="calcof">${s && html`<${Tone} id=${s.id}/>`}<span>${name && plain(name) !== plain(b.title) ? html`<b>${name}</b> ` : ''}<small>${more}</small></span>${list.length > 0 && html`<button class="help" aria-label=${`Change the subject of ${b.title}`} title="Change the subject" onClick=${() => setOpen(true)}><${Icon} n="pencil" s="14"/></button>`}</div>`;
-  if (!list.length) return null;
-  return html`<div class="calcof"><select aria-label=${`Subject for ${b.title}`} value=${s?.id || ''} onChange=${(e) => use(e.target.value)}><option value="">Which subject is this?</option>${now.length > 0 && rest.length > 0 ? html`<optgroup label=${term()}>${now.map(opt)}</optgroup><optgroup label="Other semesters">${rest.map(opt)}</optgroup>` : list.map(opt)}${owner && html`<option value="-">None of these</option>`}</select>${owner && html`<button class="line" onClick=${() => setOpen(false)}>Cancel</button>`}</div>`;
+  const s = owner?.sub, c = owner?.course, name = s ? s.n : c?.n || c?.code, more = [s ? s.code : c?.code, owner && ownerTerm(owner)].filter(Boolean).join(', ');
+  if (owner && !open) return html`<div class="calcof">${s && html`<${Tone} id=${s.id}/>`}<h3>${name} <small>${more}</small></h3>${list.length > 0 && html`<button class="help" aria-label=${`Change the subject of ${b.title}`} title="Change the subject" onClick=${() => setOpen(true)}><${Icon} n="pencil" s="14"/></button>`}</div>`;
+  if (!list.length) return html`<div class="calcof"><h3>${b.title}</h3></div>`;
+  return html`<div class="calcof"><h3>${owner ? name : b.title}</h3><select aria-label=${`Subject for ${b.title}`} value=${s?.id || ''} onChange=${(e) => use(e.target.value)}><option value="">Which subject is this?</option>${now.length > 0 && rest.length > 0 ? html`<optgroup label=${term()}>${now.map(opt)}</optgroup><optgroup label="Other semesters">${rest.map(opt)}</optgroup>` : list.map(opt)}${owner && html`<option value="-">None of these</option>`}</select>${owner && html`<button class="line" onClick=${() => setOpen(false)}>Cancel</button>`}</div>`;
 }
 function CalcBlock({ b, owner }) {
-  const r = calcOf(b), cell = calcCell(b), pass = r.now !== null && r.now > 50, sum = (l, k) => l.reduce((n, x) => n + (x[k] || 0), 0);
-  const rename = (n) => { cell(b.r, b.c, b.title, n, 'the calculator name'); const c = school().calc || {}, moved = Object.keys(c).filter((k) => c[k] === b.title); if (moved.length) saveSchool({ calc: { ...c, ...Object.fromEntries(moved.map((k) => [k, n])) } }); if (owner?.sub) tieCalc(n, owner.sub.id); };
+  const [sure, setSure] = useState(false), r = calcOf(b), cell = calcCell(b), pass = r.now !== null && r.now > 50, sum = (l, k) => l.reduce((n, x) => n + (x[k] || 0), 0);
   const one = (y) => html`<div class="fa" key=${y.h}><small>${y.h}</small><${Auto} aria-label=${`${b.title}, ${y.h}, highest score`} inputmode="decimal" autocomplete="off" value=${y.max} check=${calcNum(1000)} save=${(v) => cell(b.r + 3, y.c, y.max, v, y.h)}/><${Auto} aria-label=${`${b.title}, ${y.h}, your score`} inputmode="decimal" autocomplete="off" value=${y.got} check=${calcNum(1000)} save=${(v) => cell(b.r + 4, y.c, y.got, v, y.h)}/></div>`;
   const part = (name, list, w, col, avg) => { const last = list.reduce((n, y, i) => y.max !== null || y.got !== null ? i : n, -1), sets = []; for (let i = 0; i < list.length; i += 4) sets.push(list.slice(i, i + 4));
     return html`<div class="calcside"><h3>${name}</h3><div class="falist">${sets.map((l, i) => html`<div class=${'faset' + (i && last + 1 < i * 4 ? ' spare' : '')} key=${i}><div class="fa names" aria-hidden="true"><small></small><span>Out of</span><span>Score</span></div>${l.map(one)}</div>`)}</div>
       <div class="plansum"><span>Total<b>${sum(list, 'got')} of ${sum(list, 'max')}</b></span><span>Average<b>${avg === null ? '–' : avg.toFixed(2)}</b></span><span>Weight<label class="pct"><${Auto} aria-label=${`${b.title}, ${name}, percent of the grade`} inputmode="numeric" autocomplete="off" value=${w === null ? null : Math.round(w * 1000) / 10} check=${calcNum(100)} save=${(v) => cell(b.r + 3, col, w, v === null ? null : v / 100, name + ' weight')}/>%</label></span></div></div>`; };
-  return html`<section class="calcblock" data-calc=${b.title}><div class="calcname"><${Auto} aria-label="Subject name" autocomplete="off" value=${b.title} check=${(t) => t.trim() || undefined} save=${rename}/></div><${CalcOf} key=${b.title} b=${b} owner=${owner}/>
+  return html`<section class="calcblock" data-calc=${b.title}><div class="calchead"><${CalcOf} key=${b.title} b=${b} owner=${owner}/><button class="help" aria-label=${`Delete the calculator for ${b.title}`} title="Delete" aria-expanded=${sure} onClick=${() => setSure(!sure)}><${Icon} n="bin" s="18"/></button></div>
+    ${sure && html`<div class="tip"><p>Delete this calculator? Its name and scores are cleared in your sheet too. Your final grades stay.</p><div class="two"><button class="line" onClick=${() => { setSure(false); dropCalc(b); }}>Delete</button><button class="line" onClick=${() => setSure(false)}>Keep it</button></div></div>`}
     <div class="calcsides">${part('Formatives', b.fa, b.wf, b.cf, r.f)}${part('Summatives', b.sa, b.ws, b.cs, r.s)}</div>
     <div class="plansum fg"><span>${r.done || r.now === null ? 'Final grade' : 'Grade so far'}<b>${r.now === null ? '–' : r.now.toFixed(2)}</b></span><span>Quality point<b>${r.now === null ? '–' : POINTS[r.letter].toFixed(2)}</b></span><span>Letter grade<b>${r.letter || '–'}</b></span><span>Remarks<b>${r.now === null ? '–' : pass ? 'Passed' : 'Failed'}</b></span></div>
     ${r.f !== null && r.need.length > 0 && html`<details><summary>What you need</summary><${Need} r=${r}/></details>`}</section>`;
 }
+// Red to green, the line under each grade.
+const SCALE = ['#e06c6c', '#e8875f', '#efa556', '#f3c654', '#d9cc5c', '#a9c667', '#7dbb74', '#52ad7c'];
 function Calculators({ v, status }) {
   const list = v.calcs.filter((b) => !emptyCalc(b)), free = v.calcs.find(emptyCalc), courses = coursesIn(v.final), now = term(), all = now === 'All';
   const owned = list.map((b) => [b, calcOwner(b, courses)]), here = owned.filter(([, o]) => o && inTerm(ownerTerm(o))), loose = owned.filter(([, o]) => !o), away = owned.length - here.length - loose.length;
-  const has = new Set(owned.map(([, o]) => o?.sub?.id)), missing = all ? [] : subjects().filter((x) => !x.off && x.term && inTerm(x.term) && !has.has(x.id));
-  const put = (n) => writeSheet(free.tab, { w: [{ r: free.r, c: free.c, v: n, was: free.title }], k: [{ r: free.r + 1, c: free.c, v: 'FORMATIVES' }] }, 'the calculator name');
-  const add = (e) => { e.preventDefault(); const n = (GR.calc || '').trim(); if (!n || !put(n)) return; grSet({ calc: '' }); const o = calcOwner({ ...free, title: n }, courses); if (o && !inTerm(ownerTerm(o))) toast(`Added. It's in ${ownerTerm(o)}.`); };
-  const block = ([b, o]) => html`<${CalcBlock} key=${b.r + '-' + b.c} b=${b} owner=${o}/>`, full = v.calcs.length > 0 && html`<small>To add another subject, copy an empty block in your sheet, then sync.</small>`;
+  // Every subject of the semester with its button. Without subjects of your own, the courses in your sheet.
+  const mine = subjects().filter((x) => !x.off && inTerm(x.term)).sort((a, b) => termSort(a.term || '', b.term || '')), subs = mine.length ? mine.map((x) => ({ id: x.id, n: x.n, code: x.code, term: x.term })) : courses.filter((x) => inTerm(termName(x.term))).map((x) => ({ n: x.n || x.code, code: x.code, term: termName(x.term) }));
+  const calcOfSub = (x) => owned.find(([, o]) => o && (x.id ? o.sub?.id === x.id : o.course && o.course.code === x.code && termName(o.course.term) === x.term))?.[0];
+  const show = (title) => setTimeout(() => { const el = [...document.querySelectorAll('[data-calc]')].find((y) => y.dataset.calc === title); el?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60);
+  const create = (x) => { // two subjects with the same name get their own titles in the sheet
+    const used = (n) => v.calcs.some((b) => plain(b.title) === plain(n)), title = [x.n, `${x.n} (${x.code || x.term})`, `${x.n} (${[x.code, x.term].filter(Boolean).join(', ')})`].find((n) => !used(n)); if (!title) return toast('Your sheet already has one with that name');
+    if (!writeSheet(free.tab, { w: [{ r: free.r, c: free.c, v: title, was: free.title }], k: [{ r: free.r + 1, c: free.c, v: 'FORMATIVES' }] }, 'the calculator name')) return; if (x.id) tieCalc(title, x.id); show(title);
+  };
+  const block = ([b, o]) => html`<${CalcBlock} key=${b.r + '-' + b.c + b.title} b=${b} owner=${o}/>`;
   return html`<div class="boardpage calcpage"><div class="whattop"><${GradeViews}/>
       <small>Your Grade Calculator tab. Type your scores and Orbit works out the grade. Your final grades don't change.</small>${status}
-      <div class="scale" role="table" aria-label="Lowest score for each grade">${[...LETTERS].reverse().map(([l, min], n) => html`<span role="row" key=${l} style=${`--v:${Math.round(22 + n / (LETTERS.length - 1) * 128)}`}><b>${l}</b><small>${min} up</small><small>${POINTS[l]}</small></span>`)}</div></div>
+      <div class="scale" role="table" aria-label="Lowest score for each grade">${[...LETTERS].reverse().map(([l, min], n) => html`<span role="row" key=${l} style=${`--g:${SCALE[n]}`}><b>${l}</b><small>${min} up</small><small>${POINTS[l]}</small></span>`)}</div></div>
     ${v.calcs.length ? '' : html`<p role="alert">Orbit can't recognize the Grade Calculator tab, so it won't change anything there. It looks for the headings FORMATIVES and SUMMATIVES under each subject's name.</p>`}
+    ${subs.length > 0 && v.calcs.length > 0 && html`<div class="calcsubs"><b>Your subjects</b>${!free && html`<small>There's no empty block left in your sheet. Delete a calculator you don't need, or copy an empty block in your sheet and sync.</small>`}<div>${subs.map((x) => { const b = calcOfSub(x); return html`<div class="todo" key=${x.id || x.code + x.term}>${x.id && html`<${Tone} id=${x.id}/>`}<span>${x.n}<small>${[x.code, all && x.term].filter(Boolean).join(', ')}</small></span>${b ? html`<button class="line" aria-label=${`Open the calculator for ${x.n}`} onClick=${() => show(b.title)}>Open</button>` : html`<button class="line" disabled=${!free} aria-label=${`Create a calculator for ${x.n}`} onClick=${() => create(x)}>Create calculator</button>`}</div>`; })}</div></div>`}
     ${here.map(block)}${!here.length && v.calcs.length > 0 && html`<p>${all ? 'No calculators for your subjects yet.' : `No calculators for ${now} yet.`}</p>`}
-    ${missing.length > 0 && html`<div class="calcmiss"><b>No calculator yet</b>${missing.map((x) => html`<div class="todo" key=${x.id}><${Tone} id=${x.id}/><span>${x.n}${x.code && html`<small>${x.code}</small>`}</span>${free && html`<button class="line" aria-label=${`Add a calculator for ${x.n}`} onClick=${() => { if (put(x.n)) tieCalc(x.n, x.id); }}>Add calculator</button>`}</div>`)}</div>`}
     ${loose.length > 0 && html`<div><b>Not linked to a subject yet</b><small>These show in every semester until you pick one.</small></div>${loose.map(block)}`}
-    ${away > 0 && html`<small>${some(away, 'calculator')} in other semesters. Choose All at the top to see ${away === 1 ? 'it' : 'them'}.</small>`}
-    ${free ? html`<form class="add" onSubmit=${add}><input id="calc-name" aria-label="Subject for a new calculator" placeholder="Theories of Personality" autocomplete="off" value=${GR.calc || ''} onInput=${(e) => grSet({ calc: e.target.value })}/><button class="line">Add</button></form>` : full}</div>`;
+    ${away > 0 && html`<small>${some(away, 'calculator')} in other semesters. Choose All at the top to see ${away === 1 ? 'it' : 'them'}.</small>`}</div>`;
 }
 function Calculator({ x, calcs }) {
   const b = calcFor(x, calcs), use = (t) => saveSchool({ calc: { ...school().calc, [x.code + '|' + x.term]: t } });
@@ -277,7 +294,7 @@ function CourseDialog() {
   if (!v || (!o.add && !x)) return null;
   const save = (e) => { e.preventDefault(); const u = L.number(f.u); if (!f.code.trim() && !f.n.trim()) return setBad('Give it a code or a name.'); if (!(u >= 0 && u <= 12)) return setBad('Units should be a number, like 3.'); const to = { code: codeOf(f.code), n: f.n.trim(), u, g: f.g }, stop = plan && (!x || f.t !== x.term) && whyNotThere(blocks, { ...to, g: to.g }, f.t), op = stop ? { bad: stop } : courseOp(blocks, x, to, f.t); if (op.bad) return setBad(op.bad); writeSheet(o.tab, op, f.code || f.n); if (plan && to.code && f.b !== null && f.b !== isBoard(to.code)) saveSchool({ board: { ...school().board, [to.code]: f.b } }); close(); };
   const drop = () => { const b = blocks.find((y) => y.key === x.term), r = rowCells(x, { code: '', n: '', u: '', g: '' }); writeSheet(o.tab, { w: r.w, k: anchors(x, b) }, x.code); close(); };
-  return html`<dialog class=${plan ? 'roomy blue' : 'roomy'} ref=${ref} aria-label="Course" onClose=${() => grSet({ open: null })}><form class="stack" onSubmit=${save}><div><h2>${x ? x.n || x.code : 'Add a course'}</h2><small>${plan ? 'In your what-if plan' : 'In your final grades'}</small></div>
+  return html`<dialog class="roomy" ref=${ref} aria-label="Course" onClose=${() => grSet({ open: null })}><form class="stack" onSubmit=${save}><div><h2>${x ? x.n || x.code : 'Add a course'}</h2><small>${plan ? 'In your what-if plan' : 'In your final grades'}</small></div>
     <div><b>Grade</b><div style="margin-top:8px"><${Pick} label="Grade" cols="5" opts=${[...Object.keys(POINTS), 'P']} value=${f.g} onPick=${(g) => on({ g: g || '' })}/></div></div>
     ${(plan || o.add) && html`<label class="between"><span>Semester</span><select id="course-term" value=${f.t} onChange=${(e) => on({ t: e.target.value })}>${blocks.map((b) => html`<option value=${b.key} disabled=${plan && b.key !== f.t && b.key !== x?.term && !!whyNotThere(blocks, { code: codeOf(f.code), g: f.g }, b.key)}>${termName(b.key)}</option>`)}</select></label>`}
     <div class="two"><label class="stack slim"><small>Code</small><input id="course-code" autocomplete="off" value=${f.code} onInput=${(e) => on({ code: e.target.value })}/></label><label class="stack slim"><small>Units</small><input id="course-units" inputmode="numeric" autocomplete="off" value=${f.u} onInput=${(e) => on({ u: e.target.value })}/></label></div>

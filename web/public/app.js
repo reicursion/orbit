@@ -3,7 +3,7 @@ const ICON = { Taken: 'check', Late: 'clock', Skipped: 'x', Yes: 'check', 'Not t
 const CATS = ['Food', 'Transport', 'School', 'Health', 'Fun', 'Bills', 'Shopping', 'Gifts', 'Other'], PAYS = ['Atome', 'MariBank', 'GCash', 'Cash'], KINDS = ['Planned', 'Impulse'];
 const LEVELS = [0, 1, 2, 3, 4, 5], MOODS = [-4, -3, -2, -1, 0, 1, 2, 3, 4], signed = (n) => (n > 0 ? '+' : '') + n;
 const NEW = () => ({ n: '', a: '', c: 'Food', p: 'Atome', k: 'Planned', date: '', split: null, items: [], disc: '', fee: '', back: null });
-const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), eat: '', eatK: '', eatQ: '1', eatOwn: false, eatBad: false, eatP: null, fp: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
+const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), eat: '', eatK: '', eatQ: '1', eatOwn: false, eatBad: false, eatP: null, eatDr: null, noteTo: null, notePick: false, search: null, searchAll: {}, fp: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
 const set = (p) => { Object.assign(S, p); if (Store.state === 'ready') reach(); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -149,7 +149,7 @@ function AtomeDue() {
 // Whether everything on Today is filled in. Only what you'd log every day counts, and nothing you hid.
 function allFilled() {
   const d = today(), x = L.today5(Store.data.days.get(d)) || {}, off = cardsOff('today'), has = (...k) => k.every((n) => L.has(x[n]));
-  const daily = { sleep: () => has('sleep'), meds: () => has('meds'), mood: () => has('hi', 'lo'), ...(x.low ? {} : { vit: () => has('vit'), food: () => rows('foods').some((f) => f.d === d), levels: () => has('en', 'fa', 'ir', 'ax'), spending: () => has('sp') }) };
+  const daily = { sleep: () => has('sleep'), meds: () => has('meds'), mood: () => has('hi', 'lo'), ...(x.low ? {} : { vit: () => has('vit'), food: () => rows('foods').some((f) => f.d === d && !f.dk), levels: () => has('en', 'fa', 'ir', 'ax'), spending: () => has('sp') }) };
   const shown = Object.keys(daily).filter((k) => !off.has(k));
   return shown.length > 0 && shown.every((k) => daily[k]());
 }
@@ -185,7 +185,7 @@ function Today() {
       <label class="kg"><${Auto} key=${d} id="weight" aria-label="Weight in kilograms" inputmode="decimal" placeholder="0.0" autocomplete="off" value=${x.wt} check=${(t) => { if (!t.trim()) return null; const n = L.number(t.replace(/^(\d+),(\d{1,2})$/, '$1.$2')); return n >= 20 && n <= 400 ? n : undefined; }} save=${(wt) => putDay(d, { wt })}/> kg</label></div>`,
     food: html`<div><${Name} i="food">What I ate<//>${now && lastAte() && html`<small id="last-ate">${lastAte()}</small>`}
       <${FoodForm} id="eat" d=${d}/><${QuickFoods} d=${d} foods=${foods}/>
-      <${ByMeal} foods=${foods}/><${MealLink} foods=${foods}/></div>`,
+      <${ByMeal} foods=${foods} add/><${MealLink} foods=${foods}/></div>`,
     spent: html`<div><div class="between"><div><${Name} i="wallet">${now ? 'Spent today' : 'Spent this day'}<//><small>${L.peso(L.sum(bought))}</small></div>
       <button class="line" aria-label="Add purchase" title="Add purchase" onClick=${() => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })}><${Icon} n="plus"/></button></div>
       ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat }}/>`)}</div>
@@ -204,7 +204,7 @@ function foldText(d, x, foods, bought) { // what each filled card says, and noth
   return {
     plans: plans.length && plans.every((p) => p.done) ? `${some(plans.length, 'plan')} done` : null, sleep: L.has(x.sleep) ? L.dur(x.sleep) : null, meds: x.meds, vit: x.vit,
     adhd: adhd.length ? `${some(adhd.length, 'dose')}${adhd.some(Boolean) ? ', ' + adhd.filter(Boolean).map(L.clock).join(', ') : ''}` : null, weight: L.has(x.wt) ? x.wt + ' kg' : null,
-    food: foods.length ? some(foods.length, 'food') + (kc ? `, ${kcal(kc)} kcal` : '') : null, spent: bought.length ? L.peso(L.sum(bought)) : null, mood: L.has(x.hi) || L.has(x.lo) ? moodText(x) : null,
+    food: foods.some((f) => !f.dk) ? [some(foods.filter((f) => !f.dk).length, 'food'), foods.some((f) => f.dk) && some(foods.filter((f) => f.dk).length, 'drink')].filter(Boolean).join(', ') + (kc ? `, ${kcal(kc)} kcal` : '') : null, spent: bought.length ? L.peso(L.sum(bought)) : null, mood: L.has(x.hi) || L.has(x.lo) ? moodText(x) : null,
     levels: ['en', 'fa', 'ir', 'ax'].every((k) => L.has(x[k])) ? ['en', 'fa', 'ir', 'ax'].map((k) => `${GUIDE[k].t.toLowerCase()} ${x[k]}`).join(', ') : null, spending: x.sp, workout: workText(x, true) || null, journal: jr ? (jr.length > 60 ? jr.slice(0, 60) + '…' : jr) : null,
   };
 }
@@ -540,8 +540,9 @@ const sortNote = (n) => Sorter.note(n, L.appDay(n.b || n.t, rollover()));
 const sorted = (n) => ({ ...n, is: sortNote(n) });
 const dueText = (is) => { const t = today(); return !is.due ? '' : (is.due === t ? 'Today' : is.due === L.addDays(t, 1) ? 'Tomorrow' : (is.due < t ? 'From ' : '') + L.say(is.due, { weekday: 'short', month: 'short', day: 'numeric' })) + (is.time ? ', ' + is.time : ''); };
 const tickNote = (n) => { const done = n.is.done ? null : Date.now(); Store.put('notes', n.id, { done }); if (done) toast('Done', () => { Store.put('notes', n.id, { done: null }); set({ toast: null }); }); };
+const noteEdit = ({ is, ...doc }) => ({ col: 'notes', ...doc, g: is.kind, was: is.kind, due: is.due || '', wasDue: is.due || '', old: doc.n, st: doc.st || '', wasSt: doc.st || '' });
 function Note(n) {
-  const { is, ...doc } = n, act = ['todo', 'buy', 'ask'].includes(is.kind), open = () => set({ edit: { col: 'notes', ...doc, g: is.kind, was: is.kind, due: is.due || '', wasDue: is.due || '', old: n.n, st: n.st || '', wasSt: n.st || '' } });
+  const { is } = n, act = ['todo', 'buy', 'ask'].includes(is.kind), open = () => set({ edit: noteEdit(n) });
   const row = html`<button class="item" onClick=${open}><span>${n.n}${act && (is.due || is.urgent) ? html`<small class=${is.done ? '' : 'due'}>${[is.urgent && 'Urgent', dueText(is)].filter(Boolean).join(', ')}</small>` : html`<small>${L.when(n.t, today(), rollover())}</small>`}${n.st && !is.done && html`<small>First step: ${n.st}</small>`}</span></button>`;
   return act ? html`<div class=${'todo' + (is.done ? ' done' : '')} key=${n.id}><button class="tick" role="checkbox" aria-checked=${is.done} aria-label=${n.n} onClick=${() => tickNote(n)}><i><${Icon} n="check" s="16"/></i></button>${row}</div>` : html`<div key=${n.id}>${row}</div>`;
 }
@@ -569,12 +570,6 @@ function Urgent() {
   return html`<dialog class="roomy pop" ref=${ref} aria-label="Urgent" onClose=${() => set({ urgent: false, arrange: null })} onClick=${(e) => { if (e.target === ref.current) ref.current.close(); }}><header><div class="between"><h1>Urgent</h1><div class="arrows"><${Arrange} tab="urgent"/><button aria-label="Close" title="Close" onClick=${() => ref.current.close()}><${Icon} n="x"/></button></div></div><p>${n ? `${n} ${n === 1 ? 'thing needs' : 'things need'} you.` : 'Nothing urgent right now.'}</p></header>
     <${Cards} tab="urgent" cards=${{ due: html`<${DueSoon}/>`, refill: html`<${Refills}/>`, atome: html`<${AtomeDue}/>`, next: html`<${NextUp}/>`, todo: html`<${Due} t=${today()}/>`, notes: html`<${Caught}/>` }}/>${!S.arrange && html`<${Toast}/>`}</dialog>`;
 }
-const catchIt = (e) => {
-  e.preventDefault(); const n = S.note.trim(); if (!n) return go('caught');
-  const doc = { n, t: Date.now() }, is = sortNote(doc);
-  S.note = ''; Store.put('notes', uid(), doc); toast(groupOf(is.kind)[1] + (is.due ? ', ' + dueText(is) : ''));
-};
-
 function Editor() {
   const ref = useRef(), e = S.edit;
   useEffect(() => { ref.current.showModal(); }, []);
@@ -582,7 +577,7 @@ function Editor() {
   // A group or date you pick stays. Otherwise new wording is sorted again.
   const keep = (x) => {
     const n = x.n.trim() || x.old, patch = { n };
-    if (e.col === 'foods') Object.assign(patch, { parts: partsOut(e.parts), kc: partsSum(e.parts).all ? null : readKcal(e.kc), q: readCount(e.q) === 1 ? null : readCount(e.q), ...(x.m && x.m !== x.mWas ? { m: x.m } : {}) });
+    if (e.col === 'foods') Object.assign(patch, { parts: partsOut(e.parts), kc: partsSum(e.parts).all ? null : readKcal(e.kc), q: readCount(e.q) === 1 ? null : readCount(e.q), dk: e.dk ? true : null, ...(x.m && x.m !== x.mWas ? { m: x.m } : {}) });
     if (e.col === 'notes') {
       if (n !== x.old) patch.b = Date.now();
       if (x.g !== x.was) patch.g = x.g;
@@ -595,7 +590,7 @@ function Editor() {
   const original = () => { const x = Store.data[e.col].get(e.id); return x ? { id: e.id, ...x } : null; };
   return html`<dialog ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class="stack" onSubmit=${save}>
     ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>${e.col === 'foods' ? 'What I ate' : 'In your Bucket'}</b></label><textarea id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
-      ${e.col === 'foods' && html`<${PartsEdit} name=${e.n} parts=${e.parts} on=${(parts) => { S.bad = false; set({ edit: { ...e, parts, ...(!e.parts.length && !L.has(Store.data.foods.get(e.id)?.kc) ? { kc: '' } : {}) } }); }}/><${MealPick} d=${e.d} value=${e.m} on=${(m) => set({ edit: { ...e, m } })}/><div class="between"><span>How many</span><${Amount} id="edit-count" value=${e.q} on=${(q) => { S.bad = false; set({ edit: { ...e, q } }); }}/></div><label class="between" for="edit-kcal"><span>Calories for one</span><span class="kg"><input id="edit-kcal" inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${S.bad} disabled=${partsSum(e.parts).all} value=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc} onInput=${(ev) => { S.bad = false; set({ edit: { ...e, kc: ev.target.value } }); }}/> kcal</span></label><${Times} q=${e.q} kc=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc}/><${PartsNote} sum=${partsSum(e.parts)}/>${S.bad && html`<p role="alert">${BADFOOD}</p>`}`}
+      ${e.col === 'foods' && html`<${PartsEdit} name=${e.n} parts=${e.parts} on=${(parts) => { S.bad = false; set({ edit: { ...e, parts, ...(!e.parts.length && !L.has(Store.data.foods.get(e.id)?.kc) ? { kc: '' } : {}) } }); }}/><${MealPick} d=${e.d} value=${e.m} on=${(m) => set({ edit: { ...e, m } })}/><${DrinkPick} id="edit-drink" value=${e.dk} on=${(dk) => set({ edit: { ...e, dk } })}/><div class="between"><span>How many</span><${Amount} id="edit-count" value=${e.q} on=${(q) => { S.bad = false; set({ edit: { ...e, q } }); }}/></div><label class="between" for="edit-kcal"><span>Calories for one</span><span class="kg"><input id="edit-kcal" inputmode="numeric" placeholder="0" autocomplete="off" aria-invalid=${S.bad} disabled=${partsSum(e.parts).all} value=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc} onInput=${(ev) => { S.bad = false; set({ edit: { ...e, kc: ev.target.value } }); }}/> kcal</span></label><${Times} q=${e.q} kc=${partsSum(e.parts).all ? partsSum(e.parts).sum : e.kc}/><${PartsNote} sum=${partsSum(e.parts)}/>${S.bad && html`<p role="alert">${BADFOOD}</p>`}`}
       ${e.col === 'notes' && html`<div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:3">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
         ${(e.g === 'todo' || e.g === 'buy') && html`<label class="between"><span>Due</span><input id="edit-due" class="date" type="date" value=${e.due} onInput=${(ev) => set({ edit: { ...e, due: ev.target.value } })}/></label>`}
         ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}`}`}
@@ -615,9 +610,9 @@ function App() {
   return html`<main id="main" data-tab=${S.tab}>${wait ? html`<div class="wait" role="status">${wait}</div>` : html`<${View}/>`}</main>
   ${!wait && html`<footer>${!Store.error && !navigator.onLine && html`<div class="warn"><span>${Store.kept() ? 'Offline. New entries stay on this device and sync later.' : 'Offline. Keep this page open until you are back online.'}</span></div>`}${Store.error && html`<div class="warn" role="alert"><span>${Store.error === 'full' ? "Today's free limit is used up, so this isn't synced yet. Try again tomorrow." : 'Not saved yet. Keep this page open.'}</span><button onClick=${Store.retry}>Try again</button></div>`}
     ${(tenNow() || running()?.on || (onBreak() && BR.say)) && html`<div class="timers"><${StudyBar}/><${BreakBar}/>${tenNow() && html`<${Timer} key=${tenNow().end} t=${tenNow()}/>`}</div>`}
-    <form class="catch" onSubmit=${catchIt}><button type="button" class="line bell" aria-label="Urgent" title="Urgent" aria-haspopup="dialog" aria-description=${due > 0 ? `${due} waiting` : null} onClick=${() => set({ urgent: true, arrange: null })}><${Icon} n="bell"/>${due > 0 && html`<em>${due}</em>`}</button><input id="catch" aria-label="Catch a thought" placeholder="Catch it: keys, ideas, to-dos" autocomplete="off" value=${S.note} onInput=${(e) => set({ note: e.target.value })}/><button class="line" aria-label=${S.note.trim() ? 'Catch it' : 'Open your Bucket'} title=${S.note.trim() ? 'Catch it' : 'Bucket'}><${Icon} n="plus"/></button></form>
+    <${CatchBar} due=${due}/>
     <nav>${shownTabs().map(([k, t, i]) => html`<button key=${k} class=${hue('tabs', k).trim() || null} aria-label=${t} title=${t} aria-current=${S.tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} n=${i} s="22"/></button>`)}</nav></footer>`}
-  ${S.urgent && !wait ? html`<${Urgent}/>` : !S.arrange && html`<${Toast}/>`}
+  ${S.urgent && !wait ? html`<${Urgent}/>` : S.search !== null && !wait ? html`<${SearchAll}/>` : !S.arrange && html`<${Toast}/>`}
   ${CV.edit && html`<${EventDialog}/>`}${CV.quick && html`<${QuickEvent}/>`}${CV.due && html`<${DueDialog} key=${CV.due}/>`}${MH.read && html`<${SessionDialog} key=${MH.read}/>`}${MH.edit && html`<${SessionForm} key=${MH.edit.id || 'new'}/>`}${MS.edit && html`<${MedDialog}/>`}${MS.refill && html`<${RefillDialog}/>`}
   ${S.jump !== null && html`<${Jump}/>`}${S.guide && html`<${Guide}/>`}${S.synced && html`<${Synced}/>`}${S.life && html`<${LifeDialog} key=${S.life.id || 'new'}/>`}${MEAL.edit && html`<${MealDialog}/>`}${S.work && html`<${WorkDialog} key=${S.work.d + S.work.k}/>`}${ST.subj && html`<${SubjectDialog}/>`}${ST.edit && html`<${StudyDialog}/>`}${TK.open && html`<${TaskDialog} key=${TK.open}/>`}${TK.edit && html`<${BoardDialog}/>`}${GR.open && html`<${CourseDialog} key=${GR.open.tab + GR.open.r + GR.open.c}/>`}${WR.open && html`<${ResetDialog}/>`}${PM.edit && html`<${FlowDialog} key=${PM.edit.id || 'new'}/>`}${PM.tr && html`<${TryDialog}/>`}${FACE.on && !wait && html`<${FaceScreen}/>`}
   ${S.edit && html`<${Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;

@@ -15,7 +15,7 @@ await c2.p.click('nav [aria-label="Money"]');A(!await c2.p.isVisible('text=Offli
 // delete on one, gone on the other
 await c2.p.click('.item');await c2.p.click('dialog >> text=Delete');await a.p.waitForFunction(()=>!document.body.innerText.includes('Offline taho'));console.log('delete syncs');
 // backup file, sign out clears
-await c2.p.click('nav [aria-label="Settings"]');await c2.p.evaluate(()=>set({setOpen:SETGROUPS}));const [d]=await Promise.all([c2.p.waitForEvent('download'),c2.p.click('text=Save a copy')]);const j=JSON.parse(require('fs').readFileSync(await d.path(),'utf8'));A.equal(j.foods[0].n,'Sinigang');A.equal(j.days[0].sleep,6);console.log('backup');
+await c2.p.click('nav [aria-label="Settings"]');const [d]=await Promise.all([c2.p.waitForEvent('download'),c2.p.click('text=Save a copy')]);const j=JSON.parse(require('fs').readFileSync(await d.path(),'utf8'));A.equal(j.foods[0].n,'Sinigang');A.equal(j.days[0].sleep,6);console.log('backup');
 await c2.p.click('text=Sign out');await c2.p.waitForSelector('#email',{timeout:8000});
 // another person sees nothing, and is refused
 await login(c2.p,'b@test.dev',true);await c2.p.waitForSelector('nav');A(!await c2.p.isVisible('text=Sinigang'));
