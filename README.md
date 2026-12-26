@@ -1,14 +1,15 @@
 <h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.svg"><img src="docs/readme/banner-light.svg" width="860" alt="Orbit: one app for all of daily life"></picture></h1>
 
 <p align="center">
-<a href="#today-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-today-dark.svg"><img src="docs/readme/tab-today-light.svg" width="92" alt="Today"></picture></a>
-<a href="#study-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-study-dark.svg"><img src="docs/readme/tab-study-light.svg" width="92" alt="Study"></picture></a>
-<a href="#calendar-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-calendar-dark.svg"><img src="docs/readme/tab-calendar-light.svg" width="92" alt="Calendar"></picture></a>
-<a href="#money-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-money-dark.svg"><img src="docs/readme/tab-money-light.svg" width="92" alt="Money"></picture></a>
-<a href="#health-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-health-dark.svg"><img src="docs/readme/tab-health-light.svg" width="92" alt="Health"></picture></a>
-<a href="#look-back-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-back-dark.svg"><img src="docs/readme/tab-back-light.svg" width="92" alt="Look back"></picture></a>
-<a href="#bucket-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-bucket-dark.svg"><img src="docs/readme/tab-bucket-light.svg" width="92" alt="Bucket"></picture></a>
-<a href="#settings-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-settings-dark.svg"><img src="docs/readme/tab-settings-light.svg" width="92" alt="Settings"></picture></a>
+<a href="#today-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-today-dark.svg"><img src="docs/readme/tab-today-light.svg" width="84" alt="Today"></picture></a>
+<a href="#study-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-study-dark.svg"><img src="docs/readme/tab-study-light.svg" width="84" alt="Study"></picture></a>
+<a href="#calendar-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-calendar-dark.svg"><img src="docs/readme/tab-calendar-light.svg" width="84" alt="Calendar"></picture></a>
+<a href="#money-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-money-dark.svg"><img src="docs/readme/tab-money-light.svg" width="84" alt="Money"></picture></a>
+<a href="#health-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-health-dark.svg"><img src="docs/readme/tab-health-light.svg" width="84" alt="Health"></picture></a>
+<a href="#look-back-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-back-dark.svg"><img src="docs/readme/tab-back-light.svg" width="84" alt="Look back"></picture></a>
+<a href="#bucket-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-bucket-dark.svg"><img src="docs/readme/tab-bucket-light.svg" width="84" alt="Bucket"></picture></a>
+<a href="#profile-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-profile-dark.svg"><img src="docs/readme/tab-profile-light.svg" width="84" alt="Profile"></picture></a>
+<a href="#settings-"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/tab-settings-dark.svg"><img src="docs/readme/tab-settings-light.svg" width="84" alt="Settings"></picture></a>
 </p>
 
 Orbit is one app for daily life: check-ins, study, calendar, money, health, and a look back at how things have been going. It replaces several separate apps, and everything syncs between phone, tablet and computer.
@@ -37,6 +38,7 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 - [Health](#health-)
 - [Look back](#look-back-)
 - [Bucket](#bucket-)
+- [Profile](#profile-)
 - [Settings](#settings-)
 
 </details>
@@ -71,10 +73,11 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 - **iPhone or iPad:** open the address in Safari, tap Share, then <kbd>Add to Home Screen</kbd>. If you use the [iPhone app](#the-iphone-and-ipad-app-), you don't need this.
 - **Windows or Mac:** in Edge or Chrome, open the browser menu and look for the option to install the site as an app.
 
-**Two settings worth checking first**, both in the Settings tab under **Your day**:
+**Settings worth checking first**, in the Settings tab under **Your day and week**:
 
 - **A new day starts at.** The default is 9:00. If you're awake past midnight, those hours still count as the same day.
 - **Days follow.** The time zone that decides which date an entry lands on. It's the same on every device.
+- **Weeks start on** Monday or Sunday.
 
 ## Your first day <img src="docs/readme/icon-first.svg" width="26" alt="">
 
@@ -95,7 +98,7 @@ Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo
 
 | What you see | What it does |
 | --- | --- |
-| The row of icons | Your tabs: Today, Study, Calendar, Money, Health, Look back, Bucket, Settings |
+| The row of icons | Your tabs: Today, Study, Calendar, Money, Health, Look back, Bucket, Profile, Settings |
 | The **Catch it** box | Type anything in one line and Orbit files it for you |
 | The bell | **Urgent**: deadlines, refills, the Atome bill, the next 24 hours and today's to-dos |
 | The magnifying glass | Searches everything you've logged. On a computer, press <kbd>Ctrl+K</kbd> or <kbd>Cmd+K</kbd> |
@@ -142,14 +145,16 @@ Your daily check-in. Fill in what fits and skip the rest.
 - **Energy, fatigue, irritability and anxiety**, each from 0 to 5. The help button on each scale explains the numbers.
 - **Spending level**, compared with a normal day for you.
 - **Workout:** weights, cardio, dance or yoga.
-- **Anything to remember:** a short note about the day.
+- **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
+- **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
+- **Anything to remember:** a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
 
 **Handy things**
 
 - **Fix a past day:** use the arrows at the top, or tap a day in the row of 14. A dot means something is logged that day.
 - **Only what's left:** folds each finished card into one line, so you only see what's still open.
 - **Low-energy day** (the battery): shows just the basics.
-- **Weekly reset:** a card on Sunday and Monday with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
+- **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
 - **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind Today's gear. It isn't a diagnosis.
 
 ### My meds and refills
@@ -237,7 +242,7 @@ Five views at the top: **Day**, **Week**, **Month**, **Atome** and **Plan**. Amo
 3. Pick a category, how you paid (Atome, MariBank, GCash or Cash), and <kbd>Planned</kbd> or <kbd>Impulse</kbd>.
 4. Press <kbd>Add</kbd>.
 
-**Week** and **Month** show what the money went to and how you paid.
+**Week** and **Month** show what the money went to and how you paid. Don't use one of the five views? Hide it behind Money's gear.
 
 ### Atome
 
@@ -253,6 +258,19 @@ Purchases paid with Atome are grouped into bills by themselves. A bill runs from
 3. When the money comes back, mark it <kbd>Paid back</kbd>.
 
 Only your own part counts as your spending. You can also export the split purchases as a PDF.
+
+### Share splits between two accounts
+
+Two Orbit accounts can see each other's split purchases. It's view only, and nothing else is shared.
+
+1. On the first account, open Money's gear, find **Shared splits**, and press <kbd>Make a code</kbd>.
+2. On the other account, open the same place, type the code and press <kbd>Link</kbd>. A code works once, for one day.
+3. Each of you now has a **Shared with me** list in Money, with your part and whether it's paid back.
+
+Purchases marked <kbd>Split later</kbd> appear once you've split them. What's shared with you isn't counted in your own spending.
+
+> [!IMPORTANT]
+> This needs one extra step in Firebase first. If Orbit says "One step is left", copy everything in [`web/firestore.rules`](web/firestore.rules), paste it over the rules in the Firebase console under Firestore, Rules, and press <kbd>Publish</kbd>. Then press <kbd>Check again</kbd> in Orbit.
 
 ### Plan
 
@@ -325,18 +343,34 @@ Everything from the Catch it box lands here, already sorted: **To do**, **To buy
 - Tap something to move it, change it or give it a date.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
 
+## Profile <img src="docs/readme/icon-profile.svg" width="26" alt="">
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/profile-dark.webp"><img src="docs/readme/profile-light.webp" width="620" alt="A birth chart, horoscope and tarot card, from a made-up birth date"></picture></p>
+
+Just for fun: your birth chart, a daily horoscope, a tarot card and the moon.
+
+1. Press <kbd>Add my birth details</kbd> and type your birth date.
+2. Add your birth time and city if you know them. They're needed for your rising sign and houses.
+3. Tap a planet in the chart to see what it's about.
+
+- **Tarot of the day:** tap the card to turn it over. There's one card a day, the same on every device.
+- **Moon:** today's phase.
+- **On Today too?** Turn on the horoscope or tarot card behind Profile's gear.
+
+Your chart is worked out on your own device, and your birth details aren't sent to any astrology service. The horoscope never makes predictions about money, health or big decisions.
+
 ## Settings <img src="docs/readme/icon-settings.svg" width="26" alt="">
 
 **This device only**
 
 - Light, dark or automatic appearance, and text size.
 - Which tabs show, and their order.
-- The clock's time zone.
+- 12-hour or 24-hour times, and the clock's time zone.
 - A passcode of 4 to 8 numbers. It keeps people nearby from looking. Your phone's own lock is still the real protection.
 
 **All your devices**
 
-- When a day starts, and which time zone days follow.
+- When a day and a week start, and which time zone days follow.
 - Colors for each part of the app.
 - Connections, backup and exports.
 
@@ -438,7 +472,7 @@ To go back to an older copy:
 
 ## Privacy <img src="docs/readme/icon-lock.svg" width="26" alt="">
 
-- Each account can only reach its own entries. The database rules enforce this.
+- Each account can only reach its own entries. The one exception is split purchases, and only if you link two accounts yourself. The database rules enforce this.
 - Your entries are saved in Orbit's Firebase project, not in this repository.
 - Your calendar, Notion and Drive go through a script in your own Google account.
 - Never put keys, tokens, the script's address or personal entries in this repository.
@@ -474,6 +508,8 @@ Good places to start in `web/public/`:
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
 - `food.js`, `health-tab.js`, `mind.js`: the Health tab
+- `profile.js`, `astro.js`, `tarot.js`: the Profile tab
+- `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
 - `helper.txt`: the script that runs in your Google account
 - `sw.js`: keeps the app available offline
@@ -481,7 +517,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-30` to `app-31`. The update check depends on it.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-31` to `app-32`. The update check depends on it.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
@@ -492,7 +528,7 @@ Changes outside `web/`, like this file, don't trigger an update.
 
 **These don't update by themselves:**
 
-- The database rules and sign-in settings. Run `web/setup.sh` in Google Cloud Shell.
+- The database rules, when `web/firestore.rules` changes. Paste them in the Firebase console and press Publish, or run `web/setup.sh` in Google Cloud Shell, which also covers the sign-in settings.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 
