@@ -15,6 +15,13 @@
     if (z === shown) return;
     times = new Intl.DateTimeFormat('en-GB', { timeZone: z, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }); shown = z;
   }
+  // Times are kept as 24-hour text, like 21:30. Each device shows them its own way. brief leaves out :00.
+  let twelve = false;
+  const setTwelve = (on) => { twelve = !!on; };
+  const tm = (t, brief) => {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); if (!twelve || !m) return t;
+    const h = +m[1] % 24; return `${h % 12 || 12}${brief && m[2] === '00' ? '' : ':' + m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+  };
   setZone(zone); setClock(zone);
   const at = (ts) => { const p = Object.fromEntries(parts.formatToParts(ts).map((x) => [x.type, x.value])); return { day: p.year + '-' + p.month + '-' + p.day, hour: +p.hour }; };
   // The day you are in: before the rollover hour it is still yesterday.
@@ -25,10 +32,11 @@
   const say = (s, o) => parse(s).toLocaleDateString('en-US', o);
   const short = (s) => say(s, { month: 'short', day: 'numeric' });
   const dayName = (s, today) => s === today ? 'Today' : s === addDays(today, -1) ? 'Yesterday' : say(s, { weekday: 'short', month: 'short', day: 'numeric' });
-  const clock = (ts) => times.format(ts);
+  const clock = (ts) => tm(times.format(ts));
   const when = (ts, today, hour) => dayName(appDay(ts, hour), today) + ', ' + clock(ts);
-  // Weeks run Monday to Sunday.
-  const week = (s, off) => { const a = addDays(s, -((parse(s).getDay() + 6) % 7) + off * 7); return { from: a, to: addDays(a, 6) }; };
+  // Weeks start on Monday, or on Sunday if you choose that. wday is a day's place in its week, from 0.
+  let first = 1; const setWeek = (n) => { first = n === 0 ? 0 : 1; }, wday = (s) => (parse(s).getDay() - first + 7) % 7, weekNames = (list) => first ? list : [list[6], ...list.slice(0, 6)];
+  const week = (s, off) => { const a = addDays(s, off * 7 - wday(s)); return { from: a, to: addDays(a, 6) }; };
   const month = (s, off) => { const d = parse(s); return { from: ymd(new Date(d.getFullYear(), d.getMonth() + off, 1, 12)), to: ymd(new Date(d.getFullYear(), d.getMonth() + off + 1, 0, 12)) }; };
   // Atome: the 19th to the 18th, due on the 1st after that. s is a calendar date.
   const bill = (s, off) => {
@@ -92,6 +100,6 @@
   const moodUp = (v) => has(v) ? Math.sign(v) * [0, 1, 3, 4][Math.abs(v)] || 0 : v, levelUp = (v) => has(v) ? [0, 2, 3, 5][v] : v;
   const today5 = (x) => { if (!x) return x; const out = { ...x }; for (const k in SCALES) if (SCALES[k] in x) out[k] = x[SCALES[k]]; else if (k in x) out[k] = (k === 'hi' || k === 'lo' ? moodUp : levelUp)(x[k]); return out; };
   const keep5 = (patch) => Object.fromEntries(Object.entries(patch).map(([k, v]) => [SCALES[k] || k, v]));
-  const api = { today5, keep5, dayIn, hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, patterns };
+  const api = { setWeek, wday, weekNames, today5, keep5, dayIn, tm, setTwelve, twelve: () => twelve, tell: (ts, z, brief) => tm(hm(ts, z), brief), hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, patterns };
   if (typeof module !== 'undefined') module.exports = api; else root.L = api;
 })(typeof window !== 'undefined' ? window : globalThis);

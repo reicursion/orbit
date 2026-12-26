@@ -17,7 +17,8 @@
     theme: ['light', 'dark'].includes(look.theme) ? look.theme : 'auto',
     zone: typeof look.zone === 'string' && works(look.zone) ? look.zone : 'auto',
     size: look.size >= 70 && look.size <= 130 ? look.size : start,
-    set(p) { Object.assign(Look, p); try { localStorage.setItem(KEY, JSON.stringify({ theme: Look.theme, size: Look.size, zone: Look.zone })); } catch { /* not kept */ } apply(); },
+    clock: look.clock === '12' ? '12' : '24',
+    set(p) { Object.assign(Look, p); try { localStorage.setItem(KEY, JSON.stringify({ theme: Look.theme, size: Look.size, zone: Look.zone, clock: Look.clock })); } catch { /* not kept */ } apply(); },
   };
   apply();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', apply);

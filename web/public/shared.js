@@ -1,0 +1,26 @@
+// The screens for shared splits, and what goes into the copy the other person sees.
+const splitCopy = (x) => ({ n: x.n || x.cat || '', d: x.d, a: x.a, their: x.split.their, how: x.split.how, items: (x.split.items || []).map((i) => ({ n: i.n || '', a: i.a ?? null, w: i.w })), disc: x.split.disc || 0, fee: x.split.fee || 0, back: x.back || null, t: x.t || 0 });
+function pushSplits() {
+  if (Store.state !== 'ready') return; Pair.see(Store.data.prefs.get('pair')?.code || ''); if (Pair.state !== 'on') return; Store.need('spends');
+  Pair.push(new Map(rows('spends').filter((x) => x.split && x.split.how !== 'later').map((x) => [x.id, splitCopy(x)])), Store.whole('spends'), (id) => Store.exists('spends', id));
+}
+const PR = { typed: '', msg: '', busy: false, sure: false, open: null, all: false };
+const spaced = (c) => c.replace(/(.{4})(?=.)/g, '$1-');
+function PairSetting() {
+  const { state, code, until } = Pair, on = (p) => { Object.assign(PR, p); draw(); }, late = state === 'waiting' && until < Date.now();
+  const run = (go) => async (e) => { e?.preventDefault(); if (PR.busy) return; on({ busy: true, msg: '' }); try { on({ msg: await go() || '' }); } catch { on({ msg: Pair.blocked ? '' : "That didn't work. Check your internet." }); } on({ busy: false }); };
+  const make = run(() => Pair.make()), copy = run(async () => { try { await navigator.clipboard.writeText(spaced(code)); return 'Copied'; } catch { return 'Select the code and copy it.'; } });
+  const say = PR.msg && html`<p role="status">${PR.msg}</p>`;
+  return html`<div class="stack" id="pair"><div><b>Shared splits</b><small>Two Orbits see each other's split purchases, view only. Nothing else is shared.</small></div>
+    ${state === 'rules' ? html`<p>One step is left in Firebase before this works. Claude has the steps.</p><button class="line" onClick=${Pair.again}>Check again</button>` : state === 'on' ? html`<p role="status"><b>Linked</b></p>${PR.sure ? html`<div class="tip"><p>Unlink? Neither of you will see the other's splits any more. Your own purchases stay.</p><div class="two"><button class="main" onClick=${run(async () => { await Pair.unlink(); PR.sure = false; })}>Unlink</button><button class="line" onClick=${() => on({ sure: false })}>Keep it</button></div></div>` : html`<button class="line" onClick=${() => on({ sure: true })}>Unlink</button>`}${say}` : state === 'opening' ? html`<p role="status">Checking…</p>` : html`
+    ${state === 'waiting' && !late ? html`<div class="tip"><p>Type this code in the other Orbit, in Money's settings. It works once, until ${L.short(L.calDay(until))}, ${L.clock(until)}.</p><p class="paircode" id="pair-code">${spaced(code)}</p><button class="line" onClick=${copy}>Copy the code</button></div>` : html`${late && html`<p>The last code expired.</p>`}<button class="line full" disabled=${PR.busy} onClick=${make}>Make a code</button>`}
+    <form class="add" onSubmit=${run(async () => { const why = await Pair.join(PR.typed); if (!why) PR.typed = ''; return why; })}><input id="pair-typed" aria-label="Code from the other Orbit" placeholder="Or type their code" autocomplete="off" autocapitalize="characters" value=${PR.typed} onInput=${(e) => on({ typed: e.target.value, msg: '' })}/><button class="line" disabled=${PR.busy || !PR.typed.trim()}>Link</button></form>${say}`}</div>`;
+}
+const HADIT = { me: 'Theirs', them: 'Yours', both: 'Shared' };
+// What the other person split with you. There is nothing to change here on purpose.
+function SharedWithMe() {
+  const list = [...Pair.items].filter(([, x]) => x.d).map(([id, x]) => ({ id, ...x })).sort((a, b) => a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1), left = L.sum(list.filter((x) => !x.back).map((x) => ({ a: x.their }))), on = (p) => { Object.assign(PR, p); draw(); };
+  return html`<div id="shared"><div><span class="name"><${Love} s="18"/>Shared with me</span>${list.length ? html`<strong>${L.peso(left)}</strong><small>${left ? 'Your part, not paid back yet' : 'Everything is paid back'}</small>` : html`<p>Split purchases from the other Orbit will show here.</p>`}</div>
+    ${(PR.all ? list : list.slice(0, 5)).map((x) => { const open = PR.open === x.id; return html`<div class="todo sharedrow" key=${x.id}><button class="item" aria-expanded=${open} onClick=${() => on({ open: open ? null : x.id })}><span>${x.n}<small>${L.short(x.d)}, ${x.how === 'half' ? 'half of' : 'your part of'} ${L.peso(x.a)}</small></span><span class="mypart"><b>${L.peso(x.their)}</b><small>${x.back ? 'Paid back' : 'Not yet'}</small></span></button>${open && html`<div class="sharedmore">${x.how === 'half' ? html`<p>Split in half.</p>` : x.items.map((i, n) => html`<div class="between" key=${n}><span>${i.n || 'Item'}<small>${HADIT[i.w] || ''}</small></span><span>${L.has(i.a) ? L.peso(i.a) : ''}</span></div>`)}${x.disc > 0 && html`<div class="between"><span>Discount</span><span>−${L.peso(x.disc)}</span></div>`}${x.fee > 0 && html`<div class="between"><span>Fees</span><span>${L.peso(x.fee)}</span></div>`}<div class="between"><b>Total</b><b>${L.peso(x.a)}</b></div>${x.back && html`<small>Paid back ${L.short(L.calDay(x.back))}</small>`}</div>`}</div>`; })}
+    ${list.length > 5 && html`<button class="link" onClick=${() => on({ all: !PR.all })}>${PR.all ? 'Show fewer' : 'See all ' + list.length}</button>`}</div>`;
+}

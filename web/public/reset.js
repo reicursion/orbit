@@ -1,13 +1,15 @@
 // The weekly reset: five small steps, each one can be skipped, and it picks up where you stopped.
 const WR = { open: false, step: 0, text: '', day: '', kept: new Set() };
 const wrSet = (p) => { Object.assign(WR, p); draw(); };
-// On Sunday it gets the coming week ready. Any other day it's about the week you are in.
-const resetWeek = () => { const t = today(), sun = L.parse(t).getDay() === 0; return L.week(t, sun ? 1 : 0); };
+// On the last day of a week it gets the coming one ready. Any other day it's about the week you are in.
+const resetWeek = () => { const t = today(); return L.week(t, L.wday(t) === 6 ? 1 : 0); };
 const resetNow = () => { const v = Store.data.prefs.get('reset') || {}, w = resetWeek(); return v.w === w.from ? v : { w: w.from, step: 0 }; };
 const saveReset = (p) => Store.put('prefs', 'reset', { off: null, done: null, ...resetNow(), ...p, t: Date.now() });
 const openReset = () => { Store.need('days'); const v = resetNow(); wrSet({ open: true, step: v.done ? 0 : v.step || 0, text: '', day: '', kept: new Set() }); };
+// It shows on Today every Sunday from 18:00 until that day ends, unless it's done or you closed it.
+const resetDue = () => { const v = resetNow(), h = Math.floor(L.minutes(Date.now(), zone()) / 60); return L.parse(today()).getDay() === 0 && (h >= 18 || h < rollover()) && !v.done && !v.off; };
 function ResetCard() {
-  const t = today(), wd = L.parse(t).getDay(), v = resetNow(); if (wd > 1 || v.done || v.off) return null;
+  if (!resetDue()) return null; const v = resetNow();
   return html`<div class="card resetcard" id="reset-card"><div class="between"><${Name} i="sync">Weekly reset<//><button class="help" aria-label="Not this week" title="Not this week" onClick=${() => { saveReset({ off: true }); toast('Hidden for this week', () => { saveReset({ off: null }); set({ toast: null }); }); }}><${Icon} n="x" s="16"/></button></div><small>Five short steps to get the week ready. Skip any of them.</small><button class="line full" onClick=${openReset}>${v.step ? 'Continue' : 'Start'}</button></div>`;
 }
 function weekShort(r) {
