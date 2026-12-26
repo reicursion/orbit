@@ -1,0 +1,11 @@
+const S=require('/home/claude/life/kit/public/sort.js'),A=require('assert');const base='2026-12-23'; // a Wednesday
+const T=[['ask my psychiatrist about sleep','ask',null],['side effects: dry mouth','ask',null],['psych exam friday','todo','2026-12-25'],['had side effects today','ask',null],['call doctor tomorrow','todo','2026-12-24'],['ask ana about notes','todo',null],
+['submit paper friday 3pm','todo','2026-12-25','15:00'],['buy shampoo','buy',null],['keys are in the blue bag','where',null],['idea: paint the shelf pink','idea',null],['pay Atome on the 1st','todo','2027-01-01'],
+['call mom tomorrow','todo','2026-12-24'],['dentist appointment jan 5 at 10:30','todo','2027-01-05','10:30'],['felt sad today','note',null],['met Ana on friday','note',null],['keys on the hook','where',null],
+['need to buy milk tomorrow','buy','2026-12-24'],['nasa drawer yung passport','where',null],['i left my charger at the office','where',null],['what if we do a pink theme','idea',null],['class next friday','todo','2027-01-01'],
+['exam on monday','todo','2026-12-28'],['the sun is so pretty','note',null],['1/2 cup rice','note',null],['next monday meeting','todo','2026-12-28'],['put laundry in the dryer','todo',null],['bili ng sabon','buy',null],
+['renew passport in 2 weeks','todo','2027-01-06'],['send email asap','todo',null],['meeting 14:30','todo','2026-12-23','14:30'],['the wifi password is pinkcat','note',null],['project due 30 december','todo','2026-12-30'],['i love this song','note',null],['report due on the 31st','todo','2026-12-31'],
+['need milk','buy',null],['spare key under the mat','where',null],['order food tonight','buy','2026-12-23'],['class is in room 204','where',null],['doctor’s appointment 12am','todo','2026-12-23','00:00'],['thank you note','note',null],['feb 30 party','note',null]];
+let bad=0;for(const[t,k,d=null,h=null]of T){const r=S.read(t,base);if(r.kind!==k||r.due!==d||r.time!==h){bad++;console.log('X',t,JSON.stringify(r),'want',k,d,h)}}
+A.equal(S.note({n:'shampoo',g:'buy'},base).kind,'buy');A.equal(S.note({n:'call mom tomorrow',du:''},base).due,null);A.equal(S.note({n:'call mom tomorrow',du:'2026-12-30'},base).due,'2026-12-30');A.equal(S.note({n:'felt sad today',done:5},base).done,false);A.equal(S.note({n:'ana birthday friday',g:'note'},base).due,null);
+console.log(bad?bad+' wrong':'sort ok');process.exit(bad?1:0)

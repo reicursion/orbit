@@ -1,0 +1,81 @@
+// The order of the cards on each tab. It is saved with your account, so every device shows the same order.
+// split: how many cards go in the left column on a laptop.
+const CARDS = {
+  today: { name: 'Today', split: 10, list: [['brief', 'Daily briefing'], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['journal', 'Anything to remember'], ['tomorrow', 'Plans for tomorrow']] },
+  urgent: { name: 'Urgent', one: true, list: [['due', 'Deadlines'], ['refill', 'Refills'], ['atome', 'Atome bill'], ['next', 'Next 24 hours'], ['todo', 'To-dos for today'], ['notes', 'Bucket']] },
+  calendar: { name: 'Calendar', keep: 'cal', list: [['due', 'Deadlines'], ['cal', 'Calendar']] },
+  money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['log', 'Purchases by day']] },
+  workouts: { name: 'Health', part: 'Workouts', split: 1, list: [['wweek', 'Your week'], ['wlog', 'Workouts by day']] },
+  sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
+  food: { name: 'Health', part: 'Food', split: 5, list: [['fday', 'The day you picked'], ['add', 'Add food'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
+  study: { name: 'Study', split: 1, list: [['clock', 'Timer'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
+  stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
+  mind: { name: 'Health', part: 'Mental health', split: 3, list: [['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['signs', 'Early signs'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
+  caught: { name: 'Bucket', list: [] },
+  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['tip', 'What changed']] },
+};
+// Your saved order. A card that is new in an update goes after the one it normally follows.
+function cardOrder(tab) {
+  const all = CARDS[tab].list.map((c) => c[0]), out = (Store.data.prefs.get('cards')?.[tab] || []).filter((k) => all.includes(k));
+  all.forEach((k, n) => { if (!out.includes(k)) out.splice(n ? out.indexOf(all[n - 1]) + 1 : 0, 0, k); });
+  return out;
+}
+// What you chose to hide on a tab. Nothing logged is removed.
+const cardsOff = (tab) => new Set(Store.data.prefs.get('cards')?.[tab + '_off'] || []);
+const Card = ({ children }) => children;
+function Cards({ tab, cards, second }) {
+  const c = CARDS[tab], order = cardOrder(tab), off = cardsOff(tab), left = order.slice(0, c.split).filter((k) => !off.has(k)), right = c.split ? order.slice(c.split).filter((k) => !off.has(k)) : [], show = (list) => list.map((k) => html`<${Card} key=${k}>${cards[k]}<//>`);
+  if (!left.length && !right.length) return html`<div class="cols one"><p>Everything here is hidden. Use this tab's settings to bring something back.</p></div>`;
+  return html`${!left.length || !right.length ? html`<div class="cols one"><section>${show([...left, ...right])}</section></div>` : html`<div class="cols"><section>${show(left)}</section><section class=${second || ''}>${show(right)}</section></div>`}`;
+}
+// The button in a tab's header, and the pop-up it opens: the settings only that tab uses, then its sections.
+const Arrange = ({ tab }) => html`<button class="arr" aria-label="Tab settings" title="Tab settings" aria-haspopup="dialog" onClick=${() => set({ arrange: tab })}><${Icon} n="gear" s="20"/></button>`;
+// A longer part of a tab's settings, closed until you open it.
+function SetFold({ i, t, children }) {
+  const [open, setOpen] = useState(false);
+  return html`<div class=${'setline' + (open ? ' open' : '')}><button type="button" class="item" aria-expanded=${open} onClick=${() => setOpen(!open)}><${Icon} n=${i} s="18"/><span>${t}</span><${Icon} n=${open ? 'up2' : 'down2'} s="16"/></button>${open && html`<div class="setin stack">${children}</div>`}</div>`;
+}
+const healthSettings = () => html`<${GoalSetting}/><${HealthSetting}/><${AteSetting}/><${MedsLink}/><${ColorSwitch} parts=${['work', 'meds']}/>`;
+const TABSET = {
+  today: () => html`<${DayStart}/><${BriefSetting}/><${MedsLink}/><${SetFold} i="heart" t="Early signs"><${SignsSetting}/><//><${ColorSwitch} parts=${['meds', 'work']}/>`,
+  study: () => html`<${StudySetting}/><${BreakSetting}/><${SheetSetting}/><${ColorSwitch} parts=${['board']}/>`,
+  stats: () => html`<${StudySetting}/>`,
+  calendar: () => html`<${LinkSetting}/><${SetFold} i="clock" t="Time zones"><${DayZone}/><${ClockSetting}/><//>`,
+  money: () => html`<${ColorSwitch} parts=${['cat']}/><${SetFold} i="save" t="Split purchases PDF"><${SplitExport}/><//>`,
+  food: healthSettings, workouts: healthSettings, sleep: healthSettings,
+  mind: () => html`<${MedsLink}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
+  back: () => html`<${ColorSwitch} parts=${['life']}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
+  caught: () => html`<${ColorSwitch} parts=${['bucket']}/>`,
+};
+const Mover = ({ name, at, last, off, hide, move }) => html`<div class=${'between move' + (off ? ' off' : '')}><span>${name}</span><div class="arrows">${hide && html`<button aria-label=${`${off ? 'Show' : 'Hide'} ${name}`} title=${off ? 'Show' : 'Hide'} onClick=${hide}><${Icon} n=${off ? 'eyeoff' : 'eye'} s="18"/></button>`}<button aria-label=${`Move ${name} up`} disabled=${!at} onClick=${() => move(-1)}><${Icon} n="up2" s="18"/></button><button aria-label=${`Move ${name} down`} disabled=${at === last} onClick=${() => move(1)}><${Icon} n="down2" s="18"/></button></div></div>`;
+function Sections({ tab }) {
+  const order = cardOrder(tab), c = CARDS[tab], name = Object.fromEntries(c.list), off = cardsOff(tab), save = (v) => Store.put('prefs', 'cards', { [tab]: v, t: Date.now() });
+  const hide = (k) => { const v = cardsOff(tab); v.has(k) ? v.delete(k) : v.add(k); Store.put('prefs', 'cards', { [tab + '_off']: [...v], t: Date.now() }); };
+  // Reads the order afresh, so quick taps in a row all count.
+  const move = (k, by) => { const v = cardOrder(tab), n = v.indexOf(k); if (!v[n + by]) return; [v[n], v[n + by]] = [v[n + by], v[n]]; save(v); };
+  return html`<div class="stack" id="arrange"><div><b>${c.part ? c.part + ' sections' : 'Sections'}</b>${order.map((k, n) => html`<${Mover} key=${k} name=${name[k]} at=${n} last=${order.length - 1} off=${off.has(k)} hide=${c.keep !== k && (() => hide(k))} move=${(by) => move(k, by)}/>`)}</div>
+    ${tab === 'urgent' && ['due', 'refill', 'atome', 'todo'].some((k) => off.has(k)) && html`<small>The bell doesn't count what you hide here.</small>`}<small>${c.split ? `On a laptop, the first ${c.split === 1 ? 'one goes' : c.split + ' go'} on the left. ` : ''}The same on every device.</small><button class="line" disabled=${!off.size && order.join() === c.list.map((x) => x[0]).join()} onClick=${() => Store.put('prefs', 'cards', { [tab]: [], [tab + '_off']: [], t: Date.now() })}>Back to normal</button></div>`;
+}
+function TabDialog({ tab }) {
+  const ref = useRef(), own = TABSET[tab], done = () => ref.current.close();
+  useEffect(() => { ref.current.showModal(); }, []);
+  return html`<dialog class="roomy pop tabset" ref=${ref} aria-label=${CARDS[tab].name + ' settings'} onClose=${() => { CV.setup = false; set({ arrange: null }); }} onClick=${(e) => { if (e.target === ref.current) done(); }}><header><div class="between"><h2>${CARDS[tab].name} settings</h2><div class="arrows"><button aria-label="Close settings" title="Close" onClick=${done}><${Icon} n="x"/></button></div></div></header>
+    <div class="cols one"><section>${own && own()}${CARDS[tab].list.length > 0 && html`<${Sections} tab=${tab}/>`}<button class="main" onClick=${done}>Done</button></section></div><${Toast}/></dialog>`;
+}
+
+// Which tabs show, and in what order. This stays on the device it was set on.
+const tabPrefs = () => { const v = keep.get('tabs') || {}; const off = new Set((v.off || []).filter((k) => k !== 'settings')), was = v.order || [];
+  if (was.includes('mind') && !off.has('mind')) off.delete('health'); // Mental health had its own tab until v18
+  return { order: was, off }; };
+function tabOrder() {
+  const all = TABS.map((t) => t[0]), out = tabPrefs().order.filter((k) => all.includes(k));
+  all.forEach((k, n) => { if (!out.includes(k)) out.splice(n ? out.indexOf(all[n - 1]) + 1 : 0, 0, k); });
+  return out;
+}
+const shownTabs = () => { const { off } = tabPrefs(); return tabOrder().filter((k) => !off.has(k)).map((k) => TABS.find((t) => t[0] === k)); };
+function TabSetting() {
+  const order = tabOrder(), { off } = tabPrefs(), name = Object.fromEntries(TABS.map((t) => [t[0], t[1]])), save = (o, x) => { if (!keep.set('tabs', { order: o, off: [...x] })) toast("This browser won't keep that."); draw(); };
+  const hide = (k) => { const { off: x } = tabPrefs(); x.has(k) ? x.delete(k) : x.add(k); save(tabOrder(), x); };
+  const move = (k, by) => { const v = tabOrder(), n = v.indexOf(k); if (!v[n + by]) return; [v[n], v[n + by]] = [v[n + by], v[n]]; save(v, tabPrefs().off); };
+  return html`<div class="stack" id="tabs"><div><b>Tabs</b><small>Hiding a tab keeps everything in it.</small>${order.map((k, n) => html`<${Mover} key=${k} name=${name[k]} at=${n} last=${order.length - 1} off=${off.has(k)} hide=${k !== 'settings' && (() => hide(k))} move=${(by) => move(k, by)}/>`)}</div><button class="line" disabled=${!keep.get('tabs')} onClick=${() => { keep.set('tabs', null); draw(); }}>Back to normal</button></div>`;
+}

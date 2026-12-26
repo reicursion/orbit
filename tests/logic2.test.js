@@ -1,0 +1,14 @@
+process.env.TZ=process.argv[2];const L=require('/home/claude/life/kit/public/logic.js'),A=require('assert');
+const at=(s)=>new Date(s).getTime();
+A.equal(L.appDay(at('2026-12-23T02:00+08:00'),9),'2026-12-22');A.equal(L.appDay(at('2026-12-23T08:59+08:00'),9),'2026-12-22');A.equal(L.appDay(at('2026-12-23T09:00+08:00'),9),'2026-12-23');A.equal(L.appDay(at('2027-01-01T03:00+08:00'),9),'2026-12-31');
+A.deepEqual(L.bill('2026-12-18',0),{from:'2026-11-19',to:'2026-12-18',due:'2027-01-01'});
+A.deepEqual(L.bill('2026-12-19',0),{from:'2026-12-19',to:'2027-01-18',due:'2027-02-01'});
+A.deepEqual(L.bill('2026-12-22',-1),{from:'2026-11-19',to:'2026-12-18',due:'2027-01-01'});
+A.deepEqual(L.bill('2026-01-31',0),{from:'2026-01-19',to:'2026-02-18',due:'2026-03-01'});
+A.deepEqual(L.month('2026-12-31',-10),{from:'2026-02-01',to:'2026-02-28'});A.deepEqual(L.week('2026-12-22',0),{from:'2026-12-21',to:'2026-12-27'});
+A.equal(L.number('₱1,234.50'),1234.5);A(isNaN(L.number('12a')));A(isNaN(L.number('')));A.equal(L.sum([{a:.1},{a:.2}]),.3);A.equal(L.peso(1610),'₱1,610');A.equal(L.peso(59.5),'₱59.50');
+const mk=(sl,ir,n=14)=>Object.fromEntries([...Array(n)].map((_,i)=>[L.addDays('2026-12-22',i-n+1),{sleep:sl(n-1-i),ir:ir(n-1-i)}]));
+A.deepEqual(L.patterns(mk(i=>i<3?4:5.5,i=>i<3?3:1),'2026-12-22').found,['sleep','irritability']);
+A.deepEqual(L.patterns(mk(i=>i<2?4:5.5,i=>1),'2026-12-22').found,[]);A.equal(L.patterns(mk(()=>3,()=>3,7),'2026-12-22').ready,false);
+A.deepEqual(L.patterns(mk(i=>i<3?4:5.5,()=>1),'2026-12-23').found,['sleep']);A.deepEqual(L.patterns({},'2026-12-22').found,[]);
+console.log('logic ok');

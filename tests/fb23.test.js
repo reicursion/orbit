@@ -1,0 +1,12 @@
+// Opening on an iPhone: Google's pop-up sign-in file is never asked for, and a file from elsewhere can't raise the error panel
+process.env.TZ='Asia/Manila';const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');require('./serve.js');const U='http://localhost:'+(process.env.PORT||5000)+'/',UA='Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1';
+(async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:430,height:873},userAgent:UA,serviceWorkers:'block'});await c.addInitScript(()=>{window.seen=[];new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{if(n.id==='trouble')seen.push(n.innerText);if(n.tagName==='SCRIPT'&&n.src&&!n.src.startsWith(location.origin))seen.push('asked '+n.src)}))).observe(document,{childList:true,subtree:true})});
+const p=await c.newPage();p.setDefaultTimeout(8000);await p.goto(U);await p.click('text=Create an account');console.log('first',await p.evaluate(()=>seen));const a=await p.evaluate(()=>seen);
+await p.fill('#email','x23@test.dev');await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');await p.evaluate(()=>putDay(today(),{sleep:6}));await p.waitForTimeout(500);
+await p.reload();await p.waitForSelector('nav');A.equal(await p.evaluate(()=>Store.email),'x23@test.dev');A.equal(await p.evaluate(()=>Store.data.days.get(today()).sleep),6);const s=await p.evaluate(()=>seen);console.log('again',s);
+A.deepEqual([...a,...s],[]);
+// The panel still shows for Orbit's own files, not for others
+const q=await c.newPage();await q.route('**/firebase-firestore-compat.js',r=>r.abort());await q.goto(U);await q.waitForSelector('#trouble >> text=Could not load firebase-firestore-compat.js');
+const z=await c.newPage();await z.addInitScript(()=>addEventListener('DOMContentLoaded',()=>{const x=document.createElement('script');x.src='https://apis.google.com/js/api.js?x';document.head.append(x)}));await z.goto(U);await z.waitForSelector('nav');A.equal(await z.evaluate(()=>seen.filter(x=>!x.startsWith('asked')).length),0);
+await p.evaluate(()=>Store.signOut(()=>{}));await p.waitForSelector('#email');await p.fill('#email','x23@test.dev');await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');
+console.log('fb23 ok');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

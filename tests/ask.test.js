@@ -1,0 +1,17 @@
+const A = require('./kit/public/ask.js'), L = require('./kit/public/logic.js'), ok = require('assert');
+const t = '2026-12-24', days = {}; for (let n = 0; n < 60; n++) days[L.addDays(t, -n)] = { sleep: n < 24 ? 5 : 7, lo: n < 24 ? -1 : 1, hi: n < 24 ? 0 : 2, ax: n % 6, dance: n % 7 === 2, meds: 'Taken' };
+const c = { today: t, days, foods: [{ d: '2026-12-20', n: 'Milk tea' }, { d: '2026-12-22', n: 'milk tea' }, { d: '2026-11-02', n: 'Adobo' }], kcal: [{ d: '2026-12-22', v: 300 }], spend: [{ d: '2026-12-16', n: 'Milk tea', cat: 'Food', v: 120 }, { d: '2026-12-15', n: 'Shampoo', cat: 'Shopping', v: 200.5 }], study: [{ d: '2026-12-22', v: 1.5 }] };
+const q = (s) => A.answer(s, c)?.text ?? null, has = (s, re) => ok.match(q(s) || 'NULL', re, s);
+has('How has my mood changed this month?', /averaged -0.5 this month, from 24 days\. That is lower than the 24 days before that \(\+1.5\)/);
+has('How much did I sleep last week?', /sleep averaged 5 h last week, from 7 nights/);
+has('What was my best mood this month?', /highest mood this month was -0.5/);
+has('worst anxiety this week', /highest anxiety/);
+has('How often did I work out this month?', /worked out on 4 days this month, from 24/);
+has('When did I last dance?', /last time you danced was .*Dec 22/);
+has('How much did I spend last week?', /came to ₱320.50/); has('How much did I spend on milk tea this month?', /₱120 on “milk tea” this month, over 1 purchase/);
+has('how much did i spend on shopping in december', /₱200.50 on shopping in December/); has('How many times did I have milk tea this month?', /logged “milk tea” 2 times this month, on 2 days/);
+has('when did i last have milk tea', /Dec 22/); has('when did I last eat adobo?', /Nov 2/); has('how many nights did i sleep less than 6 hours this month', /24 nights this month had sleep less than 6 h, out of 24/);
+has('how long did I study this week', /study time this week came to 1 h 30 min/); has('how did I sleep last night', /last night was 5 h/); has('what was my mood on december 3', /on Dec 3 was -0.5/); has('mood in the past two weeks', /last 14 days/);
+has('how many calories did i eat this week', /300 kcal/); has('did I take my meds this week', /took your daily meds on 4 days/); has('average sleep in october', /in October/); has('what is my average sleep', /last 30 days/);
+for (const s of ['Why is my mood low?', 'Does sleep affect my mood?', 'should I stop my meds', 'mood when I dance', 'how much did I spend on ramen', 'how many days did i not take my meds', 'mood on mondays', 'hello', '', 'how much did i sleep and study', 'who is my coach', 'mood on february 31']) ok.equal(q(s), null, s);
+console.log('ask ok');

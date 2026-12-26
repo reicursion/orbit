@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Orbit new tab",
+  "version": "1.0",
+  "description": "Opens Orbit in every new tab.",
+  "chrome_url_overrides": { "newtab": "tab.html" },
+  "options_page": "setup.html"
+}

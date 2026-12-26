@@ -1,0 +1,304 @@
+// Orbit helper. It runs in your own Google account and only answers requests that carry your secret key.
+// Made by Orbit, Settings, "Copy the script". Keep this code to yourself, because the key is in it.
+const KEY = '__KEY__';
+// Left empty when this script already remembers them from last time.
+const NEW_TOKEN = '__TOKEN__';
+const NEW_DATABASE = '__DATABASE__';
+let NOTION_TOKEN = '', NOTION_DATABASE = '';
+
+// Run this one time after pasting: Google then asks for everything Orbit's helper uses.
+// Drive is for the "Orbit backups" folder it makes, and Sheets for the one sheet you link in Orbit.
+function allow() {
+  // Google lists each permission with its own box. If one was left out, this makes it ask again.
+  if (ScriptApp.requireAllScopes) ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
+  CalendarApp.getAllCalendars(); DriveApp.getRootFolder(); SpreadsheetApp.getActiveSpreadsheet();
+  UrlFetchApp.fetch('https://api.notion.com', { muteHttpExceptions: true });
+  console.log('All set. Now choose Deploy, Manage deployments.');
+}
+
+// Your Notion link and token are kept in this script's own settings, so pasting a newer script doesn't lose them.
+function loadNotion() {
+  const p = PropertiesService.getScriptProperties();
+  NOTION_TOKEN = p.getProperty('notion-token') || ''; NOTION_DATABASE = p.getProperty('notion-database') || '';
+  if (NEW_TOKEN && NEW_DATABASE && (NEW_TOKEN !== NOTION_TOKEN || NEW_DATABASE !== NOTION_DATABASE)) {
+    p.setProperties({ 'notion-token': NEW_TOKEN, 'notion-database': NEW_DATABASE });
+    NOTION_TOKEN = NEW_TOKEN; NOTION_DATABASE = NEW_DATABASE;
+  }
+}
+
+function doGet() { return ContentService.createTextOutput('The Orbit helper is running.'); }
+
+function doPost(e) {
+  let ask;
+  if (e.parameter && e.parameter.health !== undefined) return health(e);
+  try { ask = JSON.parse(e.postData.contents); } catch (x) { return reply({ error: 'unreadable' }); }
+  if (!KEY || ask.key !== KEY) return reply({ error: 'key' });
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(25000)) return reply({ error: 'busy' });
+  try {
+    if (ask.go === 'save') return reply(keepBackup(ask));
+    if (ask.go === 'list') return reply({ ok: true, v: 8, files: backups().map(told) });
+    if (ask.go === 'open') return reply(openBackup(ask.id));
+    if (ask.go === 'sheet') return reply(sheet(ask));
+    loadNotion();
+    const hkey = healthKey(), kept = PropertiesService.getScriptProperties().getProperties();
+    const out = { ok: true, v: 8, kept: !!(NOTION_TOKEN && NOTION_DATABASE), results: {}, hkey: hkey, health: savedHealth(kept, ask.have), tried: lastTry(kept) };
+    (ask.ops || []).forEach((op) => { out.results[op.o] = once(op); });
+    out.cals = CalendarApp.getAllCalendars().filter((c) => !c.isHidden()).map((c) => ({ id: c.getId(), n: c.getName(), c: c.getColor(), w: c.isOwnedByMe() }));
+    out.events = events(out.cals, new Date(ask.from), new Date(ask.to));
+    if (NOTION_TOKEN && NOTION_DATABASE) {
+      try { Object.assign(out, deadlines()); } catch (x) { out.notion = String(x.message || x).slice(0, 200); }
+      try { out.subjects = subjects(); } catch (x) { out.nosubs = String(x.message || x).slice(0, 200); } // the subjects page may not be shared
+    } else out.notion = 'off';
+    return reply(out);
+  } catch (x) {
+    return reply({ error: 'failed', why: String(x.message || x).slice(0, 200) });
+  } finally { lock.releaseLock(); }
+}
+function reply(x) { return ContentService.createTextOutput(JSON.stringify(x)).setMimeType(ContentService.MimeType.JSON); }
+
+// Sleep, workouts and weight from the shortcut on your iPhone. Its key can only add these, never read anything.
+function healthKey() {
+  const p = PropertiesService.getScriptProperties();
+  let k = p.getProperty('health-key');
+  if (!k) { k = Utilities.getUuid().replace(/-/g, ''); p.setProperty('health-key', k); }
+  return k;
+}
+function say(t) { return ContentService.createTextOutput(t); }
+function health(e) {
+  if (e.parameter.health !== healthKey()) return say("Orbit didn't accept this address. Copy it again from Settings.");
+  const at = Date.now(), said = take(e, at);
+  // Orbit's Settings show this, so you can see there what the last try did.
+  PropertiesService.getScriptProperties().setProperty('health-try', JSON.stringify({ at: at, said: said }));
+  return say(said);
+}
+function take(e, at) {
+  let got;
+  try { got = JSON.parse(e.postData.contents); } catch (x) { return 'Orbit could not read this. Set Request Body to JSON.'; }
+  const low = {}; Object.keys(got || {}).forEach((k) => { low[k.trim().toLowerCase()] = got[k]; });
+  const names = Object.keys(low);
+  if (!names.length) return 'Your shortcut reached Orbit, but sent no fields. In Get Contents of URL, add a Text field named sleep.';
+  if (!names.some((k) => ['sleep', 'workouts', 'workout', 'weight'].indexOf(k) >= 0)) return 'Orbit got a field named "' + names[0].slice(0, 30) + '". Name it sleep, workouts or weight.';
+  const read = (v, most) => newest(String(Array.isArray(v) ? v.join('\n') : v || ''), most), good = (t) => t.split('\n').filter((l) => l.trim().indexOf('|') > 0).length;
+  const sent = { sleep: read(low.sleep, 200000), workouts: read(low.workouts || low.workout, 60000), weight: read(low.weight, 60000) }, kinds = Object.keys(sent);
+  const wrong = kinds.filter((k) => sent[k].trim() && !good(sent[k])).map((k) => {
+    const first = sent[k].trim().split('\n')[0].slice(0, 60);
+    if (/^(sleep|weight|workouts?)$/i.test(first)) return 'The ' + k + ' field holds the typed word "' + first + '". Delete it and pick your ' + first + ' variable, which shows as a blue bubble.';
+    if (first.charAt(0) === '|') return 'The ' + k + ' lines have no date before the |. Check Start Date in its Text action.';
+    return 'The ' + k + ' field starts with "' + first + '", without a | between the parts. Check its Text action inside Repeat with Each.';
+  });
+  if (!kinds.some((k) => good(sent[k]))) return wrong.length ? wrong.join(' ') : 'Your shortcut reached Orbit, but everything in it was empty. Check that the Health app shows sleep for these days, and that Shortcuts may read it.';
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return 'Orbit is busy. Try again in a minute.';
+  try {
+    // Each saved piece can only be small, so the text is cut up.
+    const p = PropertiesService.getScriptProperties(), before = Number(p.getProperty('health-n') || 0), all = JSON.stringify({ at: at, sleep: sent.sleep, workouts: sent.workouts, weight: sent.weight }), bits = {}, size = 2500;
+    let n = 0;
+    for (let i = 0; i < all.length; i += size) bits['health-' + n++] = all.slice(i, i + size);
+    bits['health-n'] = String(n);
+    p.setProperties(bits);
+    for (let i = n; i < before; i++) p.deleteProperty('health-' + i);
+  } finally { lock.releaseLock(); }
+  return ['Sent to Orbit: ' + good(sent.sleep) + ' sleep, ' + good(sent.workouts) + ' workout and ' + good(sent.weight) + ' weight entries.'].concat(wrong).join(' ');
+}
+// Too long to keep whole: the newest lines stay. The shortcut may list the oldest first or last.
+function newest(t, most) {
+  if (t.length <= most) return t;
+  const l = t.split('\n').filter((x) => x.trim()), when = (x) => new Date(x.split('|')[0].trim()).getTime() || 0;
+  return when(l[0]) >= when(l[l.length - 1]) ? t.slice(0, t.lastIndexOf('\n', most)) : t.slice(t.indexOf('\n', t.length - most) + 1);
+}
+// have: the send this device already holds, which then doesn't travel again.
+function savedHealth(p, have) {
+  let all = '', h;
+  for (let i = 0; i < Number(p['health-n'] || 0); i++) all += p['health-' + i] || '';
+  try { h = all ? JSON.parse(all) : null; } catch (x) { return null; }
+  return h && have && h.at === have ? { at: h.at, same: true } : h;
+}
+function lastTry(p) { try { return JSON.parse(p['health-try'] || 'null'); } catch (x) { return null; } }
+
+// A change that is sent twice, because the connection dropped, is only made once.
+function once(op) {
+  const seen = CacheService.getScriptCache(), key = 'op-' + op.o;
+  if (seen.get(key)) return { ok: true };
+  try { change(op); seen.put(key, '1', 21600); return { ok: true }; }
+  catch (x) { return { ok: false, why: String(x.message || x).slice(0, 200) }; }
+}
+
+function day(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+function text(d) { return Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+
+function change(op) {
+  if (op.op === 'status') {
+    notion('patch', 'pages/' + op.id, { properties: { [columns().status]: { status: { name: op.name } } } });
+    return;
+  }
+  const cal = CalendarApp.getCalendarById(op.cal);
+  if (!cal || !cal.isOwnedByMe()) throw new Error("That calendar can't be changed.");
+  if (op.op === 'add') {
+    const more = { location: op.loc || '' };
+    if (op.all) cal.createAllDayEvent(op.n, day(op.sd), day(op.ed), more); else cal.createEvent(op.n, new Date(op.s), new Date(op.e), more);
+    return;
+  }
+  // The event as it was on screen: same id, same start. For a repeating event that is one single date.
+  const ev = cal.getEvents(new Date(op.s0), new Date(op.s0 + 60000)).find((x) => x.getId() === op.id && x.getStartTime().getTime() === op.s0);
+  if (!ev) { if (op.op === 'del') return; throw new Error('It was moved or deleted in Google Calendar.'); }
+  if (!mine(ev)) throw new Error('Only the organizer can change this event.');
+  if (op.op === 'del') { ev.deleteEvent(); return; }
+  if (op.n !== undefined) ev.setTitle(op.n);
+  if (op.loc !== undefined) ev.setLocation(op.loc);
+  if (op.all === true) ev.setAllDayDates(day(op.sd), day(op.ed)); else if (op.all === false) ev.setTime(new Date(op.s), new Date(op.e));
+}
+function mine(ev) { const s = ev.getMyStatus(); return !s || String(s) === 'OWNER'; }
+
+function events(cals, from, to) {
+  const list = [];
+  cals.forEach((c) => {
+    CalendarApp.getCalendarById(c.id).getEvents(from, to).forEach((ev) => {
+      const all = ev.isAllDayEvent(), x = { id: ev.getId(), cal: c.id, n: ev.getTitle(), s: ev.getStartTime().getTime(), e: ev.getEndTime().getTime(), w: c.w && mine(ev) };
+      if (all) { x.all = true; x.sd = text(ev.getAllDayStartDate()); x.ed = text(ev.getAllDayEndDate()); }
+      if (ev.isRecurringEvent()) x.r = true;
+      const loc = ev.getLocation(); if (loc) x.loc = loc;
+      list.push(x);
+    });
+  });
+  return list;
+}
+
+function notion(method, path, body) {
+  const r = UrlFetchApp.fetch('https://api.notion.com/v1/' + path, { method: method, contentType: 'application/json', muteHttpExceptions: true, payload: body ? JSON.stringify(body) : undefined, headers: { Authorization: 'Bearer ' + NOTION_TOKEN, 'Notion-Version': '2022-06-28' } });
+  const out = JSON.parse(r.getContentText());
+  if (r.getResponseCode() >= 300) throw new Error('Notion: ' + (out.message || r.getResponseCode()));
+  return out;
+}
+function remember(key, seconds, make) {
+  const c = CacheService.getScriptCache(), old = c.get(key);
+  if (old) return JSON.parse(old);
+  const v = make(); c.put(key, JSON.stringify(v), seconds); return v;
+}
+// Which column is which. It goes by the kind of column, so renaming one in Notion is fine.
+function columns() {
+  return remember('columns-4-' + NOTION_DATABASE, 600, () => {
+    const p = notion('get', 'databases/' + NOTION_DATABASE).properties, names = Object.keys(p);
+    const pick = (type, like) => { const of = names.filter((n) => p[n].type === type); return of.find((n) => like.test(n)) || of[0]; };
+    const status = pick('status', /status/i);
+    if (!status) throw new Error('There is no Status column in that database.');
+    const rel = pick('relation', /subject|class|course/i);
+    return { list: rel ? p[rel].relation.database_id : '', title: pick('title', /./), due: pick('date', /due|deadline/i), status: status, subject: rel, term: pick('rollup', /term|sem/i), names: p[status].status.options.map((o) => o.name) };
+  });
+}
+function plain(v) {
+  if (!v) return '';
+  if (v.type === 'rollup') return v.rollup.type === 'array' ? v.rollup.array.map(plain).filter(String).join(', ') : plain(Object.assign({ type: v.rollup.type }, v.rollup));
+  const x = v[v.type];
+  if (x === null || x === undefined) return '';
+  if (Array.isArray(x)) return x.map((t) => t.plain_text || t.name || '').join('');
+  return String(x.name || x.start || x.string || (typeof x === 'object' ? '' : x));
+}
+function iconColor(page) {
+  const i = page.icon || {}, link = (i.external && i.external.url) || (i.file && i.file.url) || '', tail = link.match(/\/icons\/[^/?]*_([a-z]+)\.[a-z]+/i);
+  return (i.type === 'icon' && i.icon && (i.icon.color || 'gray')) || (tail ? tail[1] : '');
+}
+// Every subject in the database your deadlines point to, with its code and semester. Only read, never changed.
+function subjects() {
+  const base = columns().list, out = []; if (!base) return out;
+  return remember('subjects-1-' + base, 300, () => {
+    let next;
+    do {
+      const r = notion('post', 'databases/' + base + '/query', next ? { page_size: 100, start_cursor: next } : { page_size: 100 });
+      r.results.forEach((x) => {
+        const p = x.properties, names = Object.keys(p), of = (types, like) => names.find((n) => types.indexOf(p[n].type) >= 0 && like.test(n));
+        const term = of(['select', 'multi_select', 'status', 'rollup', 'formula', 'rich_text', 'relation'], /sem|term/i), code = of(['rich_text', 'formula', 'number', 'select'], /code|course/i), n = plain(p[of(['title'], /./)]);
+        if (n) out.push({ id: x.id, n: n, code: code ? plain(p[code]) : '', term: term && p[term].type !== 'relation' ? plain(p[term]) : '', c: iconColor(x) });
+      });
+      next = r.has_more ? r.next_cursor : null;
+    } while (next && out.length < 400);
+    return out;
+  });
+}
+// A subject's name, and the color of its icon in Notion.
+function subject(id) {
+  try {
+    return remember('subject-3-' + id, 3600, () => {
+      const page = notion('get', 'pages/' + id), p = page.properties;
+      return { n: plain(p[Object.keys(p).find((k) => p[k].type === 'title')]), c: iconColor(page) };
+    });
+  } catch (x) { return { n: '', c: '' }; } // the subjects page isn't shared with the helper, which is fine
+}
+function deadlines() {
+  const c = columns(), out = [];
+  const read = (p) => {
+    const v = p.properties, due = c.due && v[c.due].date, rel = c.subject && v[c.subject].relation[0], sub = rel ? subject(rel.id) : { n: '', c: '' };
+    return { id: p.id, n: plain(v[c.title]) || 'Untitled', due: due ? due.start : null, st: plain(v[c.status]), sub: sub.n, sid: rel ? rel.id : '', col: sub.c, term: c.term ? plain(v[c.term]) : '', url: p.url };
+  };
+  // Finished ones are left out, using whichever of these your Status column has.
+  const over = ['Submitted', 'Closed'].filter((n) => c.names.indexOf(n) >= 0);
+  let next;
+  do {
+    const body = { page_size: 100, filter: { and: over.map((n) => ({ property: c.status, status: { does_not_equal: n } })) }, sorts: c.due ? [{ property: c.due, direction: 'ascending' }] : [] };
+    if (!over.length) delete body.filter;
+    if (next) body.start_cursor = next;
+    const r = notion('post', 'databases/' + NOTION_DATABASE + '/query', body);
+    r.results.forEach((p) => out.push(read(p)));
+    next = r.has_more ? r.next_cursor : null;
+  } while (next && out.length < 300);
+  // The last three handed in, newest first.
+  const done = c.names.indexOf('Submitted') < 0 ? [] : notion('post', 'databases/' + NOTION_DATABASE + '/query', { page_size: 3, filter: { property: c.status, status: { equals: 'Submitted' } }, sorts: [{ timestamp: 'last_edited_time', direction: 'descending' }] }).results.map(read);
+  return { deadlines: out, done: done, statuses: c.names };
+}
+// Backups. They all sit in one folder this script makes, and it never touches any other file in your Drive.
+const DAILY = /^orbit-\d{4}-\d\d-\d\d\.json$/, BEFORE = /^orbit-before-restore-/;
+function folder() {
+  const p = PropertiesService.getScriptProperties(), id = p.getProperty('backup-folder');
+  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) { /* deleted, so a new one is made */ } }
+  const f = DriveApp.createFolder('Orbit backups'); p.setProperty('backup-folder', f.getId()); return f;
+}
+function backups() {
+  const list = [], all = folder().getFiles();
+  while (all.hasNext()) { const f = all.next(), n = f.getName(); if ((DAILY.test(n) || BEFORE.test(n)) && !f.isTrashed()) list.push({ f: f, n: n, at: f.getDateCreated().getTime() }); }
+  return list.sort((a, b) => b.at - a.at);
+}
+const told = (x) => ({ id: x.f.getId(), n: x.n, at: x.at, size: x.f.getSize() });
+function keepBackup(ask) {
+  if (typeof ask.data !== 'string' || !ask.data || !(DAILY.test(ask.name) || BEFORE.test(ask.name))) return { error: 'failed', why: 'That backup was empty.' };
+  const old = backups().filter((x) => x.n === ask.name), made = folder().createFile(Utilities.newBlob(ask.data, 'application/json', ask.name));
+  old.forEach((x) => x.f.setTrashed(true)); // only after the new one is safely there
+  // The last 14 days stay, plus the newest of every month, plus the last 5 made before a restore.
+  const days = backups().filter((x) => DAILY.test(x.n)).sort((a, b) => a.n < b.n ? 1 : -1), months = {};
+  days.forEach((x, i) => { const m = x.n.slice(6, 13), first = !months[m]; months[m] = true; if (i >= 14 && !first) x.f.setTrashed(true); });
+  backups().filter((x) => BEFORE.test(x.n)).slice(5).forEach((x) => x.f.setTrashed(true));
+  return { ok: true, v: 8, id: made.getId(), at: Date.now(), n: backups().length };
+}
+function openBackup(id) {
+  const x = backups().find((y) => y.f.getId() === id);
+  return x ? { ok: true, v: 8, data: x.f.getBlob().getDataAsString() } : { error: 'failed', why: "That copy isn't in the folder any more." };
+}
+
+// Your university sheet: the grades, the plan and the calculator. It writes only into cells you type in, never over a formula.
+function sheet(ask) {
+  const book = SpreadsheetApp.openById(ask.id), results = {};
+  (ask.ops || []).forEach((op) => { results[op.o] = write(book, ask.id, op); });
+  if ((ask.ops || []).length) SpreadsheetApp.flush();
+  const tabs = book.getSheets().filter((s) => /gpa|curriculum|grade/i.test(s.getName())).map((s) => {
+    const rows = Math.min(s.getLastRow(), 300), cols = Math.min(s.getLastColumn(), 80); if (!rows || !cols) return { n: s.getName(), v: [], f: [] };
+    const r = s.getRange(1, 1, rows, cols);
+    return { n: s.getName(), v: r.getValues(), f: r.getFormulas().map((l) => l.map((x) => x ? '1' : '0').join('')) };
+  });
+  return { ok: true, v: 8, name: book.getName(), tabs: tabs, results: results };
+}
+// One change can be several cells. They are all checked first, so it is written whole or not at all.
+function write(book, id, op) {
+  const seen = CacheService.getScriptCache(), key = 'op-' + op.o;
+  if (seen.get(key)) return { ok: true };
+  try {
+    const s = book.getSheetByName(op.tab); if (!s) throw new Error('That tab is gone.');
+    const cell = (x) => s.getRange(x.r + 1, x.c + 1), same = (x, v) => String(cell(x).getValue()).trim() === String(v).trim();
+    if (!op.w.length || op.w.length > 60) throw new Error('Nothing to write.');
+    if (op.w.some((x) => cell(x).getFormula())) throw new Error('There is a formula in that cell.');
+    if (!op.k.every((x) => same(x, x.v)) || !op.w.every((x) => same(x, x.was))) throw new Error('The sheet changed since.');
+    const p = PropertiesService.getScriptProperties(), copied = 'sheet-copy-' + id;
+    if (!p.getProperty(copied)) { DriveApp.getFileById(id).makeCopy(book.getName() + ' (copy from before Orbit)', folder()); p.setProperty(copied, '1'); }
+    op.w.forEach((x) => { if (x.v === '') cell(x).clearContent(); else cell(x).setValue(x.v); });
+    seen.put(key, '1', 21600);
+    return { ok: true };
+  } catch (x) { return { ok: false, why: String(x.message || x).slice(0, 200) }; }
+}

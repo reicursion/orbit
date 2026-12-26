@@ -1,0 +1,12 @@
+// The arithmetic behind update 23, without a screen.
+const A=require('assert');global.L=require('./kit/public/logic.js');global.Insight=require('./kit/public/insight.js');
+const {kindOf,usualOf,spreadDays}=require('./kit/public/fit.js'),{aroundLife}=require('./kit/public/events.js'),{skippedThree}=require('./kit/public/signs.js');
+A.equal(kindOf('Reading: Ch2, memory'),'reading');A.equal(kindOf('reading 3 : x'),'reading');A.equal(kindOf('Quiz 3'),kindOf('Quiz 12'));A.equal(kindOf('Essay - draft'),'essay');A.equal(kindOf('Well-being essay'),'well being essay');A.equal(kindOf('123'),null);A.notEqual(kindOf('Case study'),kindOf('Case report'));
+const m=n=>n*6e4,l=[['a',20],['a',30],['a',300],['b',60],['b',70]].map(([sub,n],i)=>({k:'reading',sub,id:'t'+i,ms:m(n)}));
+A.equal(usualOf(l,{k:'reading',sub:'a'}),m(30),'its own subject, the middle one');A.equal(usualOf(l,{k:'reading',sub:'b'}),m(60),'all subjects');A.equal(usualOf(l.slice(0,2),{k:'reading',sub:'a'}),null);A.equal(usualOf(l.slice(0,3),{k:'reading',sub:'a',not:'t0'}),null);A.equal(usualOf(l,{k:'reading',sub:'a',step:true}),null);A.equal(usualOf(l,{k:null}),null);
+A.deepEqual(spreadDays(3,'2026-12-28','2026-12-30'),['2026-12-28','2026-12-29','2026-12-30']);A.deepEqual(spreadDays(2,'2026-12-28','2027-01-02'),['2026-12-28','2026-12-31']);A.deepEqual(spreadDays(4,'2026-12-28','2026-12-29'),['2026-12-28','2026-12-28','2026-12-29','2026-12-29']);A.deepEqual(spreadDays(2,'2026-12-28','2026-12-20'),['2026-12-28','2026-12-28']);
+const D={};for(let i=0;i<20;i++)D[L.addDays('2026-12-01',i)]={sleep:i<10?8:6,hi:1,lo:-1,meds:i>16?'Skipped':'Taken'};
+let r=aroundLife(D,{d:'2026-12-11'},'2026-12-20');A.equal(r.rows.find(x=>x.k==='sleep').a,(8*7)/7);A.equal(r.rows.find(x=>x.k==='sleep').b,6);A.equal(r.na,7);A.equal(r.nb,7);r=aroundLife(D,{d:'2026-12-18',to:'2026-12-20'},'2026-12-20');A.equal(r.nb,0);A.equal(r.rows[0].b,null);
+A(skippedThree(D,'2026-12-20'));A(skippedThree(D,'2026-12-21'),'yesterday counts as the last');A(!skippedThree(D,'2026-12-19'));A(!skippedThree({},'2026-12-19'));
+const at=(d,h)=>new Date(d+'T00:00:00+08:00').getTime()+h*36e5,foods=[];for(let i=0;i<12;i++){const d=L.addDays('2026-12-01',i);foods.push({d,t:at(d,12)},{d,t:at(d,i%2?16:20)})}foods.push({d:'2026-12-15',t:at('2026-12-16',12)},{d:'2026-12-15',t:at('2026-12-16',22)});
+const g=Insight.regular({days:D,foods,today:'2026-12-20',span:30,rollover:9});A.equal(g.even,6);A.equal(g.gappy,6);A.equal(g.rows.length,3);console.log('fit ok');
