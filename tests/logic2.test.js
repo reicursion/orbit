@@ -1,4 +1,4 @@
-process.env.TZ=process.argv[2];const L=require('/home/claude/life/kit/public/logic.js'),A=require('assert');
+process.env.TZ=process.argv[2];const L=require('./kit/public/logic.js'),A=require('assert');
 const at=(s)=>new Date(s).getTime();
 A.equal(L.appDay(at('2026-12-23T02:00+08:00'),9),'2026-12-22');A.equal(L.appDay(at('2026-12-23T08:59+08:00'),9),'2026-12-22');A.equal(L.appDay(at('2026-12-23T09:00+08:00'),9),'2026-12-23');A.equal(L.appDay(at('2027-01-01T03:00+08:00'),9),'2026-12-31');
 A.deepEqual(L.bill('2026-12-18',0),{from:'2026-11-19',to:'2026-12-18',due:'2027-01-01'});
