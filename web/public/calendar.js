@@ -22,7 +22,7 @@ function DoneList() {
   return list.length > 0 && html`<div class="donelist"><button class="drop" aria-expanded=${CV.doneOpen} onClick=${() => paint({ doneOpen: !CV.doneOpen })}><${Icon} n=${CV.doneOpen ? 'up2' : 'down2'} s="18"/>Last ${list.length} completed</button>
     ${CV.doneOpen && list.map((x) => html`<div class="between refill" key=${x.id}><button class="item" onClick=${() => paint({ due: x.id })}><span><${Dot} x=${x}/>${x.n}<small>${[x.sub, dueDay(x) && 'due ' + L.short(dueDay(x))].filter(Boolean).join(' · ')}</small></span></button><button class="line" aria-label=${'Undo ' + x.n} onClick=${() => setStatus(x, Link.view().statuses.includes('Completed') ? 'Completed' : 'In progress')}>Undo</button></div>`)}</div>`;
 }
-const span = (x) => x.all ? 'All day' : `${L.hm(x.s, zone())} to ${L.hm(x.e, zone())}`;
+const span = (x) => x.all ? 'All day' : `${L.tell(x.s, zone())} to ${L.tell(x.e, zone())}`;
 const onDay = (x, d) => x.all ? d >= x.sd && d < x.ed : x.s < L.stamp(L.addDays(d, 1), 0, zone()) && (x.e > L.stamp(d, 0, zone()) || x.s === x.e && x.s >= L.stamp(d, 0, zone()));
 
 // Notion deadlines
@@ -55,7 +55,7 @@ function NextUp() {
   const now = Date.now(), d = L.calDay(now), off = new Set(urgentHidden()), list = Link.view().events.filter((x) => !off.has(x.cal)), all = list.filter((x) => x.all && onDay(x, d)), next = list.filter((x) => !x.all && x.e > now && x.s < now + 864e5).sort((a, b) => a.s - b.s).slice(0, 8);
   const flip = (id) => { off.has(id) ? off.delete(id) : off.add(id); Store.put('prefs', 'link', { uhide: [...off], t: Date.now() }); };
   return html`<div><div class="between"><${Name} i="cal">Next 24 hours<//><button class="help" aria-expanded=${CV.pickCals} aria-label="Choose calendars for Urgent" title="Choose calendars" onClick=${() => paint({ pickCals: !CV.pickCals })}><${Icon} n="sliders" s="18"/></button></div>
-    ${CV.pickCals && html`<div class="tip calpick"><small>Show these here. Your Calendar tab doesn't change.</small>${Link.view().cals.map((c) => html`<label class="check1" key=${c.id}><input type="checkbox" class="tinted" style=${eventStyle({ cal: c.id })} checked=${!off.has(c.id)} onChange=${() => flip(c.id)}/><span>${c.n}</span></label>`)}</div>`}${!all.length && !next.length && html`<p>Nothing from the calendars you picked.</p>`}${[...all, ...next].map((x) => html`<button class="item" key=${x.cal + x.id + x.s} onClick=${() => { CV.day = x.all ? d : L.dayIn(x.s, zone()); CV.view = 'Day'; go('calendar'); }}><u class="dot tint" style=${eventStyle(x)}></u><span>${x.n || 'Busy'}<small>${x.all ? 'All day' : (x.s <= now ? 'Now, until ' + L.hm(x.e, clockZone()) : (L.dayIn(x.s, zone()) !== d ? 'Tomorrow, ' : '') + `${L.hm(x.s, clockZone())} to ${L.hm(x.e, clockZone())}`)}</small></span></button>`)}</div>`;
+    ${CV.pickCals && html`<div class="tip calpick"><small>Show these here. Your Calendar tab doesn't change.</small>${Link.view().cals.map((c) => html`<label class="check1" key=${c.id}><input type="checkbox" class="tinted" style=${eventStyle({ cal: c.id })} checked=${!off.has(c.id)} onChange=${() => flip(c.id)}/><span>${c.n}</span></label>`)}</div>`}${!all.length && !next.length && html`<p>Nothing from the calendars you picked.</p>`}${[...all, ...next].map((x) => html`<button class="item" key=${x.cal + x.id + x.s} onClick=${() => { CV.day = x.all ? d : L.dayIn(x.s, zone()); CV.view = 'Day'; go('calendar'); }}><u class="dot tint" style=${eventStyle(x)}></u><span>${x.n || 'Busy'}<small>${x.all ? 'All day' : (x.s <= now ? 'Now, until ' + L.tell(x.e, clockZone()) : (L.dayIn(x.s, zone()) !== d ? 'Tomorrow, ' : '') + `${L.tell(x.s, clockZone())} to ${L.tell(x.e, clockZone())}`)}</small></span></button>`)}</div>`;
 }
 
 // Puts events that overlap side by side.
@@ -75,7 +75,7 @@ function Grid24({ days }) {
   const z = zone(), other = otherAxis(), now = Date.now(), t = L.calDay(now), events = shownEvents(), top = useRef();
   useEffect(() => { const h = days.includes(t) ? L.minutes(Date.now(), zone()) / 60 - 2 : 9; top.current.scrollTop = Math.max(0, h * HOUR); }, [days.join()]);
   // Seven days on a phone leave room for the hour only.
-  const narrow = days.length > 1 && innerWidth < 900, tick = (s, y) => narrow ? L.hm(s, y).replace(':00', '') : L.hm(s, y);
+  const narrow = days.length > 1 && innerWidth < 900, tick = (s, y) => L.twelve() ? narrow ? L.tell(s, y, true).replace(' AM', 'a').replace(' PM', 'p') : L.tell(s, y, true) : narrow ? L.hm(s, y).replace(':00', '') : L.hm(s, y);
   const due = openDue();
   const cols = days.map((d) => {
     const from = L.stamp(d, 0, z), to = L.stamp(L.addDays(d, 1), 0, z);
@@ -86,22 +86,22 @@ function Grid24({ days }) {
     <div class="calhead"><small class="ax">${axisName(other)}</small><small class="ax">${axisName(z)}</small>${days.map((d) => html`<button key=${d} class=${d === t ? 'on' : ''} aria-label=${'Open ' + L.short(d)} onClick=${() => paint({ day: d, view: 'Day' })}><small>${L.say(d, { weekday: 'short' })}</small><b>${L.parse(d).getDate()}</b></button>`)}
     ${tall && html`<i class="ax"></i><i class="ax"></i>${cols.map((c) => html`<div class="allday" key=${'a' + c.d}>${c.all.map((x) => html`<button key=${x.cal + x.id} style=${eventStyle(x)} onClick=${() => openEvent(x)}>${x.n}</button>`)}${c.due.map((x) => html`<button class="dl" key=${x.id} onClick=${() => paint({ due: x.id })}><${Dot} x=${x}/>${x.n}</button>`)}</div>`)}`}</div>
     <div class="calbody" style=${`height:${24 * HOUR}px`}>${[...Array(24)].map((_, h) => { const s = L.stamp(first, h * 60, z); return html`<small class="ax" style=${`top:${h * HOUR}px`} key=${'o' + h}>${h ? tick(s, other) : ''}</small><small class="ax two" style=${`top:${h * HOUR}px`} key=${'h' + h}>${h ? tick(s, z) : ''}</small>`; })}
-      ${cols.map((c, n) => html`<div class="calcol" key=${c.d} data-d=${c.d} style=${`--c:${n}`}>${[...Array(24)].map((_, h) => html`<button class="slot" key=${h} style=${`top:${h * HOUR}px`} tabindex="-1" aria-label=${`Add at ${String(h).padStart(2, '0')}:00, ${L.short(c.d)}`} onPointerDown=${drawEvent} ...${quietHold} onClick=${() => { if (!justDragged()) { const s = L.stamp(c.d, h * 60, z); quickOpen(s, s + HR); } }}></button>`)}
+      ${cols.map((c, n) => html`<div class="calcol" key=${c.d} data-d=${c.d} style=${`--c:${n}`}>${[...Array(24)].map((_, h) => html`<button class="slot" key=${h} style=${`top:${h * HOUR}px`} tabindex="-1" aria-label=${`Add at ${L.tm(String(h).padStart(2, '0') + ':00')}, ${L.short(c.d)}`} onPointerDown=${drawEvent} ...${quietHold} onClick=${() => { if (!justDragged()) { const s = L.stamp(c.d, h * 60, z); quickOpen(s, s + HR); } }}></button>`)}
         ${c.timed.map((p) => { const x = p.x, can = canMove(x), high = (p.end - p.top) / 60 * HOUR - 2, brief = p.end - p.top < 50, lines = Math.max(1, Math.floor((high - 20) / 15)); return html`<button class=${'ev' + (x.wait ? ' wait' : '') + (brief ? ' brief' : '') + (DG.x && DG.x.id === x.id && DG.x.s === x.s ? ' lifted' : '')} key=${x.cal + x.id + x.s} style=${`${eventStyle(x)}top:${p.top / 60 * HOUR}px;height:${high}px;left:${p.lane / p.of * 100}%;width:calc(${100 / p.of}% - 2px);--l:${lines}`} title=${`${x.n}, ${span(x)}`} data-block=${blockOf(x) ? '' : null} data-can=${can ? '' : null} onPointerDown=${(e) => { if (!e.target.closest('.evedge')) grabEvent(e, x); }} ...${quietHold} onClick=${() => { if (!justDragged()) openEvent(x); }}>${can && p.starts && html`<i class="evedge up" title="Drag to change when it starts" onPointerDown=${(e) => grabEdge(e, x, startDrag)}></i>`}<b>${x.n || 'Busy'}</b><small>${span(x)}</small>${can && p.ends && html`<i class="evedge" title="Drag to change when it ends" onPointerDown=${(e) => grabEdge(e, x, endDrag)}></i>`}</button>`; })}${held && held.s < c.to && held.e > c.from && (() => { const a = Math.max(0, (held.s - c.from) / MIN), b = Math.min(1440, (held.e - c.from) / MIN); return html`<div class=${'ev held' + (b - a < 50 ? ' brief' : '')} style=${`${held.x ? eventStyle(held.x) : `--c:${held.pend ? paintOf({ cal: CV.quick.cal }) : SUBJECT[subOf(held.sub)?.c] || '#e6b3c0'};`}top:${a / 60 * HOUR}px;height:${(b - a) / 60 * HOUR - 2}px;left:0;width:calc(100% - 2px)`}><b>${held.n || 'New event'}</b><small>${dayTimes(held.s, held.e)}</small></div>`; })()}
         ${c.d === t && html`<hr style=${`top:${L.minutes(now, z) / 60 * HOUR}px`}/>`}</div>`)}</div></div>`;
 }
 function MonthGrid({ day }) {
-  const m = L.month(day, 0), start = L.addDays(m.from, -((L.parse(m.from).getDay() + 6) % 7)), t = L.calDay(Date.now()), events = shownEvents(), due = openDue(), weeks = Math.ceil((L.parse(m.to) - L.parse(start)) / 864e5 / 7 + 0.01);
-  return html`<div class="calmonth">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => html`<small key=${w}>${w}</small>`)}${[...Array(weeks * 7)].map((_, n) => {
+  const m = L.month(day, 0), start = L.addDays(m.from, -(L.wday(m.from))), t = L.calDay(Date.now()), events = shownEvents(), due = openDue(), weeks = Math.ceil((L.parse(m.to) - L.parse(start)) / 864e5 / 7 + 0.01);
+  return html`<div class="calmonth">${L.weekNames(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map((w) => html`<small key=${w}>${w}</small>`)}${[...Array(weeks * 7)].map((_, n) => {
     // Each timed event sits on the day it starts, so night shifts show once.
     const d = L.addDays(start, n), list = [...due.filter((x) => dueDay(x) === d).map((x) => ({ n: x.n, col: x.col, sub: x.sub, dl: true })), ...events.filter((x) => x.all ? onDay(x, d) : L.dayIn(x.s, zone()) === d).sort((a, b) => (b.all ? 1 : 0) - (a.all ? 1 : 0) || a.s - b.s)];
-    return html`<button key=${d} class=${(d < m.from || d > m.to ? 'out' : '') + (d === t ? ' on' : '')} aria-label=${`${L.short(d)}, ${list.length} ${list.length === 1 ? 'item' : 'items'}`} onClick=${() => paint({ day: d, view: 'Day' })}><b>${L.parse(d).getDate()}</b>${list.slice(0, 4).map((x, i) => html`<span key=${i} class=${x.dl ? 'dl' : ''} style=${x.dl ? '' : eventStyle(x)}>${x.dl ? html`<${Dot} x=${x}/>` : x.all ? '' : L.hm(x.s, zone()) + ' '}${x.n}</span>`)}${list.length > 4 && html`<small>+${list.length - 4}</small>`}</button>`; })}</div>`;
+    return html`<button key=${d} class=${(d < m.from || d > m.to ? 'out' : '') + (d === t ? ' on' : '')} aria-label=${`${L.short(d)}, ${list.length} ${list.length === 1 ? 'item' : 'items'}`} onClick=${() => paint({ day: d, view: 'Day' })}><b>${L.parse(d).getDate()}</b>${list.slice(0, 4).map((x, i) => html`<span key=${i} class=${x.dl ? 'dl' : ''} style=${x.dl ? '' : eventStyle(x)}>${x.dl ? html`<${Dot} x=${x}/>` : x.all ? '' : L.tell(x.s, zone(), true) + ' '}${x.n}</span>`)}${list.length > 4 && html`<small>+${list.length - 4}</small>`}</button>`; })}</div>`;
 }
 // The panel on the left: a small month to jump around, and which calendars show.
 function MiniMonth({ day, days, onDay: pick }) {
-  const at = CV.mini || day, m = L.month(at, 0), start = L.addDays(m.from, -((L.parse(m.from).getDay() + 6) % 7)), t = L.calDay(Date.now());
+  const at = CV.mini || day, m = L.month(at, 0), start = L.addDays(m.from, -(L.wday(m.from))), t = L.calDay(Date.now());
   return html`<div class="mini"><div class="between"><b>${L.say(m.from, { month: 'long', year: 'numeric' })}</b><div class="arrows"><button aria-label="Month before" onClick=${() => paint({ mini: L.month(at, -1).from })}><${Icon} n="left" s="16"/></button><button aria-label="Month after" onClick=${() => paint({ mini: L.month(at, 1).from })}><${Icon} n="right" s="16"/></button></div></div>
-    <div class="days">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((w) => html`<small key=${w}>${w}</small>`)}${[...Array(42)].map((_, n) => { const d = L.addDays(start, n); return html`<button key=${d} class=${(d < m.from || d > m.to ? 'out' : '') + (days.includes(d) ? ' in' : '') + (d === t ? ' on' : '')} aria-label=${L.say(d, { month: 'long', day: 'numeric' })} onClick=${() => pick(d)}>${L.parse(d).getDate()}</button>`; })}</div></div>`;
+    <div class="days">${L.weekNames(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']).map((w) => html`<small key=${w}>${w}</small>`)}${[...Array(42)].map((_, n) => { const d = L.addDays(start, n); return html`<button key=${d} class=${(d < m.from || d > m.to ? 'out' : '') + (days.includes(d) ? ' in' : '') + (d === t ? ' on' : '')} aria-label=${L.say(d, { month: 'long', day: 'numeric' })} onClick=${() => pick(d)}>${L.parse(d).getDate()}</button>`; })}</div></div>`;
 }
 function Panel({ day, days, onDay: pick }) {
   const off = new Set(hidden()), flip = (id) => { off.has(id) ? off.delete(id) : off.add(id); Store.put('prefs', 'link', { hide: [...off], t: Date.now() }); };
@@ -135,7 +135,15 @@ const TROUBLE = { offline: "You're offline. Changes will sync later.", reach: "C
 const syncText = (v) => Link.lost.length ? `Not saved: ${Link.lost[0].n}. ${Link.lost[0].why}` : Link.error ? TROUBLE[Link.error] || Link.error : Link.busy() ? 'Syncing…' : Link.waiting() ? 'Waiting to sync' : v.at ? `Synced ${L.clock(v.at)}` : '';
 
 // Adding and changing events. Times are in the zone your days follow.
-const cleanTime = (s) => { const m = String(s).trim().match(/^(\d{1,2})(?:[:.]?(\d{2}))?$/); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? +m[1] * 60 + +(m[2] || 0) : null; };
+const cleanTime = (s) => {
+  const m = String(s).trim().match(/^(\d{1,2})(?:[:.]?(\d{2}))?\s*(?:([ap])\.?(?:m\.?)?)?$/i), half = m?.[3]?.toLowerCase(); if (!m || +(m[2] || 0) > 59) return null;
+  const h = half ? +m[1] >= 1 && +m[1] <= 12 ? +m[1] % 12 + (half === 'p' ? 12 : 0) : 24 : +m[1]; return h < 24 ? h * 60 + +(m[2] || 0) : null;
+};
+// A box for a time. You can type 21:30 or 9:30 pm on any device, and it settles into this device's own format when you leave it.
+function TimeBox({ value, on, ...rest }) {
+  const [typed, setTyped] = useState(null);
+  return html`<input class=${'hour' + (L.twelve() ? ' long' : '')} inputmode=${L.twelve() ? 'text' : 'numeric'} autocomplete="off" placeholder=${L.tm('21:30')} ...${rest} value=${typed ?? L.tm(value)} onInput=${(e) => { const t = e.target.value, m = cleanTime(t); setTyped(t); on(m === null ? t : hhmm(m)); }} onBlur=${() => setTyped(null)}/>`;
+}
 const hhmm = (n) => String(Math.floor(n / 60) % 24).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
 function newEvent(d, mins) {
   const own = Link.view().cals.filter((c) => c.w), end = mins + 60;
@@ -157,7 +165,7 @@ function EventDialog() {
     const n = e.n.trim(), a = cleanTime(e.st), b = cleanTime(e.et);
     if (!n) return on({ bad: 'Give it a name.' });
     if (!e.sd || !e.ed) return on({ bad: 'Pick the dates.' });
-    if (!e.all && (a === null || b === null)) return on({ bad: 'Write times like 14:30.' });
+    if (!e.all && (a === null || b === null)) return on({ bad: `Write times like ${L.tm('14:30')}.` });
     const w = e.all ? { all: true, sd: e.sd, ed: L.addDays(e.ed, 1), s: L.stamp(e.sd, 0, z), e: L.stamp(L.addDays(e.ed, 1), 0, z) } : { all: false, s: L.stamp(e.sd, a, z), e: L.stamp(e.ed, b, z) };
     if (w.e <= w.s) return on({ bad: 'The end has to be after the start.' });
     if (!x) { if (e.block) rememberBlock(e.block, n, e.cal); else keep.set('last-cal', e.cal); Link.add({ op: 'add', cal: e.cal, n, title: n, loc: e.loc.trim(), ...w }); }
@@ -176,7 +184,7 @@ function EventDialog() {
     <label for="ev-name"><b>${x ? 'Event' : 'New event'}</b></label><input id="ev-name" autocomplete="off" placeholder="Study group" disabled=${!can} value=${e.n} onInput=${(v) => on({ n: v.target.value })}/>
     ${x ? html`<small>${calOf(x.cal)?.n || ''}${!can ? '. You can look, but only its owner can change it.' : ''}</small>` : html`<label class="between"><span>Calendar</span><select id="ev-cal" value=${e.cal} onChange=${(v) => on({ cal: v.target.value })}>${own.map((c) => html`<option value=${c.id}>${c.n}</option>`)}</select></label>`}
     <label class="check1"><input id="ev-all" type="checkbox" disabled=${!can} checked=${e.all} onChange=${(v) => on({ all: v.target.checked })}/><span>All day</span></label>
-    ${[['Starts', 'sd', 'st'], ['Ends', 'ed', 'et']].map(([t, d, h]) => html`<div class="between when" key=${d}><span>${t}</span><div><input id=${'ev-' + d} class="date" type="date" aria-label=${t + ' on'} disabled=${!can} value=${e[d]} onInput=${(v) => on(d === 'sd' && e.sd && e.ed && v.target.value ? { sd: v.target.value, ed: L.addDays(v.target.value, Math.max(0, Math.round((L.parse(e.ed) - L.parse(e.sd)) / 864e5))) } : { [d]: v.target.value })}/>${!e.all && html`<input id=${'ev-' + h} class="hour" inputmode="numeric" autocomplete="off" aria-label=${t + ' at'} disabled=${!can} value=${e[h]} onInput=${(v) => on({ [h]: v.target.value })}/>`}</div></div>`)}
+    ${[['Starts', 'sd', 'st'], ['Ends', 'ed', 'et']].map(([t, d, h]) => html`<div class="between when" key=${d}><span>${t}</span><div><input id=${'ev-' + d} class="date" type="date" aria-label=${t + ' on'} disabled=${!can} value=${e[d]} onInput=${(v) => on(d === 'sd' && e.sd && e.ed && v.target.value ? { sd: v.target.value, ed: L.addDays(v.target.value, Math.max(0, Math.round((L.parse(e.ed) - L.parse(e.sd)) / 864e5))) } : { [d]: v.target.value })}/>${!e.all && html`<${TimeBox} id=${'ev-' + h} aria-label=${t + ' at'} placeholder="" disabled=${!can} value=${e[h]} on=${(v) => on({ [h]: v })}/>`}</div></div>`)}
     ${!e.all && html`<small>${zoneName(z)}</small>`}
     <input id="ev-loc" aria-label="Place" placeholder="Place, if you want" autocomplete="off" disabled=${!can} value=${e.loc} onInput=${(v) => on({ loc: v.target.value })}/>
     ${e.block && html`<small>Study blocks go in this calendar from now on. You can pick another one here any time.</small>`}${x && blockLive(x) && html`<button type="button" class="line full" onClick=${() => { ref.current.close(); startBlock(x); }}><${Icon} n="play" s="18"/>Start the timer</button>`}

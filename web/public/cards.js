@@ -1,10 +1,10 @@
 // The order of the cards on each tab. It is saved with your account, so every device shows the same order.
 // split: how many cards go in the left column on a laptop.
 const CARDS = {
-  today: { name: 'Today', split: 10, list: [['brief', 'Daily briefing'], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['journal', 'Anything to remember'], ['tomorrow', 'Plans for tomorrow']] },
+  today: { name: 'Today', split: 10, list: [['brief', 'Daily briefing'], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['journal', 'Anything to remember'], ['horo', 'Horoscope', () => profile().horoToday], ['tarot', 'Tarot of the day', () => profile().tarotToday], ['tomorrow', 'Plans for tomorrow']] },
   urgent: { name: 'Urgent', one: true, list: [['due', 'Deadlines'], ['refill', 'Refills'], ['atome', 'Atome bill'], ['next', 'Next 24 hours'], ['todo', 'To-dos for today'], ['notes', 'Bucket']] },
   calendar: { name: 'Calendar', keep: 'cal', list: [['due', 'Deadlines'], ['cal', 'Calendar']] },
-  money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['log', 'Purchases by day']] },
+  money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['shared', 'Shared with me', () => Pair.state === 'on'], ['log', 'Purchases by day']] },
   workouts: { name: 'Health', part: 'Workouts', split: 1, list: [['wweek', 'Your week'], ['wlog', 'Workouts by day']] },
   sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
   food: { name: 'Health', part: 'Food', split: 4, list: [['fday', 'The day you picked'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
@@ -12,11 +12,14 @@ const CARDS = {
   stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['signs', 'Early signs'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
   caught: { name: 'Bucket', list: [] },
-  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['tip', 'What changed']] },
+  me: { name: 'Profile', split: 2, list: [['who', 'Your signs'], ['chart', 'Birth chart'], ['horo', 'Horoscope'], ['tarot', 'Tarot of the day'], ['sky', 'Moon']] },
+  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['tip', 'What changed']] },
 };
+// The cards a tab has now. A third entry is a switch elsewhere that brings the card in.
+const cardList = (tab) => CARDS[tab].list.filter((c) => !c[2] || c[2]());
 // Your saved order. A card that is new in an update goes after the one it normally follows.
 function cardOrder(tab) {
-  const all = CARDS[tab].list.map((c) => c[0]), out = (Store.data.prefs.get('cards')?.[tab] || []).filter((k) => all.includes(k));
+  const all = cardList(tab).map((c) => c[0]), out = (Store.data.prefs.get('cards')?.[tab] || []).filter((k) => all.includes(k));
   all.forEach((k, n) => { if (!out.includes(k)) out.splice(n ? out.indexOf(all[n - 1]) + 1 : 0, 0, k); });
   return out;
 }
@@ -41,20 +44,21 @@ const TABSET = {
   study: () => html`<${StudySetting}/><${BreakSetting}/><${SheetSetting}/><${ColorSwitch} parts=${['board']}/>`,
   stats: () => html`<${StudySetting}/>`,
   calendar: () => html`<${LinkSetting}/><${SetFold} i="clock" t="Time zones"><${DayZone}/><${ClockSetting}/><//>`,
-  money: () => html`<${ColorSwitch} parts=${['cat']}/><${SetFold} i="save" t="Split purchases PDF"><${SplitExport}/><//>`,
+  money: () => html`<${MoneySetting}/><${PairSetting}/><${ColorSwitch} parts=${['cat']}/><${SetFold} i="save" t="Split purchases PDF"><${SplitExport}/><//>`,
   food: healthSettings, workouts: healthSettings, sleep: healthSettings,
   mind: () => html`<${MedsLink}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
   back: () => html`<${ColorSwitch} parts=${['life']}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
+  me: () => html`<${ProfileSetting}/>`,
   caught: () => html`<${ColorSwitch} parts=${['bucket']}/>`,
 };
 const Mover = ({ name, at, last, off, hide, move }) => html`<div class=${'between move' + (off ? ' off' : '')}><span>${name}</span><div class="arrows">${hide && html`<button aria-label=${`${off ? 'Show' : 'Hide'} ${name}`} title=${off ? 'Show' : 'Hide'} onClick=${hide}><${Icon} n=${off ? 'eyeoff' : 'eye'} s="18"/></button>`}<button aria-label=${`Move ${name} up`} disabled=${!at} onClick=${() => move(-1)}><${Icon} n="up2" s="18"/></button><button aria-label=${`Move ${name} down`} disabled=${at === last} onClick=${() => move(1)}><${Icon} n="down2" s="18"/></button></div></div>`;
 function Sections({ tab }) {
-  const order = cardOrder(tab), c = CARDS[tab], name = Object.fromEntries(c.list), off = cardsOff(tab), save = (v) => Store.put('prefs', 'cards', { [tab]: v, t: Date.now() });
+  const order = cardOrder(tab), c = CARDS[tab], name = Object.fromEntries(cardList(tab)), off = cardsOff(tab), save = (v) => Store.put('prefs', 'cards', { [tab]: v, t: Date.now() });
   const hide = (k) => { const v = cardsOff(tab); v.has(k) ? v.delete(k) : v.add(k); Store.put('prefs', 'cards', { [tab + '_off']: [...v], t: Date.now() }); };
   // Reads the order afresh, so quick taps in a row all count.
   const move = (k, by) => { const v = cardOrder(tab), n = v.indexOf(k); if (!v[n + by]) return; [v[n], v[n + by]] = [v[n + by], v[n]]; save(v); };
   return html`<div class="stack" id="arrange"><div><b>${c.part ? c.part + ' sections' : 'Sections'}</b>${order.map((k, n) => html`<${Mover} key=${k} name=${name[k]} at=${n} last=${order.length - 1} off=${off.has(k)} hide=${c.keep !== k && (() => hide(k))} move=${(by) => move(k, by)}/>`)}</div>
-    ${tab === 'urgent' && ['due', 'refill', 'atome', 'todo'].some((k) => off.has(k)) && html`<small>The bell doesn't count what you hide here.</small>`}<small>${c.split ? `On a laptop, the first ${c.split === 1 ? 'one goes' : c.split + ' go'} on the left. ` : ''}The same on every device.</small><button class="line" disabled=${!off.size && order.join() === c.list.map((x) => x[0]).join()} onClick=${() => Store.put('prefs', 'cards', { [tab]: [], [tab + '_off']: [], t: Date.now() })}>Back to normal</button></div>`;
+    ${tab === 'urgent' && ['due', 'refill', 'atome', 'todo'].some((k) => off.has(k)) && html`<small>The bell doesn't count what you hide here.</small>`}<small>${c.split ? `On a laptop, the first ${c.split === 1 ? 'one goes' : c.split + ' go'} on the left. ` : ''}The same on every device.</small><button class="line" disabled=${!off.size && order.join() === cardList(tab).map((x) => x[0]).join()} onClick=${() => Store.put('prefs', 'cards', { [tab]: [], [tab + '_off']: [], t: Date.now() })}>Back to normal</button></div>`;
 }
 function TabDialog({ tab }) {
   const ref = useRef(), own = TABSET[tab], done = () => ref.current.close();

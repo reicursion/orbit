@@ -3,7 +3,7 @@ const ICON = { Taken: 'check', Late: 'clock', Skipped: 'x', Yes: 'check', 'Not t
 const CATS = ['Food', 'Transport', 'School', 'Health', 'Fun', 'Bills', 'Shopping', 'Gifts', 'Other'], PAYS = ['Atome', 'MariBank', 'GCash', 'Cash'], KINDS = ['Planned', 'Impulse'];
 const LEVELS = [0, 1, 2, 3, 4, 5], MOODS = [-4, -3, -2, -1, 0, 1, 2, 3, 4], signed = (n) => (n > 0 ? '+' : '') + n;
 const NEW = () => ({ n: '', a: '', c: 'Food', p: 'Atome', k: 'Planned', date: '', split: null, items: [], disc: '', fee: '', back: null });
-const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), fe: FE(), eatAt: null, noteTo: null, notePick: false, search: null, searchAll: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
+const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), fe: FE(), eatAt: null, noteTo: null, notePick: false, search: null, searchAll: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, find: '', cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withSmoke: false, withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
 const set = (p) => { Object.assign(S, p); if (Store.state === 'ready') reach(); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -27,7 +27,7 @@ const once = (x) => x.g !== 'wait' ? {} : { g: 'buy', n: x.a && !x.n.includes('�
 const rows = (col) => [...Store.data[col]].map(([id, x]) => ({ id, ...x, ...(x.p === 'SeaBank' ? { p: 'MariBank' } : {}), ...(col === 'notes' ? once(x) : {}) })).filter((x) => !x.no);
 const byTime = (a, b) => b.t - a.t;
 const putDay = (d, patch) => Store.put('days', d, { d, ...L.keep5(patch) });
-const go = (tab) => { set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, eatAt: S.fe.n ? S.eatAt : null, lifeOnly: null, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
+const go = (tab) => { if (tab === 'money' && moneyOff().includes(S.mv)) S.mv = moneyShown()[0]; set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, eatAt: S.fe.n ? S.eatAt : null, lifeOnly: null, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
 
 let toastTimer;
 function toast(text, undo) { clearTimeout(toastTimer); set({ toast: { text, undo } }); toastTimer = setTimeout(() => set({ toast: null }), 7000); }
@@ -90,7 +90,7 @@ function DayBar({ title, note, low, more, left }) {
     ${awayClock() && html`<small>Clock shows ${zoneName(clockZone())}</small>`}
     ${note && html`<p>${note}</p>`}${S.from && html`<button class="backto" onClick=${goBack}><${Icon} n="left" s="18"/>Back to ${S.from.name}</button>`}</header>`;
 }
-const hourName = (h) => String(h).padStart(2, '0') + ':00';
+const hourName = (h) => L.tm(String(h).padStart(2, '0') + ':00', true);
 
 // Sleep to the minute, and whether a watch recorded it or it is a guess.
 function Sleep({ d, x, brief }) {
@@ -188,15 +188,15 @@ function Today() {
     spent: html`<div><div class="between"><div><${Name} i="wallet">${now ? 'Spent today' : 'Spent this day'}<//><small>${L.peso(L.sum(bought))}</small></div>
       <button class="line" aria-label="Add purchase" title="Add purchase" onClick=${() => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })}><${Icon} n="plus"/></button></div>
       ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat }}/>`)}</div>
-    <button class="card wide greencard h-green" onClick=${() => { S.mv = 'Week'; go('money'); }}><small>Spent this week</small><strong>${L.peso(L.sum(wk))}</strong><small>${L.peso(L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b))))} on this Atome bill</small></button>`,
-    ...checkCards(d, x, now),
+    <button class="card wide greencard h-green" onClick=${() => { go('money'); set({ mv: 'Week' }); }}><small>Spent this week</small><strong>${L.peso(L.sum(wk))}</strong><small>${L.peso(L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b))))} on this Atome bill</small></button>`,
+    ...checkCards(d, x, now), horo: now && html`<${Horoscope} short/>`, tarot: now && html`<${Tarot}/>`,
   };
   for (const k in cards) cards[k] = fold(k, cards[k]);
-  return html`${bar}<${Cards} tab="today" cards=${cards} second="check"/><${Saved} d=${d}/>`;
+  return html`${bar}${now && cardsOff('today').has('brief') && resetDue() && html`<div class="cols one"><section><${ResetCard}/></section></div>`}<${Cards} tab="today" cards=${cards} second="check"/><${Saved} d=${d}/>`;
 }
 // "Only what's left": a card with its answer folds to one line, once you've moved on to another one.
 const LEFT = { d: null, hold: null }, onlyLeft = () => !!Store.data.prefs.get('main')?.left;
-const FOLDS = { plans: 'todo', sleep: 'moon', meds: 'pill', vit: 'leaf', adhd: 'bolt', weight: 'scale', food: 'food', spent: 'wallet', mood: 'smile', levels: 'pulse', spending: 'wallet', workout: 'gym', journal: 'pencil' };
+const FOLDS = { plans: 'todo', sleep: 'moon', meds: 'pill', vit: 'leaf', adhd: 'bolt', weight: 'scale', food: 'food', spent: 'wallet', mood: 'smile', levels: 'pulse', spending: 'wallet', workout: 'gym', habits: 'habit', smoke: 'cig', journal: 'pencil' };
 const moodText = (x) => { const a = x.lo ?? x.hi, b = x.hi ?? x.lo; return a === b ? signed(a) : `${signed(Math.min(a, b))} to ${signed(Math.max(a, b))}`; };
 function foldText(d, x, foods, bought) { // what each filled card says, and nothing for one that still needs you
   const plans = plansOn(d), kc = eaten(foods), adhd = x.adhd || [], jr = x.jr?.trim();
@@ -204,7 +204,7 @@ function foldText(d, x, foods, bought) { // what each filled card says, and noth
     plans: plans.length && plans.every((p) => p.done) ? `${some(plans.length, 'plan')} done` : null, sleep: L.has(x.sleep) ? L.dur(x.sleep) : null, meds: x.meds, vit: x.vit,
     adhd: adhd.length ? `${some(adhd.length, 'dose')}${adhd.some(Boolean) ? ', ' + adhd.filter(Boolean).map(L.clock).join(', ') : ''}` : null, weight: L.has(x.wt) ? x.wt + ' kg' : null,
     food: foods.some((f) => !f.dk) ? [some(foods.filter((f) => !f.dk).length, 'food'), foods.some((f) => f.dk) && some(foods.filter((f) => f.dk).length, 'drink')].filter(Boolean).join(', ') + (kc ? `, ${kcal(kc)} kcal` : '') : null, spent: bought.length ? L.peso(L.sum(bought)) : null, mood: L.has(x.hi) || L.has(x.lo) ? moodText(x) : null,
-    levels: ['en', 'fa', 'ir', 'ax'].every((k) => L.has(x[k])) ? ['en', 'fa', 'ir', 'ax'].map((k) => `${GUIDE[k].t.toLowerCase()} ${x[k]}`).join(', ') : null, spending: x.sp, workout: workText(x, true) || null, journal: jr ? (jr.length > 60 ? jr.slice(0, 60) + '…' : jr) : null,
+    levels: ['en', 'fa', 'ir', 'ax'].every((k) => L.has(x[k])) ? ['en', 'fa', 'ir', 'ax'].map((k) => `${GUIDE[k].t.toLowerCase()} ${x[k]}`).join(', ') : null, spending: x.sp, workout: workText(x, true) || null, habits: habits().length && !HB.edit && habits().every((h) => habitsOf(x).includes(h.i)) ? `${some(habits().length, 'habit')} done` : null, smoke: smokes(x) === null ? null : String(smokes(x)), journal: jr ? (jr.length > 60 ? jr.slice(0, 60) + '…' : jr) : null,
   };
 }
 const FOLDNAME = { levels: 'Levels', spending: 'Spending level', spent: 'Spent', food: 'Food', plans: 'Plans', journal: 'Note' };
@@ -218,7 +218,7 @@ function Fold({ k, say, d, x, now, children }) {
   return html`<div class="foldin" data-card=${k} onClickCapture=${shut ? null : (e) => holdCard(k, e.currentTarget)} onKeyUp=${shut ? null : (e) => { if (e.key === 'Tab') holdCard(k, e.currentTarget); }}>${shut ? html`<div class="todo foldline"><button class="item" aria-expanded="false" onClick=${open}><${Name} i=${FOLDS[k]} h=${hue('meds', k)}>${name}<//><small>${say}</small></button>${more && html`<button class="line" aria-label=${more[0]} title=${more[0]} onClick=${more[1]}><${Icon} n="plus"/></button>`}</div>` : children}</div>`;
 }
 // Opening a past day from a chart, scrolled to what you tapped, and the way back to where you were.
-const SPOT = { sleep: '#sleep-h', mood: '[aria-label="Mood"]', en: '[aria-label="Energy"]', fa: '[aria-label="Fatigue"]', ir: '[aria-label="Irritability"]', ax: '[aria-label="Anxiety"]', meds: '[aria-label="Daily meds"]', spending: '[aria-label="Spending"]', weight: '#weight', life: '#life-day' };
+const SPOT = { sleep: '#sleep-h', mood: '[aria-label="Mood"]', en: '[aria-label="Energy"]', fa: '[aria-label="Fatigue"]', ir: '[aria-label="Irritability"]', ax: '[aria-label="Anxiety"]', meds: '[aria-label="Daily meds"]', spending: '[aria-label="Spending"]', weight: '#weight', smoke: '#smoke', habits: '#habits', life: '#life-day' };
 const CARDOF = { en: 'levels', fa: 'levels', ir: 'levels', ax: 'levels', life: 'journal' };
 const openDay = (d, spot) => {
   const main = document.getElementById('main'), from = S.tab === 'today' ? S.from : { tab: S.tab, name: { back: 'Look back', health: { Sleep: 'Sleep', Workouts: 'Workouts', Food: 'Food', Mental: 'Mental health' }[S.hv] }[S.tab] || TABS.find((t) => t[0] === S.tab)?.[1] || 'where you were', y: main.scrollTop, keep: { view: S.view, back: S.back, wr: S.wr, hv: S.hv, so: S.so, fw: S.fw } };
@@ -273,6 +273,13 @@ function Moods({ d, x }) {
   return html`<div><div class="between"><span class="name"><${Rated} k="mood"/>Mood</span><${Help} k="mood"/></div><div class="pick mood" role="group" aria-label="Mood" style="--n:9">${MOODS.map((n) => { const end = n === lo || n === hi, inside = range && n >= lo && n <= hi; return html`<button key=${n} class=${(inside ? 'in' : '') + (inside && n === lo ? ' lowend' : '') + (inside && n === hi ? ' highend' : '')} style=${`background:var(--m${n + 4})`} aria-pressed=${end} onClick=${() => putDay(d, pickMood(fresh(), n))}>${signed(n)}</button>`; })}</div>
     ${!any ? html`<div class="between"><small>Very low</small><small>Steady</small><small>Very high</small></div><small>Tap one. If it changed during the day, tap a second one.</small>` : range ? html`<small role="status" class="moodsay"><b>Highest, ${signed(hi)}</b> ${GUIDE.mood.of[hi]}</small><small class="moodsay"><b>Lowest, ${signed(lo)}</b> ${GUIDE.mood.of[lo]}</small>` : html`<${Means} k="mood" v=${hi}/><small class="quiet">Tap another one if it changed during the day.</small>`}</div>${any && (Math.abs(hi) === 4 || Math.abs(lo) === 4) && html`<div class="tip"><p>${HELP}</p></div>`}`;
 }
+// Cigarettes in a day. smk holds a time for each, 0 when it isn't known. [] is none, and nothing saved is not logged.
+const smokes = (x) => Array.isArray(x.smk) ? x.smk.length : null;
+function Smoke({ d, x, now }) {
+  const n = smokes(x), last = n && x.smk[n - 1], put = (l) => putDay(d, { smk: l });
+  return html`<div id="smoke"><div class="between"><div><${Name} i="cig">Cigarettes<//><small>${n === null ? 'Not logged' : n === 0 ? 'None' : last ? `Last at ${L.clock(last)}` : now ? 'Today' : 'That day'}</small></div>
+    <div class="step"><button aria-label="Take one off" title="Take one off" disabled=${n === null} onClick=${() => put(n ? x.smk.slice(0, -1) : null)}><${Icon} n="minus"/></button><output aria-label="Cigarettes" role="status">${n ?? '–'}</output><button aria-label="Add a cigarette" title="Add one" onClick=${() => put([...(x.smk || []), now ? Date.now() : 0])}><${Icon} n="plus"/></button></div></div>${n === null && html`<button class="link quiet" onClick=${() => put([])}>None ${now ? 'today' : 'that day'}</button>`}</div>`;
+}
 function checkCards(d, x, now) {
   const scale = (k) => html`<div key=${k}><div class="line6"><span class="between"><span class="name"><${Rated} k=${k}/>${GUIDE[k].t}</span><${Help} k=${k}/></span><div class="pick levels" role="group" aria-label=${GUIDE[k].t} style="--n:6">${LEVELS.map((n) => html`<button type="button" key=${n} ...${level(k, n)} aria-pressed=${x[k] === n} onClick=${() => putDay(d, { [k]: x[k] === n ? null : n })}>${n}</button>`)}</div></div><${Means} k=${k} v=${x[k]}/></div>`;
   return {
@@ -281,6 +288,7 @@ function checkCards(d, x, now) {
     spending: html`<div><${Name} i="wallet">Spending<//><small>Compared with a normal day for you</small><${Pick} label="Spending" opts=${['Less', 'Usual', 'More']} value=${x.sp} onPick=${(v) => putDay(d, { sp: v })}/></div>`,
     workout: html`<div><${Name} i="gym">Workout<//><div class="pick work" role="group" aria-label="Workout" style="--n:4">${WORK.map(([k, t, i]) => html`<button key=${k} class=${hue('work', k).trim() || null} aria-pressed=${!!x[k]} onClick=${() => putDay(d, { [k]: x[k] ? null : true })}><${Icon} n=${i}/><span>${t}</span></button>`)}</div>
       <${Burned} d=${d} x=${x}/>${x.dance && html`<${DanceDetails} d=${d} x=${x}/>`}</div>`,
+    habits: html`<${Habits} key=${d} d=${d} x=${x} now=${now}/>`, smoke: html`<${Smoke} d=${d} x=${x} now=${now}/>`,
     journal: html`<div><label for="journal"><b>Anything to remember?</b></label><${Auto} area key=${d} id="journal" rows="4" placeholder="One line is plenty" value=${x.jr} save=${(jr) => putDay(d, { jr })}/><${LifeDay} d=${d}/></div>`,
   };
 }
@@ -319,7 +327,13 @@ function saveSpend(e, f, id) {
 const Bars = ({ list, part, pay, say = L.peso }) => { const max = Math.max(1, ...list.map((b) => b[1])); return html`<div class="bars">${list.map(([l, a]) => html`<div key=${l}><span>${pay && PAY[l] ? html`<span class="paid"><${PAY[l]} s="18"/>${l}</span>` : l}</span><i data-pay=${pay ? l : null} class=${hue(part, l).trim() || null}><u style=${`width:${a / max * 100}%`}></u></i><b>${say(a)}</b></div>`)}</div>`; };
 const group = (list, key, keys) => keys.map((k) => [k, L.sum(list.filter((x) => x[key] === k))]).filter((g) => g[1]).sort((a, b) => b[1] - a[1]);
 
-const MoneyViews = () => html`<${Pick} top tight label="View" clear=${false} opts=${['Day', 'Week', 'Month', 'Atome', 'Plan']} value=${S.mv} onPick=${(v) => set({ mv: v, off: 0 })}/>`;
+// The views on Money's top row. Hiding one is for this device only, and a link can still open it.
+const MONEYVIEWS = ['Day', 'Week', 'Month', 'Atome', 'Plan'], moneyOff = () => { const off = keep.get('moneyoff') || []; return MONEYVIEWS.every((v) => off.includes(v)) ? [] : off; }, moneyShown = () => MONEYVIEWS.filter((v) => !moneyOff().includes(v));
+function MoneySetting() {
+  const off = moneyOff(), flip = (v) => { const next = off.includes(v) ? off.filter((x) => x !== v) : [...off, v]; if (!keep.set('moneyoff', next)) toast("This browser won't keep that."); if (next.includes(S.mv)) Object.assign(S, { mv: moneyShown()[0], off: 0 }); draw(); };
+  return html`<div id="money-views"><b>On the top row</b><small>For this device only. Hiding one keeps everything in it.</small>${MONEYVIEWS.map((v) => html`<label class="check1" key=${v}><input type="checkbox" role="switch" checked=${!off.includes(v)} disabled=${moneyShown().length === 1 && !off.includes(v)} onChange=${() => flip(v)}/><span>${v}</span></label>`)}</div>`;
+}
+const MoneyViews = () => html`<${Pick} top tight label="View" clear=${false} opts=${MONEYVIEWS.filter((v) => v === S.mv || moneyShown().includes(v))} value=${S.mv} onPick=${(v) => set({ mv: v, off: 0 })}/>`;
 function Money() {
   if (S.mv === 'Plan') return html`<${PlanView}/>`;
   const all = (S.mv === 'Atome' ? rows('spends') : spent()).sort((a, b) => a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1), t = today(), cal = L.calDay(Date.now()), { mv, off } = S;
@@ -332,7 +346,7 @@ function Money() {
   return html`<header class="money"><${MoneyViews}/>
     <div class="between"><p>${title}</p><div class="arrows">${mv !== 'Day' && html`<button aria-label="Earlier" title="Earlier" onClick=${() => set({ off: off - 1 })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!off} onClick=${() => set({ off: off + 1 })}><${Icon} n="right"/></button>`}<${Arrange} tab="money"/></div></div>
     <h1 class="sum">${L.peso(L.sum(list))}</h1><p>${mv === 'Atome' ? `${off ? 'Closed' : 'Closes'} ${L.short(range.to)}, due ${L.short(range.due)}` : `${L.peso(impulse)} of it was impulse`}</p></header>
-  ${mv === 'Day' ? html`<${Cards} tab="money" cards=${{ add: html`<form class="stack" onSubmit=${(e) => saveSpend(e, S.form)}><${SpendFields} pre="" f=${S.form} on=${(form) => set({ form })}/><button class="main" aria-label="Add purchase" title="Add"><${Icon} n="plus"/></button></form>`, tosplit: html`<${ToSplit}/>`, owed: html`<${Owed}/>`, log: html`<div class="log">${!all.length && html`<p>Your purchases will show here, grouped by day.</p>`}${dates.slice(0, S.more).map((d) => { const l = all.filter((x) => x.d === d); return html`<div key=${d}><div class="between tight"><b>${L.dayName(d, t)}</b><b>${L.peso(L.sum(l))}</b></div>${l.map((x) => html`<${Spend} key=${x.id} x=${show(x)}/>`)}</div>`; })}
+  ${mv === 'Day' ? html`<${Cards} tab="money" cards=${{ add: html`<form class="stack" onSubmit=${(e) => saveSpend(e, S.form)}><${SpendFields} pre="" f=${S.form} on=${(form) => set({ form })}/><button class="main" aria-label="Add purchase" title="Add"><${Icon} n="plus"/></button></form>`, tosplit: html`<${ToSplit}/>`, owed: html`<${Owed}/>`, shared: html`<${SharedWithMe}/>`, log: html`<div class="log">${!all.length && html`<p>Your purchases will show here, grouped by day.</p>`}${dates.slice(0, S.more).map((d) => { const l = all.filter((x) => x.d === d); return html`<div key=${d}><div class="between tight"><b>${L.dayName(d, t)}</b><b>${L.peso(L.sum(l))}</b></div>${l.map((x) => html`<${Spend} key=${x.id} x=${show(x)}/>`)}</div>`; })}
     ${dates.length > S.more && html`<button class="line full" onClick=${() => set({ more: S.more + 20 })}>Show earlier days</button>`}</div>` }}/>` : html`<div class=${mv === 'Atome' ? 'cols one' : 'cols'}>
   ${mv === 'Week' && html`<section><b>Each day</b><${Bars} list=${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = L.addDays(range.from, n); return [L.say(d, { weekday: 'short' }) + ' ' + L.parse(d).getDate(), L.sum(list.filter((x) => x.d === d))]; })}/></section>`}
   ${(mv === 'Week' || mv === 'Month') && html`<section><b>What it went to</b>${list.length ? html`<${Bars} part="cat" list=${group(list, 'cat', CATS)}/>` : html`<p>Nothing logged for this ${mv.toLowerCase()}.</p>`}</section>`}
@@ -366,6 +380,8 @@ function Back() {
     meds: html`<${Grid} title="Daily meds" days=${list} cls="cells">${(d) => { const v = get(d).meds; return html`<${Cell} key=${d} d=${d} spot="meds" say=${v && 'daily meds ' + v.toLowerCase()} cls=${v ? 'on' : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
     spending: html`<${Grid} title="Spending" days=${list} cls="cells">${(d) => { const v = get(d).sp; return html`<${Cell} key=${d} d=${d} spot="spending" say=${v && 'spending ' + v.toLowerCase()} cls=${v === 'More' ? 'hot' : v ? 'on' : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
     weight: wts.length > 0 && html`<${Grid} title=${`Weight, ${lo === hi ? lo : lo + ' to ' + hi} kg`} days=${list} cls="weightg">${(d) => { const v = get(d).wt; return html`<${Cell} key=${d} d=${d} spot="weight" say=${L.has(v) && v + ' kg'}>${L.has(v) && html`<u style=${`top:${hi === lo ? 24 : 8 + (hi - v) / (hi - lo) * 34}px`}></u>`}<//>`; }}<//>`,
+    habits: html`<${HabitGrids} days=${list} get=${get}/>`,
+    smoke: list.some((d) => smokes(get(d)) !== null) && (() => { const most = Math.max(1, ...list.map((d) => smokes(get(d)) || 0)); return html`<${Grid} title="Cigarettes each day" days=${list} cls="sleepg smokeg">${(d) => { const v = smokes(get(d)); return html`<${Cell} key=${d} d=${d} spot="smoke" say=${v !== null && some(v, 'cigarette')}>${v !== null && html`<u style=${`height:${20 + v / most * 72}px`}>${v}</u>`}<//>`; }}<//>`; })(),
     tip: html`${!S.back && html`<div class="tip">${w.length ? html`<b>${head}</b><p>${w.map((k) => join[k] + '. ').join('')}It may be worth a look with your care team.</p>` : p.ready ? html`<b>Close to your usual</b><p>No three-day change in sleep, irritability or spending. Your usual sleep is about ${L.dur(usual)}. How you feel matters more than this chart.</p>` : html`<b>Learning your usual</b><p>After about eight days of logging, this will point out when sleep, irritability or spending shifts for a few days.</p>`}</div>`}`,
   }}/>`}
   <div class="cols tail"><div><b>Open a day</b><div class="grid dates">${list.map((d) => html`<button key=${d} aria-label=${'Open ' + L.short(d)} title=${'Open ' + L.short(d)} onClick=${() => openDay(d)}>${L.parse(d).getDate()}</button>`)}</div></div></div>`;
@@ -525,8 +541,8 @@ const safe = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
 function report() {
   const t = today(), D = daysObj(), cell = (v) => L.has(v) ? String(v) : '', list = [...Array(30)].map((_, n) => L.addDays(t, -n)).filter((d) => D[d]).reverse();
   if (!list.length) return set({ msg: 'There is nothing logged in the last 30 days yet.' });
-  const cols = ['Date', 'Sleep', 'Lowest mood', 'Highest mood', 'Energy', 'Fatigue', 'Irritability', 'Anxiety', 'Daily meds', 'ADHD meds', 'Spending', 'Workout', 'Weight, kg'];
-  const life = S.withLife, line = (d) => { const x = D[d], on = life ? lifeOn(d).map((e) => e.n) : []; return [L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (on.length ? ` (${on.join(', ')})` : ''), L.has(x.sleep) ? L.dur(x.sleep) + (x.slk ? ' (' + x.slk.toLowerCase() + ')' : '') : '', L.has(x.lo) ? signed(x.lo) : '', L.has(x.hi) ? signed(x.hi) : '', x.en, x.fa, x.ir, x.ax, x.meds, x.adhd?.length ? x.adhd.length + (x.adhd.length > 1 ? ' doses' : ' dose') : '', x.sp, workText(x, true), x.wt]; };
+  const cols = ['Date', 'Sleep', 'Lowest mood', 'Highest mood', 'Energy', 'Fatigue', 'Irritability', 'Anxiety', 'Daily meds', 'ADHD meds', 'Spending', 'Workout', 'Weight, kg', ...(S.withSmoke ? ['Cigarettes'] : [])];
+  const life = S.withLife, line = (d) => { const x = D[d], on = life ? lifeOn(d).map((e) => e.n) : []; return [L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (on.length ? ` (${on.join(', ')})` : ''), L.has(x.sleep) ? L.dur(x.sleep) + (x.slk ? ' (' + x.slk.toLowerCase() + ')' : '') : '', L.has(x.lo) ? signed(x.lo) : '', L.has(x.hi) ? signed(x.hi) : '', x.en, x.fa, x.ir, x.ax, x.meds, x.adhd?.length ? x.adhd.length + (x.adhd.length > 1 ? ' doses' : ' dose') : '', x.sp, workText(x, true), x.wt, ...(S.withSmoke ? [smokes(x)] : [])]; };
   const sl = list.map((d) => D[d].sleep).filter(L.has);
   const page = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>30-day check-in summary</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;color:#222}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 6px;text-align:left;vertical-align:top}@page{size:landscape;margin:12mm}</style><h1>Check-in summary, ${L.short(list[0])} to ${L.short(list[list.length - 1])}</h1><p>${list.length} days logged by me. Mood runs from -4 (extremely low) to +4 (extremely high). Energy, fatigue, irritability and anxiety run from 0 to 5; for energy, 3 is usual.${list.some((d) => { const y = Store.data.days.get(d); return ['hi', 'lo', 'en', 'fa', 'ir', 'ax'].some((k) => L.has(y[k]) && !(k + '2' in y)); }) ? ' Some days were first logged on a shorter scale and converted.' : ''} Blank means not logged.${sl.length ? ` Middle value for sleep: ${L.dur(L.middle(sl))} over ${sl.length} nights.` : ''} My day runs past midnight, until ${hourName(rollover())}, ${zoneName(zone())}.</p><table><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr>${list.map((d) => `<tr>${line(d).map((v) => `<td>${safe(cell(v))}</td>`).join('')}</tr>`).join('')}</table>${life ? lifeReport(L.addDays(t, -29), t, S.withLifeNotes) : ''}${S.withMeds && medList().length ? `<h2>What I take</h2><ul>${medList().map((m) => `<li>${safe(`${m.n}${m.dose ? ' ' + m.dose : ''}, ${m.per} each time, ${m.kind === 'adhd' ? 'as needed' : 'daily'}`)}</li>`).join('')}</ul>` : ''}${S.withAsk && asks().length ? `<h2>What I want to ask or mention</h2><ul>${asks().map((n) => `<li>${safe(n.n)}</li>`).join('')}</ul>` : ''}${S.withSes ? sessions().filter((x) => x.d > L.addDays(t, -30)).map((x) => `<h2>Session, ${L.short(x.d)}</h2>${[['Session summary', x.sum], ['Looking ahead', x.ahead]].filter((y) => y[1]).map(([h, v]) => `<h3>${h}</h3><p style="white-space:pre-line">${safe(v)}</p>`).join('')}${x.steps?.length ? `<h3>Next steps</h3><ul>${stepsOf(x).map((y) => `<li>${safe(stepText(y))}${y.done ? ' (done)' : ''}</li>`).join('')}</ul>` : ''}`).join('') : ''}</html>`;
   saveFile('check-in-summary-' + t + '.html', page);
@@ -594,10 +610,10 @@ function Editor() {
     <button class="main">${e.id ? 'Save' : 'Add'}</button><div class=${e.id ? 'two' : 'stack'}>${e.id && html`<button type="button" class="line" onClick=${() => { const o = original(); o ? removeItem(e.col, o) : set({ edit: null }); }}>Delete</button>`}<button type="button" class="line" onClick=${() => ref.current.close()}>${e.many ? 'Done' : 'Cancel'}</button></div></form></dialog>`;
 }
 
-const TABS = [['today', 'Today', 'sun', Today], ['study', 'Study', 'book', Study], ['calendar', 'Calendar', 'cal', Calendar], ['money', 'Money', 'wallet', Money], ['health', 'Health', 'pulse', Health], ['back', 'Look back', 'chart', Back], ['caught', 'Bucket', 'bucket', CaughtTab], ['settings', 'Settings', 'sliders', Settings]], PAGES = [...TABS, ['meds', 'My meds', 'pill', Meds]];
+const TABS = [['today', 'Today', 'sun', Today], ['study', 'Study', 'book', Study], ['calendar', 'Calendar', 'cal', Calendar], ['money', 'Money', 'wallet', Money], ['health', 'Health', 'pulse', Health], ['back', 'Look back', 'chart', Back], ['caught', 'Bucket', 'bucket', CaughtTab], ['me', 'Profile', 'me', Profile], ['settings', 'Settings', 'sliders', Settings]], PAGES = [...TABS, ['meds', 'My meds', 'pill', Meds]];
 const Toast = () => S.toast && html`<div class="toast" role="status"><span>${S.toast.text}</span>${S.toast.undo && html`<button onClick=${S.toast.undo}>Undo</button>`}</div>`;
 function App() {
-  L.setZone(zone()); L.setClock(clockZone());
+  L.setWeek(Store.data.prefs.get('main')?.week ?? 1); L.setZone(zone()); L.setClock(clockZone()); L.setTwelve(Look.clock === '12');
   if (Store.state === 'ready') Link.use(Store.data.prefs.get('link'));
   const due = Store.state === 'ready' ? urgentCount() : 0;
   const View = PAGES.find((t) => t[0] === S.tab)[3], st = Store.state;
@@ -615,7 +631,7 @@ function App() {
   ${S.edit && html`<${S.edit.col === 'foods' ? FoodDialog : Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
 }
 let queued = false;
-function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); }); }
+function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); pushSplits(); }); }
 
 document.getElementById('app').textContent = ''; // the plain "Opening…" that shows until this file runs
 Link.start(draw); Store.start(draw); draw();
