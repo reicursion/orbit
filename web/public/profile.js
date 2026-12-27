@@ -56,8 +56,7 @@ function Who() {
   const of = (b) => c.planets.find((x) => x.b === b), moon = of('Moon');
   const rows3 = [['Sun', c.unsureSun ? either(c.unsureSun) : Astro.SIGNS[of('Sun').sign], of('Sun').sign], ['Moon', c.unsureMoon ? either(c.unsureMoon) : Astro.SIGNS[moon.sign], moon.sign], ['Rising', c.up ? Astro.SIGNS[c.up.sign] : null, c.up?.sign]];
   return html`<div id="who"><div class="big3">${rows3.map(([b, t, s]) => html`<div key=${b}><small>${b}</small>${t ? html`<${Drawn} d=${SIGNART[s]} s="28"/><b>${t}</b>` : html`<span class="nosign">–</span><b>Not known</b>`}</div>`)}</div>
-    ${c.unsureMoon && html`<small>The moon changed signs that day, so your birth time and city would settle which one.</small>`}${c.unsureSun && html`<small>The sun changed signs that day, so your birth time and city would settle which one.</small>`}${!c.up && html`<small>The rising sign needs both your birth time and city.</small>`}
-    <button class="link" id="edit-profile" onClick=${editProfile}>Change birth details</button></div>`;
+    ${c.unsureMoon && html`<small>The moon changed signs that day, so your birth time and city would settle which one.</small>`}${c.unsureSun && html`<small>The sun changed signs that day, so your birth time and city would settle which one.</small>`}${!c.up && html`<small>The rising sign needs both your birth time and city.</small>`}</div>`;
 }
 // The wheel: signs around the edge, planets inside, and lines between planets that form an angle.
 function Wheel({ c }) {
@@ -115,12 +114,14 @@ function MoonCard() {
   const m = keepSky('moon', [Math.floor(Date.now() / 36e5)], () => Astro.moon(A, Date.now())), on = (ts) => L.short(L.calDay(ts)), next = [['Full moon', m.full], ['New moon', m.fresh]].sort((a, b) => a[1] - b[1]);
   return html`<div id="moon"><${Name} i="moon">Moon tonight<//><div class="moonrow"><${MoonArt} deg=${m.deg}/><div><b>${m.name}</b><p>${m.lit}% lit, in ${Astro.SIGNS[m.sign]}</p><small>${next.map(([t, ts]) => `${t} ${on(ts)}`).join(', ')}</small></div></div></div>`;
 }
+// In Settings and behind Profile's gear. The form itself opens on Profile.
+const BirthLink = () => html`<button class="line full" data-birth onClick=${() => { set({ arrange: null }); go('me'); editProfile(); }}><${Icon} n="star" s="18"/>${profile().bd ? 'Change birth details' : 'Add my birth details'}</button>`;
 function ProfileSetting() {
   const p = profile(), flip = (k) => () => saveProfile({ [k]: profile()[k] ? null : true });
-  return html`<div id="profile-set"><b>Also show on Today</b>${[['horoToday', 'Horoscope'], ['tarotToday', 'Tarot card']].map(([k, t]) => html`<label class="check1" key=${k}><input type="checkbox" role="switch" checked=${!!p[k]} onChange=${flip(k)}/><span>${t}</span></label>`)}</div>`;
+  return html`<div id="profile-set"><b>Also show on Today</b>${[['horoToday', 'Horoscope'], ['tarotToday', 'Tarot card']].map(([k, t]) => html`<label class="check1" key=${k}><input type="checkbox" role="switch" checked=${!!p[k]} onChange=${flip(k)}/><span>${t}</span></label>`)}</div><${BirthLink}/>`;
 }
 function Profile() {
   const p = profile();
   return html`<header><div class="between"><h1>${p.n || 'Profile'}</h1><${Arrange} tab="me"/></div>${p.bd && !PF.edit ? html`<p>Born ${L.say(p.bd, { month: 'long', day: 'numeric', year: 'numeric' })}${p.bt ? ', ' + L.tm(p.bt) : ''}${p.city ? ', ' + p.city.n : ''}</p>` : ''}</header>
-  <${Cards} tab="me" cards=${{ who: html`<${Who}/>`, horo: html`<${Horoscope}/>`, tarot: html`<${Tarot}/>`, sky: html`<${MoonCard}/>`, chart: html`<${BirthChart}/>` }}/>`;
+  ${PF.edit && cardsOff('me').has('who') && html`<div class="cols one"><section><${ProfileForm}/></section></div>`}<${Cards} tab="me" cards=${{ who: html`<${Who}/>`, horo: html`<${Horoscope}/>`, tarot: html`<${Tarot}/>`, sky: html`<${MoonCard}/>`, chart: html`<${BirthChart}/>` }}/>`;
 }

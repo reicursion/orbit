@@ -7,7 +7,7 @@
   const live = {}, older = {}, asked = {}, failed = [];
   let pending = 0;
   const unsent = new Set(); // changes made here that the server hasn't confirmed yet, oldest first
-  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, exists: async (col, id) => (await base.collection(col).doc(id).get({ source: 'server' })).exists, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, busy: () => pending > 0, kept: () => kept };
+  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, exists: async (col, id) => (await base.collection(col).doc(id).get({ source: 'server' })).exists, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, follow, busy: () => pending > 0, kept: () => kept };
   window.Store = Store;
   const reset = () => { for (const c in COLS) { live[c] = new Map(); older[c] = new Map(); asked[c] = false; Store.data[c] = new Map(); } };
   reset();
@@ -88,6 +88,12 @@
       touch(col);
     }, () => { clearTimeout(slow); if (auth.currentUser) Store.state = 'lost'; changed(); }));
     changed();
+  }
+
+  // Comet's decks, only read and only while something shows them. They aren't Orbit's, so they stay out of its copies.
+  function follow(col, got) {
+    if (!base) return () => {}; const mine = base;
+    return mine.collection(col).onSnapshot((s) => { if (base === mine) got(s.docs.map((d) => ({ ...d.data(), id: d.id }))); }, () => {});
   }
 
   function flag(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch { return null; } }
