@@ -19,7 +19,7 @@ A.equal(await E(()=>new Date(OrbitApp.moment('2026-11-01','12:00','America/New_Y
 await p.click('nav [aria-label="Settings"]');await p.waitForSelector('#ios');await p.click('[data-set="ios-remind"] button');await p.click('#rm-meds');await p.click('#rm-vit');await p.click('#rm-check');await p.click('#rm-atome');
 let pl=await E(()=>OrbitApp.plan());const get=(l,k)=>l.list.filter(x=>x.id.startsWith(k));
 A.equal(new Date(get(pl,'meds-')[0].at).toISOString(),'2026-12-27T04:00:00.000Z');A.equal(new Date(get(pl,'check-')[0].at).toISOString(),'2026-12-26T21:00:00.000Z');A.equal(get(pl,'atome').length,0);A(pl.list.length<=60);
-{A.equal(new Date(get(pl,'again-')[0].at).toISOString(),'2026-12-26T12:00:00.000Z');const g=get(pl,'again-').filter(x=>x.at>Date.parse('2026-12-27T09:00:00+08:00'));console.log(pl.list.length,g.length);A.equal(new Date(g[0].at).toISOString(),'2026-12-27T04:15:00.000Z');A.equal(g[1].at-g[0].at,9e5);A(g.length>=4);A(g.every(x=>/meds and vitamins/.test(x.body)&&x.kind==='meds'),'one for both');A.equal(new Set(pl.list.map(x=>x.id)).size,pl.list.length);A.equal(get(pl,'meds-').length,7)}
+{A.equal(new Date(get(pl,'again-')[0].at).toISOString(),'2026-12-26T12:00:00.000Z');const g=get(pl,'again-').filter(x=>x.at>Date.parse('2026-12-27T09:00:00+08:00'));console.log(pl.list.length,g.length);A.equal(new Date(g[0].at).toISOString(),'2026-12-27T04:15:00.000Z');A.equal(g[1].at-g[0].at,9e5);A(g.length>=4);A(g.every(x=>/meds and vitamins/.test(x.body)&&x.kind==='meds'&&x.also[0]==='vit'),'one for both');A.equal(new Set(pl.list.map(x=>x.id)).size,pl.list.length);A.equal(get(pl,'meds-').length,7)}
 {const only=await E(()=>{const v=OrbitApp.plan(Date.parse('2026-12-27T19:50:00+08:00')).list.filter(x=>x.id.startsWith('again-')&&x.at<Date.parse('2026-12-28T09:00:00+08:00'));return v.map(x=>new Date(x.at).toISOString())});console.log('last repeats',only);A.equal(only.at(-1),'2026-12-27T12:00:00.000Z','8 hours')}
 {const near=await E(()=>OrbitApp.plan(Date.parse('2026-12-27T10:00:00+08:00')).list.filter(x=>x.id.startsWith('again-')&&x.at<Date.parse('2026-12-28T09:00:00+08:00')).length);A.equal(near,32,'a whole day of repeats fits')}
 A(await E(()=>sent.some(m=>m.do==='ask')&&sent.some(m=>m.do==='plan'&&m.list.length)));
@@ -32,6 +32,7 @@ for(const [v,first,last] of [['08:00','00:15','08:00'],['22:00','14:15','21:00']
 // classes: the room, only with a place, never all-day, hidden or past
 {await E(()=>{const s=Date.parse('2026-12-28T21:00:00+08:00'),ev=(id,o)=>({id,cal:'c1',n:id,s,e:s+54e5,...o});window.was=[Link.on,Link.view];const old=Link.view();Link.on=()=>true;const evs=[ev('Statistics',{loc:' B204 '}),ev('No room',{}),ev('Whole day',{all:true,loc:'Hall'}),ev('Call',{loc:'https://meet.example/x'}),ev('Lab',{loc:'204',s:s+36e5}),ev('Late',{loc:'B1',s:s+9*864e5}),ev('Past',{loc:'B1',s:s-5*864e5})];Link.view=()=>({...old,events:evs})});
 let c=get(await E(()=>OrbitApp.plan()),'place-');A.deepEqual(c.map(x=>[x.title,x.body]),[['Statistics','B204. Starts at 21:00, in 15 min.'],['Call','Online. Starts at 21:00, in 15 min.'],['Lab','Room 204. Starts at 22:00, in 15 min.']]);A.equal(new Date(c[0].at).toISOString(),'2026-12-28T12:45:00.000Z');
+{const e=await E(()=>OrbitApp.state().events);A.deepEqual(e.filter(x=>x.n!=='Past').slice(0,2).map(x=>[x.n,x.loc]),[['Statistics','B204'],['No room',null]]);A(e.every(x=>/^#/.test(x.c)))}
 A.equal(await E(()=>{const l=Link.view().events;for(let n=1;n<20;n++)l.push({...l[0],id:'x'+n,s:l[0].s+n*36e5});const c=OrbitApp.plan().list.filter(x=>x.kind==='place').length;l.length=7;return c}),8,'8 at most');
 await p.selectOption('#rm-place-min','60');c=get(await E(()=>OrbitApp.plan()),'place-');A.equal(c[0].body,'B204. Starts at 21:00, in 1 hour.');A.equal(new Date(c[0].at).toISOString(),'2026-12-28T12:00:00.000Z');
 await E(()=>document.getElementById('rm-place').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-place.png'});
@@ -56,6 +57,16 @@ await act({do:'studyToggle',subject:'abnormal'},()=>running()?.on,'start');await
 await act({do:'studyToggle',subject:''},()=>running()&&!running().on,'pause');
 pl=await E(()=>OrbitApp.plan());A.equal(get(pl,'break').length,5);
 await act({do:'studyToggle',subject:''},()=>running()?.on,'resume');await act({do:'studyFinish'},()=>!running(),'finish');
+// widgets and the Dynamic Island
+{const st=()=>E(()=>OrbitApp.state());await act({do:'studyResume',sub:'s1',task:'',step:'',at:await E(()=>Date.now()-6e5)+''},()=>running()?.on,'resumed from outside');
+let x=await st();A.equal(x.study.n,'Abnormal Psych');A.match(x.study.c,/^#[0-9a-f]{6}$/);A.equal(x.study.on,true);A.equal(x.study.base,0);A.equal(x.study.since,await E(()=>running().s));A.equal(x.vit.how,'Taken');A.equal(x.adhd,+T);A.equal(new Date(x.until).toISOString(),'2026-12-27T01:00:00.000Z');
+await act({do:'studyPause',at:await E(()=>running().s-1000)+''},()=>Q.length===0,'older pause');A.equal(await E(()=>running().on),true,'a tap meant for an earlier timer is ignored');
+await act({do:'studyPause',at:await E(()=>Date.now()-3e5)+''},()=>running()&&!running().on,'paused from outside');x=await st();A(Math.abs(x.study.base-3e5)<2e3,'counts to the tap '+x.study.base);A.equal(x.study.on,false);A(x.breaks.includes(5));
+await act({do:'studyEnd',at:await E(()=>Date.now())+''},()=>!running(),'ended from outside');A.equal((await st()).study,null);A((await st()).studied>=3e5-2e3);
+await wait(()=>{const l=sent.filter(m=>m.do==='show');return l.length>2&&l.at(-1).state.study===null},'told the widgets');
+await act({do:'food'},()=>S.tab==='today'&&document.activeElement?.closest?.('main')&&S.eatAt,'food');
+// nothing changed: nothing is sent or worked out
+await p.clock.runFor(4000);const n=await E(()=>sent.length);await p.clock.runFor(20000);const more=await E(n=>sent.slice(n).map(m=>m.do),n);A(more.length<=3,'quiet '+more)}
 await act({do:'purchase',what:'Coffee',amount:'150'},()=>S.edit?.n==='Coffee','purchase');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-buy.png'});await p.click('dialog .main');await p.waitForTimeout(200);A.equal(await E(()=>[...Store.data.spends.values()][0].a),150);
 await E(()=>set({edit:null}));pl=await E(()=>OrbitApp.plan());console.log(get(pl,'atome').map(x=>[x.id,new Date(x.at).toISOString(),x.body]));A.equal(get(pl,'atome').length,3);
 await act({do:'catch',text:'buy milk'},()=>[...Store.data.notes.values()].some(n=>n.n==='buy milk'),'catch');await act({do:'check'},()=>S.tab==='today','check');await act({do:'nonsense'},()=>Q.length===0,'x');

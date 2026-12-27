@@ -1,28 +1,4 @@
 import AppIntents
-import Foundation
-
-/// What was asked for outside the page. It waits here until Orbit is open and signed in, with the time it was asked.
-enum Waiting {
-    private static let key = "waiting"
-
-    static func add(_ what: String, _ more: [String: String] = [:]) {
-        var item = more
-        item["do"] = what
-        item["at"] = String(Int(Date().timeIntervalSince1970 * 1000))
-        UserDefaults.standard.set(all() + [item], forKey: key)
-        Task { @MainActor in OrbitPage.shared.poke() }
-    }
-
-    static func takeAll() -> [[String: String]] {
-        let list = all()
-        if !list.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
-        return list
-    }
-
-    private static func all() -> [[String: String]] {
-        UserDefaults.standard.array(forKey: key) as? [[String: String]] ?? []
-    }
-}
 
 struct LogMeds: AppIntent {
     static var title: LocalizedStringResource = "Log daily meds"

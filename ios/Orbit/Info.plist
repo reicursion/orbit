@@ -12,6 +12,9 @@
 	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key><true/>
+	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string><key>CFBundleURLSchemes</key><array><string>hello-orbit</string></array></dict></array>
+	<key>NSSupportsLiveActivities</key><true/>
+	<key>OrbitGroup</key><string>$(ORBIT_GROUP)</string>
 	<key>OrbitHost</key><string>$(ORBIT_HOST)</string>
 	<key>WKAppBoundDomains</key><array><string>$(ORBIT_HOST)</string></array>
 	<key>NSHealthShareUsageDescription</key><string>Orbit fills in your sleep, workouts and weight, so you don't have to type them.</string>

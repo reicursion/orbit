@@ -35,6 +35,12 @@ struct Home: View {
             }
         }
         .ignoresSafeArea()
+        .onOpenURL { url in
+            // From the widgets. These only open something, since any app can use such a link.
+            let what = url.host ?? ""
+            if ["studyOpen", "food", "purchase", "check", "catch"].contains(what) { Waiting.add(what) }
+            if what == "open" { Waiting.add("open", ["tab": url.lastPathComponent]) }
+        }
     }
 }
 

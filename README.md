@@ -404,7 +404,9 @@ Orbit can fill in sleep, weight and workouts. It never changes what you typed yo
 
 It shows the same Orbit and adds what a website can't do:
 
-- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them.
+- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
+- **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
+- **The study timer in the Dynamic Island** and on the Lock Screen, with the subject's color.
 - **Apple Health**, read directly.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
@@ -417,6 +419,21 @@ It shows the same Orbit and adds what a website can't do:
 
 > [!IMPORTANT]
 > Open the app at least once a week, because reminders are only set about a week ahead.
+
+### Add the widgets
+
+Widgets need iOS 17 or later. Open Orbit once first, so they have something to show.
+
+1. Touch and hold an empty spot on the Home Screen until the apps wiggle.
+2. Tap <kbd>Edit</kbd>, then <kbd>Add Widget</kbd>, and search for Orbit.
+3. Swipe to the one you want, then tap <kbd>Add Widget</kbd>.
+
+- <kbd>Taken</kbd>, <kbd>ADHD</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
+- <kbd>Food</kbd>, <kbd>Buy</kbd>, <kbd>Catch</kbd>, <kbd>Add</kbd> and <kbd>Start</kbd> open Orbit at the right place.
+- The room comes from the event's place in your calendar.
+- Widgets show what Orbit on this iPhone last knew. After logging something on another device, open Orbit here once.
+
+The study timer shows in the Dynamic Island when you start it in the iPhone app. It stays for up to 8 hours.
 
 ### Renew it every 7 days
 
@@ -489,6 +506,7 @@ To go back to an older copy:
 | The calendar stopped syncing | Calendar, gear, <kbd>Sync now</kbd>. The message there says what's wrong |
 | Notion subjects are missing | In Notion, open the Subjects database, then •••, **Connections**, and add the same connection |
 | The iPhone app won't open | It probably passed 7 days. [Renew it](#renew-it-every-7-days) |
+| A widget says "Open Orbit once" | Open Orbit, wait until your day shows, then go back to the Home Screen |
 | No reminders | Press <kbd>Send a test</kbd> and check that no Focus, like Sleep, is on. Doses you already logged are skipped on purpose |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>

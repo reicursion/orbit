@@ -29,7 +29,7 @@
       const from = +hm.slice(0, 2) < rollover() ? L.addDays(d, 1) : d, end = Math.min(at + 288e5, moment(hm < '05:00' ? from : L.addDays(from, 1), '05:00', zone()));
       if (R.every) for (let n = at + R.every * 6e4; n <= end; n += R.every * 6e4) {
         const same = more.find((m) => m.at === n); // both at once is one reminder, not two
-        if (same) same.body = "Daily meds and vitamins aren't logged yet.";
+        if (same) { same.also = [kind]; same.body = "Daily meds and vitamins aren't logged yet. If you took both, tap and hold, then Taken."; }
         else if (n > now - 6e4) more.push({ kind, id: `again-${kind}-${n}`, at: n, title: 'Orbit', body: `${name} aren't logged yet. If you took them, tap and hold, then Taken.` });
       }
     };
@@ -45,8 +45,7 @@
     });
     if (R.due && Link.on()) openDue().forEach((y) => { const d = dueDay(y); if (d) add('due', 'due-' + y.id, moment(L.addDays(d, -1), R.billAt, zone()), `${y.n} is due tomorrow.`); });
     // The next 8, so the repeats for meds still fit.
-    if (R.place && Link.on()) shownEvents().map((e) => ({ e, loc: String(e.loc || '').trim(), at: e.s - R.placeMin * 6e4 })).filter((x) => !x.e.all && x.loc && x.at > now - 6e4 && x.at < now + 8 * 864e5).sort((a, b) => a.at - b.at).slice(0, 8).forEach(({ e, loc, at }) => {
-      const where = /^https?:/i.test(loc) ? 'Online' : /^\d+$/.test(loc) ? 'Room ' + loc : loc.length > 80 ? loc.slice(0, 79) + '…' : loc;
+    if (R.place && Link.on()) shownEvents().map((e) => ({ e, where: placeOf(e), at: e.s - R.placeMin * 6e4 })).filter((x) => !x.e.all && x.where && x.at > now - 6e4 && x.at < now + 8 * 864e5).sort((a, b) => a.at - b.at).slice(0, 8).forEach(({ e, where, at }) => {
       add('place', `place-${e.cal}-${e.id}-${e.s}`, at, `${where}. Starts at ${L.tell(e.s, clockZone())}, in ${R.placeMin === 60 ? '1 hour' : R.placeMin + ' min'}.`, e.n || 'Orbit');
     });
     if (R.timers) {
@@ -63,7 +62,30 @@
     const p = plan(), k = JSON.stringify(p); if (k === last) return;
     last = k; send('plan', p).then((s) => { set1 = s; draw(); }).catch((e) => { last = ''; set1 = { bad: String(e?.message || e).slice(0, 160) }; });
   }
-  const change = (p) => { Object.assign(R, p); write('ios-remind', R); draw(); schedule(); };
+  // ---- What the widgets and the Dynamic Island show. Only what they need, and only on this device.
+  const placeOf = (e) => { const loc = String(e.loc || '').trim(); return !loc ? null : /^https?:/i.test(loc) ? 'Online' : /^\d+$/.test(loc) ? 'Room ' + loc : loc.length > 80 ? loc.slice(0, 79) + '…' : loc; };
+  const hex = (id) => SUBJECT[subOf(id)?.c] || '#e6b3c0';
+  // A class wears its subject's color when its name or code is in the event's name, and its calendar's color otherwise.
+  const eventHex = (e) => { const n = String(e.n || '').toLowerCase(), s = subjects().find((y) => SUBJECT[y.c] && [y.n, y.code].some((k) => k && k.length > 2 && n.includes(k.toLowerCase()))); return blockColor(e) || (s ? SUBJECT[s.c] : paintOf(e)); };
+  function state(now = Date.now()) {
+    const t = today(), x = Store.data.days.get(t) || {}, on = Link.on(), r = running(), saved = studyList().filter((y) => !y.live);
+    const mine = r && saved.filter((y) => r.task ? y.task === r.task && (!r.step || y.step === r.step) : y.g === r.g);
+    return {
+      until: L.stamp(L.addDays(t, 1), rollover() * 60, zone()), h24: Look.clock !== '12',
+      meds: { how: x.meds || null, at: x.meds && x.mt || null, due: R.meds ? R.medsAt : null }, vit: { how: x.vit || null, at: null, due: R.vit ? R.vitAt : null }, adhd: x.adhd?.at(-1) || null,
+      events: !on ? [] : shownEvents().filter((e) => !e.all && e.e > now && e.s < now + 8 * 864e5 && !briefSkips(e.cal)).sort((a, b) => a.s - b.s).slice(0, 12).map((e) => ({ n: e.n || 'Busy', s: e.s, e: e.e, loc: placeOf(e), c: eventHex(e) })),
+      due: !on ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
+      studied: studied(saved.filter((y) => y.d === t)), breaks: R.timers ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
+      study: r ? { id: r.sub, task: r.task || null, step: r.step || null, n: subName(r.sub), what: (r.step && stepNamed(r.task, r.step)) || (r.task && taskNamed(r.task)) || null, c: hex(r.sub), on: !!r.on, base: studied(mine), since: r.on ? r.s : r.p } : null,
+    };
+  }
+  let shown = '';
+  function show() {
+    if (!ready() && Store.state !== 'signedout') return;
+    const s = ready() ? state() : null, k = JSON.stringify(s); if (k === shown) return;
+    shown = k; send('show', { state: s }).catch(() => { shown = ''; });
+  }
+  const change = (p) => { Object.assign(R, p); write('ios-remind', R); draw(); schedule(); try { show(); } catch { /* the widgets keep what they had */ } };
   // Set again once iOS says yes: what was set before that may not have been kept.
   const know = (s) => { const now = s === 'granted' && allowed !== 'granted'; allowed = s; if (now) { last = ''; schedule(); } draw(); };
   async function turn(p) { // iOS asks once, the first time something is turned on
@@ -122,6 +144,12 @@
     adhd: (a, at) => { go('today'); const d = L.appDay(at, rollover()), was = Store.data.days.get(d)?.adhd || []; putDay(d, { adhd: [...was, at] }); toast(`ADHD meds logged, ${L.clock(at)}`, () => { putDay(d, { adhd: was }); set({ toast: null }); }); },
     study: (a, at) => startStudy(a.subject, at),
     studyToggle: (a, at) => { const r = running(); if (r?.on) { go('study'); pauseStudy(at); return toast('Timer paused'); } if (r && !a.subject) { go('study'); resume(r); return toast('Timer going again'); } startStudy(a.subject, at); },
+    // From the Dynamic Island and the widgets, with the time of the tap. A timer that started later isn't the one they meant.
+    studyPause: (a, at) => { const r = running(); if (r?.on && r.s <= at) pauseStudy(at); },
+    studyResume: (a, at) => { if (!running()?.on && subOf(a.sub)) beginStudy(a.sub, at, a.task || null, a.step || null); },
+    studyEnd: (a, at) => { const r = running(); if (!r || (r.on && r.s > at)) return; pauseStudy(at); finishStudy(); },
+    studyOpen: () => { go('study'); if (!running()) startStudy(''); },
+    food: () => { set({ day: null }); go('today'); setTimeout(() => openEat('eat', today(), eatingAt(today()) || eatMeal(today())), 300); },
     studyFinish: () => { go('study'); running() ? finishStudy() : toast("The timer isn't running"); },
     purchase: (a) => { go('today'); set({ edit: { col: 'spends', ...NEW(), n: a.what || '', a: a.amount || '' }, saved: null, bad: false }); },
     check: () => { set({ day: null }); go('today'); },
@@ -162,14 +190,24 @@
   // ---- Keeping up
   let theme = '', hidden = 0;
   function look() { if (Look.theme !== theme) { theme = Look.theme; send('theme', { theme }).catch(() => {}); } }
-  function beat() { try { look(); schedule(); } catch { /* one part missing never stops the others */ } take(); health(); }
+  // Looks every 2 seconds whether anything changed, which costs next to nothing, and works things out again only then or once a minute.
+  let before = [];
+  function beat() {
+    if (document.hidden) return;
+    const now = [Store.state, Math.floor(Date.now() / 6e4), Link.view(), ...Object.values(Store.data)];
+    if (now.length === before.length && now.every((x, n) => x === before[n])) return;
+    const minute = now[1] !== before[1] || now[0] !== before[0]; before = now;
+    if (minute) take();
+    [look, schedule, show].forEach((f) => { try { f(); } catch { /* one part missing never stops the others */ } });
+    if (minute) health();
+  }
   addEventListener('visibilitychange', () => {
-    if (document.hidden) { hidden = Date.now(); try { schedule(); } catch { /* next time */ } return; }
+    if (document.hidden) { hidden = Date.now(); [schedule, show].forEach((f) => { try { f(); } catch { /* next time */ } }); return; }
     // After a long time away, start fresh to pick up Orbit's newest version, unless something is still open or unsent.
     if (hidden && Date.now() - hidden > 4 * 36e5 && navigator.onLine && !Store.busy() && !document.querySelector('dialog[open]') && !S.note) return location.reload();
-    send('status').then(know).catch(() => {}); beat();
+    send('status').then(know).catch(() => {}); take(); beat();
   });
-  window.OrbitApp = { poke: take, plan, moment };
+  window.OrbitApp = { poke: take, plan, moment, state };
   send('status').then(know).catch(() => {});
   setInterval(beat, 2000);
 })();

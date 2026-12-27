@@ -9,7 +9,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     func begin() {
         center.delegate = self
-        let taken = UNNotificationAction(identifier: "taken", title: "Taken", options: [.foreground])
+        let taken = UNNotificationAction(identifier: "taken", title: "Taken", options: []) // saved without opening Orbit
         center.setNotificationCategories([UNNotificationCategory(identifier: "dose", actions: [taken], intentIdentifiers: [], options: [])])
     }
 
@@ -61,7 +61,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             content.body = item["body"] as? String ?? ""
             content.sound = .default
             content.threadIdentifier = kind
-            content.userInfo = ["at": at]
+            content.userInfo = ["at": at, "also": item["also"] as? [String] ?? []]
             if kind == "meds" || kind == "vit" { content.categoryIdentifier = "dose" }
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
         }
@@ -82,8 +82,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let kind = response.notification.request.content.threadIdentifier
         if response.actionIdentifier == "taken" {
-            Waiting.add(kind)
-        } else {
+            let kinds = Act.about(response.notification.request.content)
+            Task {
+                await Act.took(kinds)
+                await MainActor.run { completionHandler() }
+            }
+            return
+        } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
             let tab = ["break": "study", "atome": "money", "due": "calendar", "place": "calendar"][kind] ?? "today"
             Waiting.add("open", ["tab": tab])
         }
