@@ -9,7 +9,7 @@
   const ready = () => Store.state === 'ready';
 
   // ---- Reminders. Kept on this device, so an iPad doesn't repeat what the iPhone already said.
-  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: true, placeMin: 15, billAt: '13:00', timers: true });
+  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: device !== 'iPad', placeMin: 15, billAt: '13:00', timers: true });
   let allowed = 'unknown', last = '', set1 = null, tested = '';
   // The moment a clock shows a time on a date, in the zone Orbit's days follow.
   function moment(date, hm, z) {
@@ -44,10 +44,10 @@
       [[-3, 'in 3 days'], [-1, 'tomorrow'], [0, 'today']].forEach(([by, say]) => add('atome', `atome-${b.to}${by}`, moment(L.addDays(b.due, by), R.billAt, zone()), `Your Atome bill is due ${say}.`));
     });
     if (R.due && Link.on()) openDue().forEach((y) => { const d = dueDay(y); if (d) add('due', 'due-' + y.id, moment(L.addDays(d, -1), R.billAt, zone()), `${y.n} is due tomorrow.`); });
-    if (R.place && Link.on()) shownEvents().forEach((e) => {
-      const loc = String(e.loc || '').trim(), at = e.s - R.placeMin * 6e4; if (e.all || !loc || at > now + 8 * 864e5) return;
-      const where = /^https?:/i.test(loc) ? 'Online' : loc.length > 80 ? loc.slice(0, 79) + '…' : loc;
-      add('place', `place-${e.cal}-${e.id}-${e.s}`, at, `In ${R.placeMin === 60 ? '1 hour' : R.placeMin + ' min'}, ${where}`, e.n || 'Orbit');
+    // The next 8, so the repeats for meds still fit.
+    if (R.place && Link.on()) shownEvents().map((e) => ({ e, loc: String(e.loc || '').trim(), at: e.s - R.placeMin * 6e4 })).filter((x) => !x.e.all && x.loc && x.at > now - 6e4 && x.at < now + 8 * 864e5).sort((a, b) => a.at - b.at).slice(0, 8).forEach(({ e, loc, at }) => {
+      const where = /^https?:/i.test(loc) ? 'Online' : /^\d+$/.test(loc) ? 'Room ' + loc : loc.length > 80 ? loc.slice(0, 79) + '…' : loc;
+      add('place', `place-${e.cal}-${e.id}-${e.s}`, at, `${where}. Starts at ${L.tell(e.s, clockZone())}, in ${R.placeMin === 60 ? '1 hour' : R.placeMin + ' min'}.`, e.n || 'Orbit');
     });
     if (R.timers) {
       const r = onBreak(), ten = tenNow(), off = breakPrefs().off || [];
