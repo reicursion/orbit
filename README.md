@@ -448,17 +448,17 @@ Touch and hold it to see the names and the buttons.
 - **10-minute timer:** counts down. The check mark is <kbd>Task done</kbd>.
 - **Next up:** the room, name and time of your next event with a place, from an hour before. iOS only lets it start when Orbit is opened in that hour, for example by tapping the class reminder. It goes away the next time you open Orbit after the class has started, or when you swipe it off the Lock Screen.
 
-To have the room show by itself, open Apple's **Shortcuts** app, then **Automation**. Add a **Time of Day** automation shortly before your class, repeat it weekly, pick **Run Immediately**, and use Orbit's action **Show next class**.
+To have the room show by itself, make an automation in Apple's **Shortcuts** app the same way as [below](#get-a-nudge-when-you-open-a-distracting-app). Choose **Time of Day** instead of an app, set it shortly before your class, repeat it weekly, and use Orbit's action **Show next class**.
 
 ### Get a nudge when you open a distracting app
 
 iOS doesn't let this app block other apps. Instead, Orbit can open and ask if you want to keep studying. Set it up once in Apple's **Shortcuts** app:
 
-1. Open **Automation**, tap <kbd>+</kbd>, then choose **App**.
-2. Choose the apps that distract you. Keep **Is Opened** on, pick **Run Immediately**, then tap <kbd>Next</kbd>.
-3. Tap <kbd>New Blank Automation</kbd>. Add Orbit's action **Studying now**.
+1. On iOS 27, make a new shortcut, open the action library, and pick **App** under **Automation**. On older versions, open the **Automation** tab, tap <kbd>+</kbd>, and choose **App**.
+2. Choose the apps that distract you, and **Is Opened**. If it asks how to run, pick **Run Immediately**.
+3. Add Orbit's action **Studying now**.
 4. Add **If**, and set it to run when **Studying now** is true.
-5. Put Orbit's action **Stay on task** between **If** and **Otherwise**, then tap <kbd>Done</kbd>.
+5. Put Orbit's action **Stay on task** between **If** and **Otherwise**, then save.
 
 - <kbd>Keep studying</kbd> brings you back to the timer. <kbd>Take a break</kbd> pauses it.
 - <kbd>Let me in for 5 minutes</kbd> lets you go back to the app. A reminder comes when the time is up.
