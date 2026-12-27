@@ -8,14 +8,16 @@ function findIn() {
   const D = Store.data.days;
   return [
     ...GROUPS.map(([k, t, i]) => [k, t, i, () => notes.filter((n) => n.is.kind === k).map(note)]),
-    ['tasks', 'Tasks', 'board', () => cardsNow().map((c) => ({ id: c.id, n: c.n, d: c.due || '', sub: [c.name, c.done ? 'Done' : c.st].filter(Boolean).join(', '), text: [c.n, c.name, ...c.steps.map((s) => s.n)], go: () => tkSet({ open: c.id }) }))],
+    ['tasks', 'Tasks', 'board', () => cardsNow().map((c) => ({ id: c.id, n: c.n, d: c.due || '', sub: [c.name, c.done ? 'Done' : c.st].filter(Boolean).join(', '), text: [c.n, c.name, subOf(c.sub)?.n, ...c.steps.map((s) => s.n)], go: () => tkSet({ open: c.id }) }))],
     ['plans', 'Plans', 'todo', () => rows('plans').map((p) => ({ id: p.id, n: p.n, d: p.d, sub: p.done ? 'Done' : '', text: [p.n], go: leave(() => openDay(p.d > today() ? today() : p.d)) }))],
     ['spends', 'Purchases', 'wallet', () => rows('spends').map((s) => ({ id: s.id, n: s.n || s.cat, d: s.d, sub: `${L.peso(s.a)}, ${s.p}`, text: [s.n, s.cat, s.p, ...(s.split?.items || []).map((x) => x.n)], go: () => openSpend(s) }))],
     ['foods', 'Food and drinks', 'food', () => rows('foods').map((f) => ({ id: f.id, n: foodName(f), d: f.d, sub: f.parts?.length ? f.parts.map(foodName).join(', ') : '', text: [f.n, ...(f.parts || []).map((p) => p.n)], go: () => set({ edit: foodEdit(f) }) }))],
+    ['lists', 'Checklists', 'list', () => myLists().map((l) => ({ id: l.i, n: l.n, d: '', sub: l.items.map((x) => x.n).join(', '), text: [l.n, ...l.items.map((x) => x.n)], go: () => editList(l) }))],
+    ['dates', 'Important dates', 'cake', () => datesSoon().map((x) => ({ id: x.i, n: dateSay(x), d: x.d, sub: giftsLeft(x).map((g) => g.n).join(', '), text: [dateSay(x), ...(x.gifts || []).map((g) => g.n)], go: () => openDate(x) }))],
     ['cal', 'Calendar', 'cal', () => (Link.on() ? shownEvents() : []).map((x) => ({ id: x.cal + x.id + x.s, n: x.n, d: x.all ? x.sd : L.dayIn(x.s, zone()), sub: [span(x), x.loc].filter(Boolean).join(', '), text: [x.n, x.loc], go: () => openEvent(x) }))],
     ['life', 'Life events', 'star', () => rows('events').map((e) => ({ id: e.id, n: e.n, d: e.d, sub: lifeKind(e.k)[0], text: [e.n, e.nt, lifeKind(e.k)[0]], go: () => openLife(e) }))],
     ['journal', 'Anything to remember', 'pencil', () => [...D].filter(([, x]) => x.jr?.trim()).map(([d, x]) => ({ id: d, n: x.jr.trim(), d, sub: '', text: [x.jr], go: leave(() => openDay(d)) }))],
-    ['studies', 'Study sessions', 'watch', () => studyList().map((x) => { const w = workNames(x); return { id: x.id || 'live', n: subName(x.sub), d: x.d, sub: [w.tn, w.sn, studyDur(x.e - x.s)].filter(Boolean).join(', '), text: [subName(x.sub), w.tn, w.sn], go: x.live ? leave(() => go('study')) : () => editStudy(x) }; })],
+    ['studies', 'Study sessions', 'watch', () => studyList().map((x) => { const w = workNames(x); return { id: x.id || 'live', n: subName(x.sub), d: x.d, sub: [w.tn, w.sn, studyDur(x.e - x.s)].filter(Boolean).join(', '), text: [subName(x.sub), subOf(x.sub)?.n, w.tn, w.sn], go: x.live ? leave(() => go('study')) : () => editStudy(x) }; })],
     ['sessions', 'Mental health sessions', 'heart', () => sessions().map((x) => ({ id: x.id, n: sessionDay(x.d), d: x.d, sub: '', text: [x.sum, x.ahead, ...(x.steps || []).flatMap((y) => [y.n, y.t])], go: () => mindSet({ read: x.id }) }))],
   ];
 }

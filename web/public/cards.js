@@ -1,19 +1,20 @@
 // The order of the cards on each tab. It is saved with your account, so every device shows the same order.
 // split: how many cards go in the left column on a laptop.
 const CARDS = {
-  today: { name: 'Today', split: 10, list: [['brief', 'Daily briefing'], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['journal', 'Anything to remember'], ['horo', 'Horoscope', () => profile().horoToday], ['tarot', 'Tarot of the day', () => profile().tarotToday], ['tomorrow', 'Plans for tomorrow']] },
+  today: { name: 'Today', split: 10, list: [['brief', 'Daily briefing'], ['count', 'Countdown', () => countdowns().length > 0], ['lists', 'Pinned checklist', () => !!pinnedList()], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['journal', 'Anything to remember'], ['horo', 'Horoscope', () => profile().horoToday], ['tarot', 'Tarot of the day', () => profile().tarotToday], ['tomorrow', 'Plans for tomorrow']] },
   urgent: { name: 'Urgent', one: true, list: [['due', 'Deadlines'], ['refill', 'Refills'], ['atome', 'Atome bill'], ['next', 'Next 24 hours'], ['todo', 'To-dos for today'], ['notes', 'Bucket']] },
   calendar: { name: 'Calendar', keep: 'cal', list: [['due', 'Deadlines'], ['cal', 'Calendar']] },
-  money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['shared', 'Shared with me', () => Pair.state === 'on'], ['log', 'Purchases by day']] },
+  money: { name: 'Money', part: 'Day', split: 3, list: [['add', 'Add a purchase'], ['perday', 'Left for each day', () => !!perDay()], ['tosplit', 'To split'], ['owed', 'Owed to you'], ['shared', 'Shared with me', () => Pair.state === 'on'], ['log', 'Purchases by day']] },
   workouts: { name: 'Health', part: 'Workouts', split: 1, list: [['wweek', 'Your week'], ['wlog', 'Workouts by day']] },
   sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
   food: { name: 'Health', part: 'Food', split: 4, list: [['fday', 'The day you picked'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
-  study: { name: 'Study', split: 1, list: [['clock', 'Timer'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
+  period: { name: 'Health', part: 'Period', split: 2, list: [['pnow', 'Your cycle'], ['pday', 'The day you picked'], ['ppast', 'Past cycles'], ['psigns', 'Symptoms'], ['paround', 'Before, during and after']] },
+  study: { name: 'Study', split: 2, list: [['clock', 'Timer'], ['count', 'Countdown'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
   stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['signs', 'Early signs'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
   caught: { name: 'Bucket', list: [] },
   me: { name: 'Profile', split: 2, list: [['who', 'Your signs'], ['chart', 'Birth chart'], ['horo', 'Horoscope'], ['tarot', 'Tarot of the day'], ['sky', 'Moon']] },
-  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['tip', 'What changed']] },
+  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['tip', 'What changed']] },
 };
 // The cards a tab has now. A third entry is a switch elsewhere that brings the card in.
 const cardList = (tab) => CARDS[tab].list.filter((c) => !c[2] || c[2]());
@@ -45,7 +46,7 @@ const TABSET = {
   stats: () => html`<${StudySetting}/>`,
   calendar: () => html`<${LinkSetting}/><${SetFold} i="clock" t="Time zones"><${DayZone}/><${ClockSetting}/><//>`,
   money: () => html`<${MoneySetting}/><${PairSetting}/><${ColorSwitch} parts=${['cat']}/><${SetFold} i="save" t="Split purchases PDF"><${SplitExport}/><//>`,
-  food: healthSettings, workouts: healthSettings, sleep: healthSettings,
+  food: healthSettings, workouts: healthSettings, sleep: healthSettings, period: () => html`<${HealthSetting}/>`,
   mind: () => html`<${MedsLink}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
   back: () => html`<${ColorSwitch} parts=${['life']}/><${SetFold} i="note" t="Page for my psychiatrist"><${ReportExport}/><//><${SetFold} i="chat" t="Copy for Claude"><${ClaudeExport}/><//>`,
   me: () => html`<${ProfileSetting}/>`,
