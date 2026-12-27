@@ -21,8 +21,9 @@ function findIn() {
     ['sessions', 'Mental health sessions', 'heart', () => sessions().map((x) => ({ id: x.id, n: sessionDay(x.d), d: x.d, sub: '', text: [x.sum, x.ahead, ...(x.steps || []).flatMap((y) => [y.n, y.t])], go: () => mindSet({ read: x.id }) }))],
   ];
 }
+const FINDFEAT = { tasks: 'study', studies: 'study', spends: 'money', foods: 'food', lists: 'lists', dates: 'dates', cal: 'calendar', life: 'life', sessions: 'mind' };
 // Every word has to be there, in any order.
-const findAll = (q) => { const words = foldWord(q).split(/\s+/).filter(Boolean); return !words.length ? [] : findIn().map(([k, t, i, list]) => ({ k, t, i, hits: list().filter((x) => { const s = foldWord(x.text.filter(Boolean).join(' ')); return words.every((w) => s.includes(w)); }).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0) })).filter((g) => g.hits.length); };
+const findAll = (q) => { const words = foldWord(q).split(/\s+/).filter(Boolean); return !words.length ? [] : findIn().filter(([k]) => !FINDFEAT[k] || featureOn(FINDFEAT[k])).map(([k, t, i, list]) => ({ k, t, i, hits: list().filter((x) => { const s = foldWord(x.text.filter(Boolean).join(' ')); return words.every((w) => s.includes(w)); }).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0) })).filter((g) => g.hits.length); };
 // A long note shows the part around the word.
 function around(text, q) { const w = foldWord(q).split(/\s+/).filter(Boolean)[0], at = foldWord(text).indexOf(w); return text.length <= 140 ? text : (at > 60 ? '…' + text.slice(at - 50) : text).slice(0, 140) + '…'; }
 function SearchAll() {

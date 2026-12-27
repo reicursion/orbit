@@ -79,10 +79,10 @@ function freeNow(now = Date.now()) {
   const next = shownEvents().filter((x) => !x.all && x.e > now).sort((a, b) => a.s - b.s)[0]; if (!next || next.s <= now) return null;
   const ms = next.s - now; return ms < 9e5 || ms > 12 * HR ? null : { ms, next };
 }
-const fitting = (ms) => openCards().filter((c) => !onCard(c)?.on).map((c) => { const u = usualFor(c); return { c, left: u ? Math.max(u - spentOn(c.id), 3e5) : null }; }).filter((x) => x.left === null || x.left <= ms).slice(0, 3);
+const fitting = (ms) => !featureOn('study') ? [] : openCards().filter((c) => !onCard(c)?.on).map((c) => { const u = usualFor(c); return { c, left: u ? Math.max(u - spentOn(c.id), 3e5) : null }; }).filter((x) => x.left === null || x.left <= ms).slice(0, 3);
 // On Calendar the tasks stay folded, so the day itself keeps its room.
 function FreeTime({ fold }) {
-  const f = freeNow(); if (!f) return null; const l = fitting(f.ms);
+  const f = featureOn('calendar') && freeNow(); if (!f) return null; const l = fitting(f.ms);
   return html`<div class="free">${((say) => fold ? html`<button class="briefline" aria-expanded=${!!CV.fits} onClick=${() => paint({ fits: !CV.fits })}><${Icon} n="hourglass" s="17"/>${say}${l.length > 0 && html`<${Icon} n=${CV.fits ? 'up2' : 'down2'} s="16"/>`}</button>` : html`<div class="briefline"><${Icon} n="hourglass" s="17"/>${say}</div>`)(html`<span>${studyDur(Math.floor(f.ms / 6e4) * 6e4)} free before ${f.next.n || 'your next event'}, ${L.tell(f.next.s, clockZone())}${l.length > 0 && !fold && html`<small>Tap one to start its timer.</small>`}</span>`)}
     ${l.length > 0 && (!fold || CV.fits) && html`<div class="again">${l.map(({ c, left }) => html`<button key=${c.id} aria-label=${'Start the timer for ' + c.n} onClick=${() => startCard(c)}><${Icon} n="play" s="16"/><span>${c.n}${left ? html`<small> about ${usualText(left)}</small>` : ''}</span></button>`)}</div>`}</div>`;
 }

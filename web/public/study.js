@@ -270,7 +270,8 @@ function StudyDays() {
 }
 const Shares = ({ list }) => { const max = Math.max(1, ...list.map((x) => x[1])); return html`<div class="bars study">${list.map(([l, ms, id, on]) => html`<div key=${id || l}><span>${on ? html`<button class="link" onClick=${on}>${l}</button>` : l}</span><i><u class=${id ? 'tone' : ''} style=${`${id ? toneOf(id) + ';' : ''}width:${ms / max * 100}%`}></u></i><b>${studyDur(ms)}</b></div>`)}</div>`; };
 const SubjectBars = ({ list }) => html`<div><${Name} i="book">Subjects<//>${list.length ? html`<${Shares} list=${bySubject(list).map((x) => [subName(x.sub), x.ms, x.sub])}/>` : html`<p>Nothing studied in this time.</p>`}</div>`;
-const StudyViews = ({ children, all }) => html`<div class="between"><h1>Study</h1>${children}</div><div class="views5"><${Pick} top icons label="Study view" clear=${false} opts=${['Timer', 'Tasks', 'Grades', 'Stats']} value=${ST.view} onPick=${(view) => { ST.all = false; S.arrange = null; studySet({ view, off: 0 }); }}/></div>${!all && html`<${TermPick}/>`}`;
+const STUDYVIEWS = ['Timer', 'Tasks', 'Grades', 'Stats'];
+const StudyViews = ({ children, all }) => html`<div class="between"><h1>Study</h1>${children}</div><div class="views5"><${Pick} top icons label="Study view" clear=${false} opts=${viewsOn(STUDYVIEWS)} value=${ST.view} onPick=${(view) => { ST.all = false; S.arrange = null; studySet({ view, off: 0 }); }}/></div>${!all && html`<${TermPick}/>`}`;
 function Study() {
   if (ST.view === 'Tasks') return html`<${Tasks}/>`;
   if (ST.view === 'Grades') return html`<${Grades}/>`;

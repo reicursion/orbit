@@ -16,7 +16,7 @@ function Plans({ d, now }) {
   const list = plansOn(d), to = now ? L.addDays(d, 1) : today();
   const move = (p) => { Store.put('plans', p.id, { d: to }); toast(now ? 'Moved to tomorrow' : 'Moved to today', () => { Store.put('plans', p.id, { d }); set({ toast: null }); }); };
   if (!list.length) return now ? html`<${LatePlans}/>` : null;
-  return html`<div id="plans"><${Name} i="todo">${now ? 'Plans for today' : 'Plans for this day'}<//>${list.map((p) => html`<${Plan} key=${p.id} p=${p} tick>${!p.done && html`<button class="help" aria-label=${`Move ${p.n} to ${now ? 'tomorrow' : 'today'}`} title=${now ? 'Move to tomorrow' : 'Move to today'} onClick=${() => move(p)}><${Icon} n="next" s="18"/></button>`}<//>`)}${now && html`<${LatePlans}/>`}</div>`;
+  return html`<div id="plans"><${Name} i="todo">${now ? 'Plans for today' : 'Plans for this day'}<//>${list.map((p) => html`<${Plan} key=${p.id} p=${p} tick>${!p.done && html`<button class="help" aria-label=${`Move ${p.n} to ${now ? 'tomorrow' : 'today'}`} title=${now ? 'Move to tomorrow' : 'Move to today'} onClick=${() => move(p)}><${Icon} n="next" s="18"/></button>`}<//>`)}${now && list.filter((p) => !p.done).length > 1 && html`<${PickOne}/>`}${now && html`<${LatePlans}/>`}</div>`;
 }
 function Tomorrow({ now }) {
   if (!now) return null; // a past day only shows what was planned for it
