@@ -20,26 +20,30 @@ const WeekStart = () => { const at = Store.data.prefs.get('main')?.week ?? 1; re
 const DayZone = () => html`<div class="stack"><label class="between"><span>Days follow</span><select id="zone" value=${zone()} onChange=${(e) => Store.put('prefs', 'main', { home: e.target.value, t: Date.now() })}>${Object.keys(ZONES).map((z) => html`<option value=${z}>${ZONES[z]}</option>`)}${!ZONES[zone()] && !otherZones.includes(zone()) && html`<option value=${zone()}>${zoneName(zone())}</option>`}${zoneOptions(otherZones)}</select></label><small>Which date an entry lands on, the same on every device. Changing it doesn't move days you already logged.</small></div>`;
 const MedsLink = () => html`<button class="line full" onClick=${() => go('meds')}><${Icon} n="pill" s="18"/>My meds and refills</button>`;
 const setTab = (tab) => () => set({ arrange: tab, msg: '' });
+// The row at the top, to get to a part without scrolling. Inside the iPhone app it has that app's own part too.
+const JUMPS = [['ios', 'phone', () => window.orbitDevice], ['set-look', 'auto', () => 'Look'], ['set-day', 'clock', () => 'Day'], ['features', 'filter', () => 'Features'], ['set-links', 'link', () => 'Links'], ['set-save', 'save', () => 'Backup']];
+const jumpTo = (id) => { const el = document.getElementById(id); if (!el) return; el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+const SetJump = () => html`<div class="views5" id="set-jump"><div class="pick top named" role="group" aria-label="Go to a part of Settings" style="--n:5">${JUMPS.filter(([, , t]) => t()).map(([id, i, t]) => html`<button type="button" key=${id} onClick=${() => jumpTo(id)}><${Icon} n=${i} s="18"/><span>${t()}</span></button>`)}</div></div>`;
 function Settings() {
   const on = Link.on(), sent = Link.view().health?.at;
-  return html`<header><h1>Settings</h1><p>What only one tab uses is behind the gear on that tab.</p></header><div class="cols setall"><section>
+  return html`<header><div class="between"><h1>Settings</h1></div><p>What only one tab uses is behind the gear on that tab.</p><${SetJump}/></header><div class="cols setall"><section>
     <div><h2>This device only</h2><p>Your other devices keep their own look.</p></div>
-    <div class="stack"><b>Appearance</b><${LookSetting}/></div>
+    <div class="stack" id="set-look"><b>Appearance</b><${LookSetting}/></div>
     <${TabSetting}/>
     <${ClockSetting}/>
     <${LockSetting}/>${!S.at && S.msg && html`<p role="status">${S.msg}</p>`}</section>
   <section><h2>All your devices</h2>
-    <div class="stack"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>
+    <div class="stack" id="set-day"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>
     <${FeatureSetting}/>
     <${ColorSetting}/>
     ${featureOn('meds') && html`<${MedsLink}/>`}
-    <div class="setgroup"><b>Connections</b>
+    <div class="setgroup" id="set-links"><b>Connections</b>
       <${SetGo} i="cal" t="Google and Notion" say=${on ? 'Connected' : 'Not set up'} on=${setTab('calendar')}/>
       <${SetGo} i="pulse" t="Apple Health" say=${sent ? `Last sent ${L.short(L.calDay(sent))}` : 'Nothing sent yet'} on=${setTab('food')}/>
       <${SetGo} i="cap" t="Grades sheet" say=${sheetId() ? 'Connected' : 'Not set up'} on=${setTab('study')}/>
       <${SetGo} i="heart" t="Shared splits" say=${Pair.state === 'on' ? 'Linked' : 'Not linked'} on=${setTab('money')}/>
       <${SetGo} i="sync" t="Synced data" say="What came in" on=${() => set({ synced: 'Apple Health', smore: 14 })}/></div>
-    <div class="stack"><b>Backup</b><${BackupSetting}/><${SaveCopy}/></div>
+    <div class="stack" id="set-save"><b>Backup</b><${BackupSetting}/><${SaveCopy}/></div>
     <div class="stack"><b>Exports</b><${Exports}/></div>
     <div class="between"><small>Signed in as ${Store.email}</small><button class="line" onClick=${leave}>Sign out</button></div></section></div>`;
 }

@@ -13,7 +13,7 @@ const featuresOff = () => Store.data.prefs.get('features')?.off || [], featureOn
 // What each part takes with it: cards on a tab, a whole tab, or one of the views at the top of a tab.
 const FEATCARD = {
   today: { leave: 'leave', count: 'countdown', lists: 'lists', signs: 'signs', meds: 'meds', vit: 'vit', adhd: 'adhd', weight: 'weight', food: 'food', spent: 'money', workout: 'workouts', habits: 'habits', smoke: 'smoke', period: 'period', horo: 'profile', tarot: 'profile' },
-  urgent: { due: 'calendar', next: 'calendar', refill: 'meds', atome: 'money' }, study: { count: 'countdown' }, mind: { signs: 'signs' },
+  urgent: { due: 'calendar', next: 'calendar', refill: 'meds', atome: 'money' }, study: { count: 'countdown' },
   back: { life: 'life', meds: 'meds', weight: 'weight', habits: 'habits', smoke: 'smoke', period: 'period' },
 };
 const cardOn = (tab, k) => { const f = FEATCARD[tab]?.[k]; return !f || featureOn(f); };

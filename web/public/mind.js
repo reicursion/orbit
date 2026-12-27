@@ -92,7 +92,7 @@ function SinceSession() {
   return html`<div id="since"><b>${n ? `${some(n, 'day')} since your last session` : 'Your last session was today'}</b><small>${sessionDay(s.d)}</small></div>`;
 }
 function Mind() {
-  return html`<header><${HealthViews}/><div class="between"><h1>Mental health</h1><${Arrange} tab="mind"/></div><${SinceSession}/></header><${Cards} tab="mind" cards=${{ appoint: html`<${ApptCard}/>`, steps: html`<${NextSteps}/>`, sessions: html`<${SessionList}/>`, ai: html`<${FromClaude}/>`, review: html`<${Review}/>`, ask: (!appoint() || cardsOff('mind').has('appoint')) && html`<${AskList}/>`, signs: html`<${SignsSetting}/>` }}/>`;
+  return html`<header><${HealthViews}/><div class="between"><h1>Mental health</h1><${Arrange} tab="mind"/></div><${SinceSession}/></header><${Cards} tab="mind" cards=${{ appoint: html`<${ApptCard}/>`, steps: html`<${NextSteps}/>`, sessions: html`<${SessionList}/>`, ai: html`<${FromClaude}/>`, review: html`<${Review}/>`, ask: (!appoint() || cardsOff('mind').has('appoint')) && html`<${AskList}/>` }}/>`;
 }
 function SessionDialog() {
   const ref = useRef(), s = sessions().find((x) => x.id === MH.read);

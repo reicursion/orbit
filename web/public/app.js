@@ -82,12 +82,9 @@ function Auto({ value, save, check, area, onEnter, ...rest }) {
 
 function DayBar({ title, note, low, more, left }) {
   const d = viewDay(), t = today(), late = L.calDay(Date.now()) !== t;
-  const move = (day) => set({ day, done: null });
-  return html`<header><div class="between"><h1>${title}</h1><div class="arrows">${d !== t && html`<button class="back" onClick=${() => move(null)}>Back to today</button>`}${left}
-    <button aria-label="Day before" title="Day before" onClick=${() => move(L.addDays(d, -1))}><${Icon} n="left"/></button>
-    <button aria-label="Day after" title="Day after" disabled=${d === t} onClick=${() => move(L.addDays(d, 1) >= t ? null : L.addDays(d, 1))}><${Icon} n="right"/></button>${more}</div></div>
-    <div class="between"><p>${L.say(d, { weekday: 'short', month: 'short', day: 'numeric' })}${d === t ? (late ? `, until ${hourName(rollover())}` : '') + (awayClock() ? ', ' + zoneName(zone()) : '') : ''}</p><span class="clockrow">${low}<span class="now" role="timer" aria-label="Time now">${L.clock(Date.now())}</span></span></div>
-    ${awayClock() && html`<small>Clock shows ${zoneName(clockZone())}</small>`}
+  return html`<header><div class="between"><h1>${title}</h1><div class="arrows">${d !== t && html`<button class="back" onClick=${() => goDay(t)}>Back to today</button>`}${left}${more}</div></div>
+    <div class="between"><${DayPick} d=${d}/><span class="clockrow">${low}<span class="now" role="timer" aria-label="Time now">${L.clock(Date.now())}</span></span></div>
+    ${d === t && (late || awayClock()) && html`<small>${[late && `This day runs until ${hourName(rollover())}`, awayClock() && `${late ? 'in ' : 'Days follow '}${zoneName(zone())}, the clock shows ${zoneName(clockZone())}`].filter(Boolean).join(', ')}</small>`}
     ${note && html`<p>${note}</p>`}${S.from && html`<button class="backto" onClick=${goBack}><${Icon} n="left" s="18"/>Back to ${S.from.name}</button>`}</header>`;
 }
 const hourName = (h) => L.tm(String(h).padStart(2, '0') + ':00', true);
@@ -169,7 +166,7 @@ function Today() {
   const lowButton = html`<button class="lowkey" aria-pressed=${!!x.low} aria-label="Low-energy day" title=${x.low ? 'Show everything' : 'Low-energy day'} onClick=${() => putDay(d, { low: x.low ? null : true })}><${Icon} n="battery" s="20"/></button>`;
   const left = onlyLeft();
   const only = html`<label class="check1 leftbar" title="Only what's left"><input id="only-left" type="checkbox" role="switch" aria-label="Only what's left" checked=${left} onChange=${(e) => { LEFT.hold = null; Store.put('prefs', 'main', { left: e.target.checked || null, t: Date.now() }); }}/><${Icon} n="filter"/><span>Only what's left</span></label>`;
-  const bar = html`<${DayBar} title=${now ? 'Today' : 'Past day'} left=${only} low=${html`${now && html`<${CalmButton}/>`}${lowButton}<${DayPick}/>`} more=${html`<${Arrange} tab="today"/>`}/><${TodayDays} d=${d}/>${now && allFilled() && html`<p class="alldone" role="status"><${Icon} n="check" s="17"/>All done for today</p>`}`;
+  const bar = html`<${DayBar} title=${now ? 'Today' : 'Past day'} left=${only} low=${html`${now && html`<${CalmButton}/>`}${lowButton}`} more=${html`<${Arrange} tab="today"/>`}/><${TodayDays} d=${d}/>${now && allFilled() && html`<p class="alldone" role="status"><${Icon} n="check" s="17"/>All done for today</p>`}`;
   if (LEFT.d !== d) Object.assign(LEFT, { d, hold: null });
   const folded = foldText(d, x, foods, bought), fold = (k, card) => !left || !(k in FOLDS) || !card ? card : html`<${Fold} key=${k + d} k=${k} say=${folded[k]} d=${d} x=${x} now=${now}>${card}<//>`;
   if (x.low && S.full !== d) {
@@ -634,7 +631,7 @@ function App() {
   ${!wait && html`<footer>${!Store.error && !navigator.onLine && html`<div class="warn"><span>${Store.kept() ? 'Offline. New entries stay on this device and sync later.' : 'Offline. Keep this page open until you are back online.'}</span></div>`}${Store.error && html`<div class="warn" role="alert"><span>${Store.error === 'full' ? "Today's free limit is used up, so this isn't synced yet. Try again tomorrow." : 'Not saved yet. Keep this page open.'}</span><button onClick=${Store.retry}>Try again</button></div>`}
     ${(tenNow() || running()?.on || (onBreak() && BR.say)) && html`<div class="timers"><${StudyBar}/><${BreakBar}/>${tenNow() && html`<${Timer} key=${tenNow().end} t=${tenNow()}/>`}</div>`}
     <${CatchBar} due=${due}/>
-    <nav>${shownTabs().map(([k, t, i]) => html`<button key=${k} class=${hue('tabs', k).trim() || null} aria-label=${t} title=${t} aria-current=${S.tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} n=${i} s="22"/></button>`)}</nav></footer>`}
+    <nav class=${keep.get('tabnames') ? 'names' : null}>${shownTabs().map(([k, t, i]) => html`<button key=${k} class=${hue('tabs', k).trim() || null} aria-label=${t} title=${t} aria-current=${S.tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} n=${i} s="22"/>${keep.get('tabnames') && html`<span>${t}</span>`}</button>`)}</nav></footer>`}
   ${S.urgent && !wait ? html`<${Urgent}/>` : S.search !== null && !wait ? html`<${SearchAll}/>` : !S.arrange && html`<${Toast}/>`}
   ${CV.edit && html`<${EventDialog}/>`}${LV.edit && html`<${LeaveDialog}/>`}${AP.edit && html`<${ApptDialog}/>`}${PO.on && html`<${PickDialog}/>`}${CM.on && !wait && html`<${CalmScreen}/>`}${CV.quick && html`<${QuickEvent}/>`}${CV.due && html`<${DueDialog} key=${CV.due}/>`}${MH.read && html`<${SessionDialog} key=${MH.read}/>`}${MH.edit && html`<${SessionForm} key=${MH.edit.id || 'new'}/>`}${MS.edit && html`<${MedDialog}/>`}${MS.refill && html`<${RefillDialog}/>`}
   ${S.jump !== null && html`<${Jump}/>`}${S.guide && html`<${Guide}/>`}${S.synced && html`<${Synced}/>`}${S.life && html`<${LifeDialog} key=${S.life.id || 'new'}/>`}${MEAL.edit && html`<${MealDialog}/>`}${S.work && html`<${WorkDialog} key=${S.work.d + S.work.k}/>`}${ST.subj && html`<${SubjectDialog}/>`}${ST.edit && html`<${StudyDialog}/>`}${TK.open && html`<${TaskDialog} key=${TK.open}/>`}${TK.edit && html`<${BoardDialog}/>`}${GR.open && html`<${CourseDialog} key=${GR.open.tab + GR.open.r + GR.open.c}/>`}${WR.open && html`<${ResetDialog}/>`}${CD.edit && html`<${CountDialog}/>`}${CL.edit && html`<${ListDialog}/>`}${DT.edit && html`<${DateDialog}/>`}${PM.edit && html`<${FlowDialog} key=${PM.edit.id || 'new'}/>`}${PM.tr && html`<${TryDialog}/>`}${FACE.on && !wait && html`<${FaceScreen}/>`}

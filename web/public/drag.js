@@ -34,3 +34,17 @@ if (typeof window !== 'undefined') {
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && DG.x) dgClear(); });
 }
 const justDragged = () => Date.now() - DG.last < 300; // so letting go doesn't also count as a tap
+// A sideways swipe on a phone goes to the view next to this one, on the tabs that have views at the top. The calendar is left out: its days fill the screen.
+const SW = { at: null };
+const swipes = (el) => { for (let n = el; n && n.id !== 'main'; n = n.parentElement) if (n.matches('input, textarea, select, .views5, .pick.top, [data-swipe=no]') || (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX))) return false; return true; };
+function swStart(e) {
+  const t = e.touches[0], main = document.getElementById('main'); SW.at = null;
+  if (e.touches.length > 1 || innerWidth >= 900 || S.tab === 'calendar' || !main?.contains(e.target) || document.querySelector('dialog[open]') || t.clientX < 24 || t.clientX > innerWidth - 24 || !swipes(e.target)) return;
+  SW.at = [t.clientX, t.clientY, Date.now()];
+}
+function swEnd(e) {
+  const at = SW.at, t = e.changedTouches[0]; SW.at = null; if (!at || DG.x || Date.now() - at[2] > 700 || String(getSelection())) return;
+  const x = t.clientX - at[0], y = t.clientY - at[1]; if (Math.abs(x) < 60 || Math.abs(x) < Math.abs(y) * 2) return;
+  const views = [...(document.querySelector('#main .pick.top')?.children || [])], now = views.findIndex((b) => b.getAttribute('aria-pressed') === 'true'); if (now >= 0) views[now + (x < 0 ? 1 : -1)]?.click();
+}
+if (typeof document !== 'undefined') { addEventListener('touchstart', swStart, { passive: true }); addEventListener('touchend', swEnd, { passive: true }); addEventListener('touchcancel', () => { SW.at = null; }); }
