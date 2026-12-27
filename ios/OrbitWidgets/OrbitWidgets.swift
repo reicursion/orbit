@@ -315,7 +315,7 @@ struct Place: View {
     let size: CGFloat
     var body: some View {
         HStack(spacing: 5) {
-            Image(systemName: "mappin.and.ellipse").font(.system(size: size * 0.7, weight: .semibold))
+            Image(systemName: "mappin").font(.system(size: size * 0.7, weight: .semibold))
             Text(room(loc)).font(mono(size)).lineLimit(2).minimumScaleFactor(0.45)
         }
         .foregroundStyle(Color.ink)
@@ -759,7 +759,7 @@ struct NextActivity: Widget {
     private static func main(_ s: NextAttributes.ContentState) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 7) {
-                Image(systemName: "mappin.and.ellipse").font(.system(size: 20, weight: .semibold))
+                Image(systemName: "mappin").font(.system(size: 20, weight: .semibold))
                 Text(room(s.event.loc ?? "")).font(mono(26)).lineLimit(2).minimumScaleFactor(0.5)
             }
             .foregroundStyle(.white)
