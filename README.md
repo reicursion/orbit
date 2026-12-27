@@ -135,7 +135,9 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 **What's on it**
 
-- **Daily briefing:** what's next, what's due, and how you slept.
+- **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
+- **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
+- **A pinned checklist**, if you put [one](#checklists) here.
 - **Plans for today** and **Plans for tomorrow.** Write tomorrow's plans tonight and they appear when that day starts.
 - **Sleep:** hours and minutes, and whether it was recorded or an estimate.
 - **Meds and vitamins:** one tap each. As-needed doses are saved with their time.
@@ -147,6 +149,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 - **Workout:** weights, cardio, dance or yoga.
 - **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
 - **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
+- **Period:** tap <kbd>Spotting</kbd>, <kbd>Light</kbd>, <kbd>Medium</kbd> or <kbd>Heavy</kbd>, and any symptoms. Leave it alone on other days, or hide it. More under [Health](#period).
 - **Anything to remember:** a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
 
 **Handy things**
@@ -182,6 +185,19 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 - **Break alerts** can come 3, 5, 10, 15 and 30 minutes after you pause. Choose which ones behind the gear.
 - **Forgot to stop it, or studied without it?** Tap a session to fix its times, or add one with <kbd>+</kbd>.
 - The timer is shared, so you can start on one device and stop on another.
+- **Long subject name?** Press the pencil next to it and type a **Short name**. Orbit shows that one instead. Notion keeps the full name.
+
+**While you study**
+
+- **Park it:** a thought pops up? Type it in the box under the timer and keep going. When you stop, send each one to your Bucket or delete it.
+- **Where did you leave off?** When you pause or finish, you can write one line. It shows again the next time you start that subject or task.
+
+### Countdown
+
+1. On the Timer view, press <kbd>+</kbd> next to **Countdown**.
+2. Type what it is, like an exam, and pick the day. A time and a subject are optional.
+
+It shows the days left here and on Today. Once the day has passed, it goes away by itself.
 
 ### Tasks
 
@@ -200,7 +216,7 @@ A board of columns, like Notion.
 
 This works with a university planner in Google Sheets. Connect it behind Study's gear, after the [Google setup](#connect-google-calendar-and-notion-).
 
-- **Final:** your real grades, current GPA and honors.
+- **Final:** your real grades, current GPA and honors. Type the **GPA I want** to see the average you need in the courses left, or that it's out of reach.
 - **What if:** try grades or move courses between semesters without touching your real grades. It won't let you put a course before something it requires.
 - **Calculator:** type your scores to see what you have so far and what you need.
 
@@ -223,6 +239,7 @@ Your Google Calendar and Notion deadlines in one place. It needs [one setup](#co
 - **Move or resize it:** drag the event or its edge. There's an <kbd>Undo</kbd> after each change.
 - **Plan a task:** drag a task from the list onto a time to make a study block. Tap that block later to start its timer.
 - **Free time** shows the gaps you have.
+- Your [important dates](#important-dates) show here too.
 
 > [!NOTE]
 > For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
@@ -284,13 +301,15 @@ See how much you'll have left on a future date.
 > [!NOTE]
 > Everyday spending isn't guessed, so leave some room for it.
 
+**Left for each day** takes what you have now, takes off the bills due before your next income, and divides the rest by the days until then. It shows in Plan and on the Day view, once you've typed what you have.
+
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
 ## Health <img src="docs/readme/icon-health.svg" width="26" alt="">
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/health-dark.webp"><img src="docs/readme/health-light.webp" width="620" alt="Food and sleep, with made-up entries"></picture></p>
 
-Four views at the top: <kbd>Food</kbd>, **Workouts**, **Sleep** and **Mental**.
+Five views at the top: <kbd>Food</kbd>, **Workouts**, **Sleep**, **Period** and **Mental**.
 
 ### Food
 
@@ -309,6 +328,16 @@ Your workout days each week, by type, with calories burned if Apple Health sends
 
 Your averages, usual bedtime and wake time, each night, and your mood after shorter and longer nights.
 
+### Period
+
+- **Your cycle:** which day you're on. After three full cycles, it also shows a rough range for when the next one may start.
+- **Another day:** pick a date to fill in or change it.
+- **Past cycles:** press <kbd>+</kbd> to add an earlier period with its first and last day.
+- **Before, during and after:** compares your mood, sleep, energy and spending around your period, once you've logged two.
+
+> [!NOTE]
+> The range is a guess from what you logged. Don't use it to avoid or plan a pregnancy.
+
 ### Mental
 
 A place for your appointments.
@@ -326,10 +355,12 @@ A place for your appointments.
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
 
 - **Days:** the last 14 days in colored boxes. Tap a box to open that day.
-- **Week:** a summary of one week next to the one before.
+- **Week:** a summary of one week next to the one before. <kbd>Monthly recap</kbd> there opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
 - **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
 - **Find:** looks through what you wrote, ate, bought and caught.
 - **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
+
+If you log your period, a line under a day marks it on the charts.
 
 You can add **life events** here, like a trip, an exam or a celebration, and compare the week before with the week after.
 
@@ -338,10 +369,31 @@ You can add **life events** here, like a trip, an exam or a celebration, and com
 
 ## Bucket <img src="docs/readme/icon-bucket.svg" width="26" alt="">
 
-Everything from the Catch it box lands here, already sorted: **To do**, **To buy**, **Where things are**, **Ideas**, questions for your next appointment, and **Notes**.
+Three views at the top: **Bucket**, **Checklists** and **Dates**.
+
+Everything from the Catch it box lands in **Bucket**, already sorted: **To do**, **To buy**, **Where things are**, **Ideas**, questions for your next appointment, and **Notes**.
 
 - Tap something to move it, change it or give it a date.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
+
+### Checklists
+
+For things you do again and again, like packing a bag.
+
+1. Press <kbd>New checklist</kbd>, name it, and type one thing on each line.
+2. Tick things off as you go.
+3. Press <kbd>Start it fresh</kbd> to use it again.
+
+The sun button puts one checklist on Today.
+
+### Important dates
+
+Birthdays, anniversaries and other days that come back every year.
+
+1. Press <kbd>New date</kbd>, type the name and pick the day.
+2. Add **gift ideas** whenever you think of one, and tick them when you have them.
+
+They show in your Calendar, and Today's briefing tells you a week before.
 
 ## Profile <img src="docs/readme/icon-profile.svg" width="26" alt="">
 
@@ -561,7 +613,10 @@ Good places to start in `web/public/`:
 - `app.js`: Today, Money, Look back and the overall layout
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
-- `food.js`, `health-tab.js`, `mind.js`: the Health tab
+- `food.js`, `health-tab.js`, `period.js`, `mind.js`: the Health tab
+- `countdown.js`, `park.js`: the countdown, and Park it in the timer
+- `lists.js`, `dates.js`: checklists and important dates
+- `recap.js`: the monthly recap
 - `profile.js`, `astro.js`, `tarot.js`: the Profile tab
 - `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
@@ -571,7 +626,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-32` to `app-33`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-33` to `app-34`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.

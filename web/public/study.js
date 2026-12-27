@@ -48,11 +48,11 @@ const facing = (beta, gamma) => Math.cos(beta * Math.PI / 180) * Math.cos(gamma 
 if (typeof module !== 'undefined') module.exports = { studied, bySubject, sittings, byHour, studyLook, facing };
 
 // ---- What is saved
-const ST = { view: 'Timer', mode: 'Day', off: 0, sub: null, subAt: 0, open: null, days: {}, more: 0, task: '', edit: null, subj: null, name: '', all: false, bad: '' };
+const ST = { view: 'Timer', mode: 'Day', off: 0, sub: null, subAt: 0, open: null, days: {}, more: 0, task: '', edit: null, wrap: null, subj: null, name: '', all: false, bad: '' };
 const studySet = (p) => { Object.assign(ST, p); reach(); draw(); };
 const subjects = () => allSubs().list; // yours and the ones from Notion, see tasks.js
 const toneOf = (id) => `--c:${SUBJECT[subOf(id)?.c] || '#e6b3c0'}`;
-const subName = (id) => subOf(id)?.n || 'Removed subject';
+const subName = (id) => subOf(id)?.sn || subOf(id)?.n || 'Removed subject';
 const Tone = ({ id }) => html`<u class="dot round vivid" style=${toneOf(id)}></u>`;
 // The timer lives with your account, so it can be started on one device and stopped on another.
 const running = () => { const r = Store.data.prefs.get('study'); return r?.sub && (r.on || Date.now() - r.p < REST) ? r : null; };
@@ -63,7 +63,7 @@ function studyList() { // everything saved, with the stretch that is running now
 }
 // task and step: the card on the Tasks board this time belongs to, if any.
 function beginStudy(sub, at = Date.now(), task = null, step = null) {
-  let r = running(); const same = (x) => x.sub === sub && (x.task || null) === task && (x.step || null) === step;
+  ST.wrap = null; let r = running(); const same = (x) => x.sub === sub && (x.task || null) === task && (x.step || null) === step;
   if (r?.on) { if (same(r)) return; pauseStudy(at); r = running(); }
   saveRun({ sub: keepSub(sub), s: at, on: true, p: null, task, step, g: r && r.sub === sub && (r.task || null) === task ? r.g : uid() });
 }
@@ -82,7 +82,7 @@ const clockMs = (r) => r.task ? spentOn(r.task, r.step) : sitting(r.g);
 const NORUN = { sub: null, on: false, s: null, p: null, task: null, step: null };
 function finishStudy() {
   const r = running(); if (!r) return;
-  pauseStudy(); const ms = sitting(r.g); saveRun(NORUN);
+  pauseStudy(); const ms = sitting(r.g); saveRun(NORUN); ST.wrap = { sub: r.sub, task: r.task || null, step: r.step || null, at: Date.now() };
   toast(ms ? `Saved, ${studyDur(ms)} of ${subName(r.sub)}` : 'Stopped');
 }
 const sitting = (g) => studied(studyList().filter((x) => x.g === g));
@@ -217,9 +217,9 @@ function StudyClock() {
   const time = () => rest ? breakClock(rest) : watch(r ? clockMs(r) : 0);
   return html`<div class="stack" id="clock"><div class="clockbox" style=${toneOf(sub)}><b class="name"><${Tone} id=${sub}/>${subName(sub)}</b>${task && html`<button class="clocktask" onClick=${() => tkSet({ open: task })}><b>${taskNamed(task) || 'Task'}</b>${step && html`<span>${step}</span>`}</button><${Usual} c=${cardOf(task)} s=${r.step ? cardOf(task)?.steps.find((y) => y.i === r.step) : null}/>`}${rest && html`<span class="resting">Break</span>`}<div class="clockface" role="timer">${r ? html`<${Ticking} f=${time}/>` : time()}</div><small>${r?.on ? 'Since ' + L.clock(r.s) : r ? `Paused at ${L.clock(r.p)}${same ? `, ${studyDur(clockMs(r))} so far` : ''}` : day ? studyDur(day) + ' today' : 'Nothing yet today'}</small></div>
     ${r?.on && Date.now() - r.s > REST && html`<div class="tip"><p>This has been running for over 3 hours. If you forgot it, press Pause, then tap the session below to fix when it ended.</p></div>`}
-    <div class=${r ? 'two' : 'stack'}>${r?.on ? html`<button class="main" onClick=${pauseForBreak}>Pause</button>` : html`<button class="main" onClick=${() => same ? resume(r) : beginStudy(sub)}>${same ? 'Resume' : 'Start'}</button>`}${r && html`<button class="line" onClick=${finishStudy}>Finish</button>`}</div>
+    <div class=${r ? 'two' : 'stack'}>${r?.on ? html`<button class="main" onClick=${pauseForBreak}>Pause</button>` : html`<button class="main" onClick=${() => same ? resume(r) : beginStudy(sub)}>${same ? 'Resume' : 'Start'}</button>`}${r && html`<button class="line" onClick=${finishStudy}>Finish</button>`}</div>${!stoppedNow() && html`<${LeftLine} x=${{ sub, task }}/>`}<${LeftOffBox}/><${ParkIt}/>
     ${canFlip() && html`<button class="line full" onClick=${() => armFace(sub)}><${Icon} n="flip" s="18"/>Flip to start</button>`}
-    <div role="group" aria-label="Subjects">${list.map((x) => { const ms = () => studyDur(studied(studyDay().filter((y) => y.sub === x.id))); return html`<div class=${'todo subject' + (x.id === sub ? ' on' : '')} key=${x.id}><button class="item" aria-pressed=${x.id === sub} onClick=${() => choose(x.id)}><${Tone} id=${x.id}/><span>${x.n}${x.code && html`<small>${x.code}</small>`}</span><small>${r?.on && r.sub === x.id ? html`<${Ticking} f=${ms}/>` : ms()}</small></button><button class="help" aria-label=${'Change ' + x.n} title="Name and color" onClick=${() => studySet({ subj: { id: x.id, n: x.n, c: x.c, term: x.term || '', from: !!x.from } })}><${Icon} n="pencil" s="16"/></button></div>`; })}</div>${byHand && html`<${AddSubject}/>`}</div>`;
+    <div role="group" aria-label="Subjects">${list.map((x) => { const ms = () => studyDur(studied(studyDay().filter((y) => y.sub === x.id))); return html`<div class=${'todo subject' + (x.id === sub ? ' on' : '')} key=${x.id}><button class="item" aria-pressed=${x.id === sub} onClick=${() => choose(x.id)}><${Tone} id=${x.id}/><span>${subName(x.id)}${x.code && html`<small>${x.code}</small>`}</span><small>${r?.on && r.sub === x.id ? html`<${Ticking} f=${ms}/>` : ms()}</small></button><button class="help" aria-label=${'Change ' + x.n} title="Name and color" onClick=${() => studySet({ subj: { id: x.id, n: x.n, sn: x.sn || '', c: x.c, term: x.term || '', from: !!x.from } })}><${Icon} n="pencil" s="16"/></button></div>`; })}</div>${byHand && html`<${AddSubject}/>`}</div>`;
 }
 // The tasks of the subject you picked, with their subtasks, each with its own time.
 const FINISHED = /^(completed?|done|submitted|closed)$/i;
@@ -229,7 +229,7 @@ function StudyTasks() {
   const list = cardsNow().filter((c) => c.sub === sub && ((!c.done && !FINISHED.test(c.st)) || onCard(c))), show = ST.all ? list : list.slice(0, 6), time = (c, i) => spentOn(c.id, i) > 0 || onCard(c, i)?.on ? html`<small class="spent"><${Spent} id=${c.id} step=${i}/></small>` : '';
   const add = (e) => { e.preventDefault(); const n = ST.task.trim(); if (!n) return; Store.put('tasks', uid(), { n, ...firstCol(), sub: keepSub(sub), pr: 0, steps: [], t: Date.now() }); studySet({ task: '' }); };
   return html`<div id="study-tasks"><${Name} i="board">Tasks<//><small class="under">${subName(sub)}</small>
-    ${show.map((c) => html`<div class="tasktime" key=${c.id}><div class="todo"><button class="item" onClick=${() => tkSet({ open: c.id, step: '' })}><span><b>${c.n}</b>${c.due && html`<small>${L.short(c.due)}, ${leftText(c.due)}</small>`}<${Usual} c=${c}/></span></button>${time(c)}<${StartCard} c=${c}/></div>
+    ${show.map((c) => html`<div class="tasktime" key=${c.id}><div class="todo"><button class="item" onClick=${() => tkSet({ open: c.id, step: '' })}><span><b>${c.n}</b>${c.due && html`<small>${L.short(c.due)}, ${leftText(c.due)}</small>`}<${Usual} c=${c}/><${LeftLine} x=${{ task: c.id }}/></span></button>${time(c)}<${StartCard} c=${c}/></div>
       ${c.steps.map((s) => html`<div class=${'todo sub' + (s.done ? ' done' : '')} key=${s.i}><button class="tick" role="checkbox" aria-checked=${!!s.done} aria-label=${s.n} onClick=${() => tickSub(c, s)}><i><${Icon} n="check" s="16"/></i></button><div class="item"><span>${s.n}${!s.done && html`<${Usual} c=${c} s=${s}/>`}</span></div>${time(c, s.i)}${s.done ? html`<span class="help"></span>` : html`<${StartCard} c=${c} step=${s.i} name=${s.n}/>`}</div>`)}</div>`)}
     ${!list.length && html`<p>No open tasks for this subject.</p>`}${list.length > 6 && html`<button class="link" onClick=${() => studySet({ all: !ST.all })}>${ST.all ? 'Show fewer' : `Show all ${list.length}`}</button>`}
     <form class="add" onSubmit=${add}><input id="study-task" aria-label=${'New task for ' + subName(sub)} placeholder="Read chapter 4" autocomplete="off" value=${ST.task} onInput=${(e) => studySet({ task: e.target.value })}/><button class="line" aria-label="Add this task"><${Icon} n="plus"/></button></form></div>`;
@@ -277,7 +277,7 @@ function Study() {
   if (ST.view === 'Stats') return html`<${StudyStats}/>`;
   const list = studyDay(), r = running(), total = () => studyDur(studied(studyDay()));
   return html`<header class="study"><${StudyViews}><${Arrange} tab="study"/><//><p>${r?.on ? html`<${Ticking} f=${total}/>` : total()} studied today</p></header>
-    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
+    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, count: html`<${Countdown} add/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
 }
 // Each period, the one before it, and how to say it.
 const SPANS = ['Day', 'Week', 'Month', '3 months'];
@@ -323,7 +323,7 @@ function StudyStats() {
     shours: !day && a.n > 0 && html`<div><${Name} i="clock">When you study<//>${a.at ? html`<div class="hoursg" role="img" aria-label="Study time by hour of the day">${a.at.map((v, h) => html`<i key=${h} title=${`${hourName(h)}, ${studyDur(v)}`}><u style=${`height:${v ? Math.max(4, v / top * 100) : 0}%`}></u></i>`)}</div><div class="between">${['00:00', '06:00', '12:00', '18:00', '24:00'].map((h) => html`<small key=${h}>${L.tm(h, true)}</small>`)}</div>` : html`<p>Your best hours show up after five days of studying.</p>`}</div>`,
     slong: !day && sits.length > 0 && html`<div><${Name} i="watch">Longest sittings<//>${sits.slice(0, 5).map((x) => html`<button class="item" key=${x.s} onClick=${() => openStudyDay(x.d)}><${Tone} id=${x.sub}/><span>${subName(x.sub)}<small>${L.when(x.s, t, rollover())}</small></span><b>${studyDur(x.ms)}</b></button>`)}</div>`,
     swith: !day && html`<div><${Name} i="heart">With how you were<//>${a.pairs.length ? html`<ul class="found">${a.pairs.map((p) => html`<li key=${p.on}>${p.on[0].toUpperCase() + p.on.slice(1)}, you studied about ${L.dur(p.a)}, against ${L.dur(p.b)} on other days.<small>${p.na} days against ${p.nb}</small></li>`)}</ul><small style="margin-top:10px">These happened together. That doesn't mean one caused the other.</small>` : html`<p>${mode === 'Week' ? 'Choose a month or more to compare studying with your sleep, mood and energy.' : 'Nothing stands out yet. This needs a couple of weeks of studying and check-ins.'}</p>`}</div>`,
-    sdue: due.length > 0 && html`<div><${Name} i="flag">Coming up<//>${due.map((x) => { const s = bySub(x.sub); return html`<button class="item" key=${x.id} onClick=${() => paint({ due: x.id })}><${Tone} id=${s.id}/><span>${x.n}<small>${x.sub}, due ${L.short(dueDay(x))}, ${leftText(dueDay(x))}</small><small>${studyDur(studied(all.filter((y) => y.sub === s.id && y.d >= week)))} studied in the last 7 days</small></span></button>`; })}</div>`,
+    sdue: due.length > 0 && html`<div><${Name} i="flag">Coming up<//>${due.map((x) => { const s = bySub(x.sub); return html`<button class="item" key=${x.id} onClick=${() => paint({ due: x.id })}><${Tone} id=${s.id}/><span>${x.n}<small>${subName(s.id)}, due ${L.short(dueDay(x))}, ${leftText(dueDay(x))}</small><small>${studyDur(studied(all.filter((y) => y.sub === s.id && y.d >= week)))} studied in the last 7 days</small></span></button>`; })}</div>`,
   };
   return html`<header class="study"><${StudyViews}><${Arrange} tab="stats"/><//><${Pick} label="Period" clear=${false} opts=${SPANS} value=${mode} onPick=${(m) => studySet({ mode: m, off: 0, all: false })}/>
     <div class="between"><p>${title}</p><div class="arrows"><button aria-label="Earlier" title="Earlier" onClick=${() => studySet({ off: off - 1, all: false })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!off} onClick=${() => studySet({ off: off + 1, all: false })}><${Icon} n="right"/></button></div></div>
@@ -334,9 +334,10 @@ function StudyStats() {
 function SubjectDialog() {
   const ref = useRef(), e = ST.subj, on = (p) => studySet({ subj: { ...ST.subj, ...p } }), close = () => ref.current.close();
   useEffect(() => { ref.current.showModal(); }, []);
-  const save = (ev) => { ev.preventDefault(); const n = e.n.trim(); if (e.from) keepSub(e.id, { c: e.c }); else if (n) keepSub(e.id, { n, c: e.c, term: e.term || null }); close(); };
+  const save = (ev) => { ev.preventDefault(); const n = e.n.trim(), sn = e.sn?.trim() || null; if (e.from) keepSub(e.id, { c: e.c, sn }); else if (n) keepSub(e.id, { n, sn, c: e.c, term: e.term || null }); close(); };
   const hide = () => { if (running()?.sub === e.id) finishStudy(); keepSub(e.id, { off: true }); close(); toast('Hidden. Its time stays in your statistics.', () => { Store.put('subjects', e.id, { off: null }); set({ toast: null }); }); };
   return html`<dialog ref=${ref} aria-label="Subject" onClose=${() => studySet({ subj: null })}><form class="stack" onSubmit=${save}>${e.from ? html`<div><h2>${e.n}</h2><small>${[subOf(e.id)?.code, e.term, 'from Notion'].filter(Boolean).join(', ')}</small></div>` : html`<label for="subject-name"><b>Subject</b></label><input id="subject-name" autocomplete="off" value=${e.n} onInput=${(ev) => on({ n: ev.target.value })}/>${terms().length > 0 && html`<label class="between"><span>Semester</span><select id="subject-term" value=${e.term} onChange=${(ev) => on({ term: ev.target.value })}><option value="">Every semester</option>${terms().map((t) => html`<option value=${t}>${t}</option>`)}</select></label>`}`}
+    <label class="stack slim"><span>Short name</span><input id="subject-short" autocomplete="off" maxlength="24" placeholder="Psych 101" value=${e.sn || ''} onInput=${(ev) => on({ sn: ev.target.value })}/><small>Shows instead of the full name around Orbit. Leave it empty for the full one.${e.from ? ' Notion keeps its own.' : ''}</small></label>
     <div><b>Color</b><div class="swatches" role="group" aria-label="Subject color">${COLORS.map((k) => html`<button type="button" key=${k} aria-label=${k} title=${k} aria-pressed=${e.c === k} class="vivid" style=${`--c:${SUBJECT[k]}`} onClick=${() => on({ c: k })}></button>`)}</div></div>
     <button class="main">Save</button><div class="two"><button type="button" class="line" onClick=${hide}>Hide</button><button type="button" class="line" onClick=${close}>Cancel</button></div></form></dialog>`;
 }
@@ -357,7 +358,7 @@ function StudyDialog() {
     Store.put('studies', e.id || uid(), { sub: keepSub(e.sub), s, e: end, d: L.appDay(s, rollover()), t: s, ...(e.id ? {} : { g: uid() }), ...(e.task ? { task: e.task, step: e.step || null, ...(e.was?.task === e.task && (e.was.step || '') === e.step ? workNames(e.was) : workNames({ task: e.task, step: e.step })) } : { task: null, step: null, tn: null, sn: null }) }); close();
   };
   const drop = () => { const { id, ...doc } = e.was; close(); Store.remove('studies', id); toast('Deleted', () => { Store.put('studies', id, doc); set({ toast: null }); }); };
-  return html`<dialog ref=${ref} aria-label="Study session" onClose=${() => studySet({ edit: null })}><form class="stack" onSubmit=${save}><label class="between"><b>Subject</b><select id="study-sub" value=${e.sub} onChange=${(ev) => on({ sub: ev.target.value, task: '', step: '' })}>${list.map((x) => html`<option value=${x.id}>${x.n}</option>`)}</select></label>
+  return html`<dialog ref=${ref} aria-label="Study session" onClose=${() => studySet({ edit: null })}><form class="stack" onSubmit=${save}><label class="between"><b>Subject</b><select id="study-sub" value=${e.sub} onChange=${(ev) => on({ sub: ev.target.value, task: '', step: '' })}>${list.map((x) => html`<option value=${x.id}>${subName(x.id)}</option>`)}</select></label>
     ${(jobs.length > 0 || gone) && html`<label class="between"><span>Task</span><select id="study-job" value=${e.task} onChange=${(ev) => on({ task: ev.target.value, step: '' })}><option value="">None</option>${gone && html`<option value=${e.task}>${e.was?.tn || 'Earlier task'}</option>`}${jobs.map((c) => html`<option value=${c.id}>${c.n}</option>`)}</select></label>`}${job?.steps.length > 0 && html`<label class="between"><span>Subtask</span><select id="study-step" value=${e.step} onChange=${(ev) => on({ step: ev.target.value })}><option value="">None</option>${job.steps.map((y) => html`<option value=${y.i}>${y.n}</option>`)}</select></label>`}
     <label class="between"><span>Date</span><input id="study-date" class="date" type="date" max=${L.dayIn(Date.now(), clockZone())} value=${e.d} onInput=${(ev) => on({ d: ev.target.value })}/></label>
     <label class="between"><span>From</span><${TimeBox} id="study-from" value=${e.from} on=${(v) => on({ from: v })}/></label><label class="between"><span>To</span><${TimeBox} id="study-to" value=${e.to} on=${(v) => on({ to: v })}/></label>

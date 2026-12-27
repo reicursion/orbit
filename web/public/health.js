@@ -28,7 +28,8 @@ function readEnergy(t) {
   const w = m[1], both = w.includes(',') && w.includes('.'), v = parseFloat(both ? w.lastIndexOf(',') > w.lastIndexOf('.') ? w.replace(/\./g, '').replace(',', '.') : w.replace(/,/g, '') : w.replace(/,(?=\d{3}$)/, '').replace(',', '.')), u = m[2].toLowerCase(), n = Math.round(/^kj|^kilojoule/.test(u) ? v / 4.184 : /^j/.test(u) ? v / 4184 : v);
   return n > 0 && n <= 10000 ? n : null;
 }
-function readHealth({ sleep, workouts, weight }, near, rollover, mins) {
+// flow: one { d, v } for each date, up to two years back. The iPhone app sends it, and takes off what is gone from Health.
+function readHealth({ sleep, workouts, weight, flow }, near, rollover, mins) {
   const out = {}, days = [...Array(HEALTH_DAYS)].map((_, n) => L.addDays(near, -n)), dayOf = (m) => new Date(m * 6e4).toISOString().slice(0, 10), of = (d) => out[d] ||= {}, split = (t) => String(t || '').split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((p) => p.length > 1);
   const night = split(sleep).map(([a, b, v = '']) => ({ s: healthTime(a, near), e: healthTime(b, near), v: v.toLowerCase() })).filter((x) => x.s !== null && x.e > x.s && x.e - x.s < 1440).sort((a, b) => a.s - b.s), groups = [];
   // A gap of more than two hours starts another sleep. Each one belongs to the date you woke up.
@@ -53,6 +54,7 @@ function readHealth({ sleep, workouts, weight }, near, rollover, mins) {
     if (kg >= 20 && kg <= 400 && days.includes(d) && !(of(d).ws > s)) Object.assign(of(d), { wt: kg, ws: s });
   });
   for (const d in out) { delete out[d].ws; if (!Object.keys(out[d]).length) delete out[d]; }
+  (Array.isArray(flow) ? flow : []).forEach((x) => { if (['spot', 'some', 'light', 'medium', 'heavy'].includes(x?.v) && /^\d{4}-\d\d-\d\d$/.test(x.d) && x.d >= L.addDays(near, -730) && x.d <= near) of(x.d).pf = x.v; });
   return out;
 }
 // What to change on a day. Anything typed or unticked by hand stays, and a night that was sent half-finished may still grow.
@@ -63,6 +65,8 @@ function healthPatch(x, got) {
   const pair = (y) => `${y.bt || ''} ${y.wu || ''}`;
   if (got.bt && ((x.bt == null && x.wu == null && x.sth == null) || (x.sth != null && x.sth === pair(x) && pair(got) !== pair(x) && got.sleep >= (x.slh || 0)))) Object.assign(p, { bt: got.bt, wu: got.wu, sth: pair(got) });
   if (got.wt && ((x.wt == null && x.wth == null) || (x.wth != null && x.wth === x.wt && got.wt !== x.wt))) Object.assign(p, { wt: got.wt, wth: got.wt });
+  if (got.pf && got.pf !== x.pfh && (x.pf == null || x.pf === x.pfh)) Object.assign(p, { pf: got.pf, pfh: got.pf });
+  // One you changed or took off here stays yours.
   Object.keys(BURNS).forEach((k) => {
     if (got[k] && !x[k + 'h']) p[k + 'h'] = true; // Health sent this one, for the Synced data list
     if (got[k] && x[k] === undefined) p[k] = true;

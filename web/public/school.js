@@ -95,7 +95,16 @@ function overlay(tabs, queue) {
   if (!queue.length) return tabs;
   return tabs.map((t) => { const mine = queue.filter((q) => q.tab === t.n); if (!mine.length) return t; const v = t.v.map((r) => [...r]); mine.forEach((q) => q.w.forEach((x) => { v[x.r][x.c] = x.v; })); return { ...t, v }; });
 }
-if (typeof module !== 'undefined') module.exports = { readTerms, coursesIn, gpaOf, honorOf, planOrder, readCalcs, calcOf, letterOf, rowCells, courseOp, overlay, needsOf, whyNotThere, finishedTerm, undoOp };
+// The average you'd need in the courses left to end with a GPA. A course that already has a grade in either tab isn't left.
+function neededFor(goal, final, plan) {
+  const g = gpaOf(coursesIn(final)), key = (x) => x.code || x.n, done = new Set([...coursesIn(final), ...coursesIn(plan)].filter((x) => x.g).map(key)), left = new Map();
+  [...coursesIn(plan), ...coursesIn(final)].forEach((x) => { if (!x.g && x.u > 0 && !done.has(key(x))) left.set(key(x), x.u); });
+  const u = [...left.values()].reduce((a, b) => a + b, 0), points = (g.gpa || 0) * g.u; if (!u) return { u: 0, n: 0, gpa: g.gpa };
+  return { u, n: left.size, gpa: g.gpa, need: (goal * (g.u + u) - points) / u, best: (points + 4 * u) / (g.u + u) };
+}
+// The lowest letter that reaches a point average.
+const letterFor = (p) => LETTERS.map(([l]) => l).filter((l) => POINTS[l] >= p - 1e-9).pop();
+if (typeof module !== 'undefined') module.exports = { neededFor, letterFor, readTerms, coursesIn, gpaOf, honorOf, planOrder, readCalcs, calcOf, letterOf, rowCells, courseOp, overlay, needsOf, whyNotThere, finishedTerm, undoOp };
 
 // ---- Talking to the sheet, through the Google script
 const GR = { mode: 'Final', open: null, busy: false, bad: '', note: '', url: '', at: 0, data: undefined, seen: {} };
@@ -139,6 +148,11 @@ const two2 = (n) => (Math.round(n * 100) / 100).toFixed(2), gradesOpen = (x) => 
 const Ranges = ({ kind, g }) => { const h = honorOf(kind, g); return html`<div class="ranges">${HONORS[kind].map(([n, a, b]) => html`<span key=${n} class=${n === h ? 'on' : ''}>${n}<small>${two2(a)} to ${two2(b)}</small></span>`)}</div>`; };
 const CourseRow = ({ x }) => html`<button class="item course" onClick=${() => gradesOpen(x)}><span>${x.n || x.code}<small>${[x.n && x.code, x.u && some(x.u, 'unit')].filter(Boolean).join(', ')}</small></span><b>${x.g || '–'}</b></button>`;
 const GradeViews = () => html`<div class="gradeviews"><${Pick} icons label="Which grades" clear=${false} opts=${['Final', 'What if', 'Calculator']} value=${GR.mode} onPick=${(mode) => { grSet({ mode }); toTop(); }}/></div>`;
+function GoalCard({ v }) {
+  const goal = school().goal, x = L.has(goal) && neededFor(goal, v.final, v.plan), check = (t) => { if (!t.trim()) return null; const n = L.number(t); return n > 0 && n <= 4 ? n : undefined; };
+  const say = !x ? 'Type the GPA you want to end with.' : !x.u ? 'No courses are left without a grade.' : x.need > 4 ? `That's out of reach with the ${x.u} units left. The highest you can end with is ${two2(x.best)}.` : x.need <= 1 ? `Passing the ${some(x.n, 'course')} left is enough.` : `You need an average of ${two2(x.need)} in the ${some(x.n, 'course')} left, ${x.u} units. That's about ${/^[AF]/.test(letterFor(x.need)) ? 'an' : 'a'} ${letterFor(x.need)} in each.`;
+  return html`<div id="gpa-goal"><label class="between"><b>GPA I want</b><${Auto} id="goal-gpa" class="short" inputmode="decimal" placeholder="3.50" autocomplete="off" value=${L.has(goal) ? two2(goal) : null} check=${check} save=${(n) => saveSchool({ goal: n })}/></label><p role="status">${say}</p></div>`;
+}
 function Grades() {
   const id = sheetId(), v = sheetView(), what = GR.mode === 'What if', sums = GR.mode === 'Calculator', now = term(), key = now === 'All' ? null : termKey(now);
   useEffect(() => { if (Date.now() - (GR.tried || 0) > 60000) syncSheet(); }, [id, GR.mode]);
@@ -152,7 +166,7 @@ function Grades() {
   if (what) return head(html`<${WhatIf} v=${v} status=${status}/>`);
   const all = gpaOf(coursesIn(blocks)), shown = blocks.filter((b) => (!key || b.key === key) && (key || b.rows.some((x) => x.full))), one = key && shown[0] && gpaOf(coursesIn(shown));
   return head(html`<div class="cols"><section><${GradeViews}/>
-      <div class="card gpa"><small>Current GPA</small><strong>${all.gpa === null ? '–' : two2(all.gpa)}</strong><small>${all.u} graded of ${all.all} units</small></div>
+      <div class="card gpa"><small>Current GPA</small><strong>${all.gpa === null ? '–' : two2(all.gpa)}</strong><small>${all.u} graded of ${all.all} units</small></div><${GoalCard} v=${v}/>
       <div><b>Latin honors</b><${Ranges} kind="all" g=${all.gpa}/></div>
       ${one && html`<div><b>Dean's list, ${now}</b><small>${one.gpa === null ? 'No grades in this semester yet.' : `GPA ${two2(one.gpa)} from ${one.u} units`}</small><${Ranges} kind="term" g=${one.gpa}/></div>`}${status}</section>
     <section>${shown.map((b) => { const g = gpaOf(coursesIn([b])); return html`<div key=${b.key} data-term=${b.key}><div class="between tight"><b>${termName(b.key)}</b><small>${g.all} units${g.gpa === null ? '' : `, GPA ${two2(g.gpa)}`}</small></div>${b.rows.filter((x) => x.full).map((x) => html`<${CourseRow} key=${x.r} x=${x}/>`)}${!g.all && html`<p>No courses here yet.</p>`}<button class="link" onClick=${() => grSet({ open: { add: true, tab: v.tab.final, r: -1, c: b.key } })}>Add a course</button></div>`; })}${!shown.length && html`<p>This semester isn't in your sheet.</p>`}</section></div>`);
