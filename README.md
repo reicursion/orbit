@@ -404,7 +404,7 @@ Orbit can fill in sleep, weight and workouts. It never changes what you typed yo
 
 It shows the same Orbit and adds what a website can't do:
 
-- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them.
+- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them.
 - **Apple Health**, read directly.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
@@ -412,7 +412,8 @@ It shows the same Orbit and adds what a website can't do:
 
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
 2. Turn on the ones you want and set their times.
-3. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
+3. For classes, type the room as the event's place in your calendar. **Classes and events with a place** then reminds you before it starts and shows the room. Pick how long before. Events without a place are skipped.
+4. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
 
 > [!IMPORTANT]
 > Open the app at least once a week, because reminders are only set about a week ahead.

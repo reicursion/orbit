@@ -84,7 +84,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         if response.actionIdentifier == "taken" {
             Waiting.add(kind)
         } else {
-            let tab = ["break": "study", "atome": "money", "due": "calendar"][kind] ?? "today"
+            let tab = ["break": "study", "atome": "money", "due": "calendar", "place": "calendar"][kind] ?? "today"
             Waiting.add("open", ["tab": tab])
         }
         completionHandler()

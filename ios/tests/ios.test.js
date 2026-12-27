@@ -29,6 +29,12 @@ await p.click('#rm-test');await wait(()=>/5 seconds/.test(document.getElementByI
 await E(()=>document.getElementById('ios').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-set.png'});
 {const put=(v)=>E(v=>{const i=[...document.querySelectorAll('#ios input[type=time]')][0];i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))},v);
 for(const [v,first,last] of [['08:00','00:15','08:00'],['22:00','14:15','21:00'],['04:30','20:45','21:00'],['12:00','04:15','12:00']]){await put(v);const g=await E(()=>OrbitApp.plan().list.filter(x=>x.id.startsWith('again-meds')).map(x=>x.at));const all=await E(()=>{const o=[];for(let n=Date.parse('2026-12-27T04:00:00Z');n<Date.parse('2026-12-28T10:00:00Z');n+=9e5)for(const x of OrbitApp.plan(n).list)if(x.id.startsWith('again-meds')&&x.at-n<9e5&&x.at>=n)o.push(new Date(x.at).toISOString().slice(11,16));return [...new Set(o)]});console.log(v,all.length,all[0],all.at(-1));A(all.includes(first)&&all.includes(last),v+' '+all)}}
+// classes: the room, only with a place, never all-day, hidden or past
+{await E(()=>{const s=Date.parse('2026-12-28T21:00:00+08:00'),ev=(id,o)=>({id,cal:'c1',n:id,s,e:s+54e5,...o});window.was=[Link.on,Link.view];const old=Link.view();Link.on=()=>true;Link.view=()=>({...old,events:[ev('Statistics',{loc:' B204 '}),ev('No room',{}),ev('Whole day',{all:true,loc:'Hall'}),ev('Call',{loc:'https://meet.example/x'}),ev('Late',{loc:'B1',s:s+9*864e5}),ev('Past',{loc:'B1',s:s-5*864e5})]})});
+let c=get(await E(()=>OrbitApp.plan()),'place-');A.deepEqual(c.map(x=>[x.title,x.body]),[['Statistics','In 15 min, B204'],['Call','In 15 min, Online']]);A.equal(new Date(c[0].at).toISOString(),'2026-12-28T12:45:00.000Z');
+await p.selectOption('#rm-place-min','60');c=get(await E(()=>OrbitApp.plan()),'place-');A.equal(c[0].body,'In 1 hour, B204');A.equal(new Date(c[0].at).toISOString(),'2026-12-28T12:00:00.000Z');
+await E(()=>document.getElementById('rm-place').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-place.png'});
+await p.click('#rm-place');A.equal(get(await E(()=>OrbitApp.plan()),'place-').length,0);await E(()=>{[Link.on,Link.view]=was})}
 await p.click('[data-set="ios-remind"] button.item');
 // health
 await p.click('[data-set="ios-health"] button.item');await p.click('#ios-health');await wait(()=>Store.data.days.get('2026-12-26')?.sleep&&Store.data.days.get('2026-12-25')?.lift,'health');

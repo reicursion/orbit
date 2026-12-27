@@ -9,7 +9,7 @@
   const ready = () => Store.state === 'ready';
 
   // ---- Reminders. Kept on this device, so an iPad doesn't repeat what the iPhone already said.
-  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, billAt: '13:00', timers: true });
+  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: true, placeMin: 15, billAt: '13:00', timers: true });
   let allowed = 'unknown', last = '', set1 = null, tested = '';
   // The moment a clock shows a time on a date, in the zone Orbit's days follow.
   function moment(date, hm, z) {
@@ -44,6 +44,11 @@
       [[-3, 'in 3 days'], [-1, 'tomorrow'], [0, 'today']].forEach(([by, say]) => add('atome', `atome-${b.to}${by}`, moment(L.addDays(b.due, by), R.billAt, zone()), `Your Atome bill is due ${say}.`));
     });
     if (R.due && Link.on()) openDue().forEach((y) => { const d = dueDay(y); if (d) add('due', 'due-' + y.id, moment(L.addDays(d, -1), R.billAt, zone()), `${y.n} is due tomorrow.`); });
+    if (R.place && Link.on()) shownEvents().forEach((e) => {
+      const loc = String(e.loc || '').trim(), at = e.s - R.placeMin * 6e4; if (e.all || !loc || at > now + 8 * 864e5) return;
+      const where = /^https?:/i.test(loc) ? 'Online' : loc.length > 80 ? loc.slice(0, 79) + '…' : loc;
+      add('place', `place-${e.cal}-${e.id}-${e.s}`, at, `In ${R.placeMin === 60 ? '1 hour' : R.placeMin + ' min'}, ${where}`, e.n || 'Orbit');
+    });
     if (R.timers) {
       const r = onBreak(), ten = tenNow(), off = breakPrefs().off || [];
       if (r) BREAKS.filter((n) => !off.includes(n)).forEach((n) => add('break', 'break-' + n, r.p + n * 6e4, `${breakText(n)}.`));
@@ -138,6 +143,7 @@
     ${(R.meds || R.vit) && html`<label class="between"><span>Remind again until logged</span><select id="rm-every" value=${R.every} onChange=${(e) => change({ every: +e.target.value })}>${[[0, 'No'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>${!!R.every && html`<small>Stops when you log it, after 8 hours, or at 05:00.</small>`}`}
     <${Turn} id="rm-check" t="Check-in" k="check"/>${R.check && html`<${At} k="checkAt"/>`}
     <${Turn} id="rm-atome" t="Atome bill, 3 days, 1 day and the day itself" k="atome"/><${Turn} id="rm-due" t="Deadlines, the day before" k="due"/>${(R.atome || R.due) && html`<${At} t="Bills and deadlines at" k="billAt"/>`}
+    <${Turn} id="rm-place" t="Classes and events with a place" k="place"/>${R.place && html`<label class="between"><span>How long before</span><select id="rm-place-min" value=${R.placeMin} onChange=${(e) => change({ placeMin: +e.target.value })}>${[5, 10, 15, 30, 60].map((n) => html`<option value=${n}>${n === 60 ? '1 hour' : n + ' min'}</option>`)}</select></label><small>${Link.on() ? "Shows the room or place from your calendar. Events without one don't get a reminder." : 'Connect Google Calendar in Settings first.'}</small>`}
     <${Turn} id="rm-timers" t="Breaks and the 10-minute timer" k="timers"/>
     <button class="line full" id="rm-test" onClick=${test}>Send a test</button>${tested && html`<small role="status">${tested}</small>`}${nextText() && html`<p id="rm-next">${nextText()}</p>`}
     <small>If the test doesn't show, check that no Focus is on, like Sleep or Do Not Disturb. Times follow ${zoneName(zone())}. What you already logged is skipped. If you log it on another device, open Orbit here so this ${device} knows.</small>`;
@@ -147,7 +153,7 @@
   try {
     const tab = TABS.find((t) => t[0] === 'settings'), was = tab[3];
     tab[3] = function SettingsHere() {
-      const v = was(), n = ['meds', 'vit', 'check', 'atome', 'due'].filter((k) => R[k]).length;
+      const v = was(), n = ['meds', 'vit', 'check', 'atome', 'due', 'place'].filter((k) => R[k]).length;
       const mine = html`<div class="cols one" id="ios"><section><div class="setgroup"><h2>Orbit on this ${device}</h2><${SetLine} k="ios-remind" i="bell" t="Reminders" say=${n ? `${n} on` : 'Off'}><${Reminders}/><//><${SetLine} k="ios-health" i="pulse" t="Apple Health, direct" say=${H.on ? 'On' : 'Off'}><${HealthDirect}/><//></div></section></div>`;
       return Array.isArray(v) ? [v[0], mine, ...v.slice(1)] : [mine, v];
     };
