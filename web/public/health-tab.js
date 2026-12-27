@@ -1,5 +1,6 @@
 // The Health tab: food, workouts, sleep and mental health. Food lives in food.js, mental health in mind.js.
-const HealthViews = () => html`<div class="views5"><${Pick} top icons label="Health view" clear=${false} opts=${['Food', 'Workouts', 'Sleep', 'Period', 'Mental']} value=${S.hv} onPick=${(hv) => set({ hv, fw: 0, fs: 0, eatD: '', so: 0, at: '', msg: '' })}/></div>`;
+const HEALTHVIEWS = ['Food', 'Workouts', 'Sleep', 'Period', 'Mental'];
+const HealthViews = () => html`<div class="views5"><${Pick} top icons label="Health view" clear=${false} opts=${viewsOn(HEALTHVIEWS)} value=${S.hv} onPick=${(hv) => set({ hv, fw: 0, fs: 0, eatD: '', so: 0, at: '', msg: '' })}/></div>`;
 const Health = () => S.hv === 'Workouts' ? html`<${Workouts}/>` : S.hv === 'Sleep' ? html`<${SleepPage}/>` : S.hv === 'Period' ? html`<${PeriodPage}/>` : S.hv === 'Mental' ? html`<${Mind}/>` : html`<${Food}/>`;
 const Steps2 = ({ what, off, move }) => html`<button aria-label=${what + ' before'} title=${what + ' before'} onClick=${() => move(off - 1)}><${Icon} n="left"/></button><button aria-label=${what + ' after'} title=${what + ' after'} disabled=${!off} onClick=${() => move(off + 1)}><${Icon} n="right"/></button>`;
 

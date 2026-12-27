@@ -7,7 +7,7 @@ const aheadOf = (list, now) => list.filter((x) => x.d >= now).sort((a, b) => a.d
 if (typeof module !== 'undefined') module.exports = { aheadOf, daysTo };
 
 const CD = { edit: null, bad: '' }, cdSet = (p) => { Object.assign(CD, p); draw(); };
-const countList = () => Store.data.prefs.get('countdown')?.list || [], countdowns = () => aheadOf(countList(), L.calDay(Date.now()));
+const countList = () => Store.data.prefs.get('countdown')?.list || [], countdowns = () => featureOn('countdown') ? aheadOf(countList(), L.calDay(Date.now())) : [];
 // Saving also clears out the ones that passed more than a month ago.
 const saveCounts = (list) => { const old = L.addDays(L.calDay(Date.now()), -31); Store.put('prefs', 'countdown', { list: list.filter((x) => x.d >= old), t: Date.now() }); };
 const openCount = (x) => cdSet({ bad: '', edit: x ? { i: x.id, n: x.n, d: x.d, tm: x.tm ? L.tm(x.tm) : '', sub: x.sub || '' } : { n: '', d: '', tm: '', sub: '' } });

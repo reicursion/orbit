@@ -50,7 +50,7 @@ const Cash = ({ s = 18 }) => html`<svg class="atome cash" aria-hidden="true" wid
 const PAY = { Atome, MariBank, GCash, Cash };
 const Name = ({ i, h = '', children }) => html`<span class=${'name' + (i === 'moon' ? ' night' : '') + h}><${Icon} n=${i} s="18"/>${children}</span>`;
 // The icon beside each name on the switches at the top of a tab.
-const VIEW = { Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Find: 'search', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop',  Final: 'final', 'What if': 'idea', Calculator: 'calc' };
+const VIEW = { Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Find: 'search', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop', Bucket: 'bucket', Checklists: 'list', Dates: 'gift', Final: 'final', 'What if': 'idea', Calculator: 'calc' };
 // Energy to anxiety each have a color, from palest at 0 to strongest at 5. The stylesheet holds the colors.
 const RATED = { mood: 'smile', sleep: 'moon', en: 'bolt', fa: 'battery', ir: 'flame', ax: 'wave', active: 'gym', spent: 'wallet' }, level = (k, v) => ({ class: `lv k-${k}`, style: `--v:${Math.round(v * 13)}%` });
 const Rated = ({ k, s = 18 }) => html`<span class=${`lvi k-${k}`}><${Icon} n=${RATED[k]} s=${s}/></span>`;
@@ -137,6 +137,7 @@ function Suggest({ id, col, value, onText, onPick, note, ...rest }) {
 // Bills used to be saved under the 19th.
 const billPaid = (b) => (Store.data.bills.get(b.to) || Store.data.bills.get(L.addDays(b.to, 1)))?.paid;
 function atomeDue() {
+  if (!featureOn('money')) return null;
   const cal = L.calDay(Date.now()), b = L.bill(cal, -1), a = L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b)));
   return a > 0 && cal >= L.addDays(b.due, -5) && !billPaid(b) ? { ...b, a, cal } : null;
 }
@@ -168,7 +169,7 @@ function Today() {
   const lowButton = html`<button class="lowkey" aria-pressed=${!!x.low} aria-label="Low-energy day" title=${x.low ? 'Show everything' : 'Low-energy day'} onClick=${() => putDay(d, { low: x.low ? null : true })}><${Icon} n="battery" s="20"/></button>`;
   const left = onlyLeft();
   const only = html`<label class="check1 leftbar" title="Only what's left"><input id="only-left" type="checkbox" role="switch" aria-label="Only what's left" checked=${left} onChange=${(e) => { LEFT.hold = null; Store.put('prefs', 'main', { left: e.target.checked || null, t: Date.now() }); }}/><${Icon} n="filter"/><span>Only what's left</span></label>`;
-  const bar = html`<${DayBar} title=${now ? 'Today' : 'Past day'} left=${only} low=${html`${lowButton}<${DayPick}/>`} more=${html`<${Arrange} tab="today"/>`}/><${TodayDays} d=${d}/>${now && allFilled() && html`<p class="alldone" role="status"><${Icon} n="check" s="17"/>All done for today</p>`}`;
+  const bar = html`<${DayBar} title=${now ? 'Today' : 'Past day'} left=${only} low=${html`${now && html`<${CalmButton}/>`}${lowButton}<${DayPick}/>`} more=${html`<${Arrange} tab="today"/>`}/><${TodayDays} d=${d}/>${now && allFilled() && html`<p class="alldone" role="status"><${Icon} n="check" s="17"/>All done for today</p>`}`;
   if (LEFT.d !== d) Object.assign(LEFT, { d, hold: null });
   const folded = foldText(d, x, foods, bought), fold = (k, card) => !left || !(k in FOLDS) || !card ? card : html`<${Fold} key=${k + d} k=${k} say=${folded[k]} d=${d} x=${x} now=${now}>${card}<//>`;
   if (x.low && S.full !== d) {
@@ -178,7 +179,7 @@ function Today() {
       ${due > 0 && html`<small>${due} ${due === 1 ? 'thing is' : 'things are'} due, for when you're ready.</small>`}<button class="line full" onClick=${() => putDay(d, { low: null })}>Show everything</button></section></div>`;
   }
   const cards = {
-    brief: now && html`<${ResetCard}/><${Brief} x=${x}/>`, count: now && html`<${Countdown}/>`, lists: now && html`<${PinnedList}/>`, signs: now && html`<${SignsCard}/>`,
+    brief: now && html`<${ResetCard}/><${Brief} x=${x}/>`, leave: now && html`<${LeaveCard}/>`, count: now && html`<${Countdown}/>`, lists: now && html`<${PinnedList}/>`, signs: now && html`<${SignsCard}/>`,
     plans: html`<${Plans} d=${d} now=${now}/>`, tomorrow: html`<${Tomorrow} now=${now}/>`,
     sleep: html`<${Sleep} key=${d} d=${d} x=${x}/>`, meds: html`<${Dose} k="meds" t="Daily meds" i="pill" d=${d} x=${x}/>`, vit: html`<${Dose} k="vit" t="Vitamins" i="leaf" d=${d} x=${x}/>`, adhd: html`<${Adhd} d=${d} x=${x} now=${now}/>`,
     weight: html`<div class="between"><div><${Name} i="scale">Weight<//><small>${L.has(x.wth) && x.wth === x.wt ? 'From Apple Health' : 'Only when you want to'}</small></div>
@@ -478,23 +479,29 @@ function Lock() {
 let sound = null;
 // It lives with your account, so every device shows it. A device rings only if Orbit is open there when it ends.
 const tenNow = () => { const t = Store.data.prefs.get('timer'); return t?.end && Date.now() - t.end < 6 * 36e5 ? t : null; };
-const setTimer = (t) => Store.put('prefs', 'timer', { id: null, text: null, end: null, ...t, t: Date.now() });
+const setTimer = (t) => Store.put('prefs', 'timer', { id: null, text: null, end: null, min: null, ...t, t: Date.now() });
 const wakeSound = () => { try { sound = sound || new (window.AudioContext || window.webkitAudioContext)(); sound.resume(); } catch { /* works without sound */ } };
 // Browsers only allow sound after a tap, so any tap while it runs gets this device ready.
 addEventListener('pointerdown', () => { if (Store.state === 'ready' && (tenNow() || running())) wakeSound(); });
-function startTimer(id, text) {
-  wakeSound(); setTimer({ id, text, end: Date.now() + 600000 });
+// min: how long, ten minutes unless it says otherwise.
+function startTimer(id, text, min = 10) {
+  wakeSound(); setTimer({ id, text, end: Date.now() + min * 6e4, min: min === 10 ? null : min });
 }
 function ring(note = 660, loud = 0.15) {
   try { [0, 0.35].forEach((at) => { const o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime + at; o.frequency.value = note; g.gain.setValueAtTime(loud, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3); o.connect(g).connect(sound.destination); o.start(t); o.stop(t + 0.3); }); } catch { /* works without sound */ }
 }
+// Ends it, and ticks off the to-do or plan it was for.
+function endTimer(t) {
+  const col = Store.data.notes.has(t.id) ? 'notes' : Store.data.plans.has(t.id) ? 'plans' : null; setTimer(null); if (!col) return;
+  Store.put(col, t.id, { done: Date.now() }); toast('Done', () => { Store.put(col, t.id, { done: null }); set({ toast: null }); });
+}
+const clockLeft = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 function Timer({ t }) {
   const [, tick] = useState(0), left = Math.max(0, Math.ceil((t.end - Date.now()) / 1000));
   useEffect(() => { const every = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(every); }, []);
   useEffect(() => { if (!left && Date.now() - t.end < 60000 && keep.get('rang') !== t.end) { keep.set('rang', t.end); ring(); } }, [left]);
-  const done = () => { const n = Store.data.notes.get(t.id); setTimer(null); if (n) { Store.put('notes', t.id, { done: Date.now() }); toast('Done', () => { Store.put('notes', t.id, { done: null }); set({ toast: null }); }); } };
-  return html`<div class="timer" role="timer"><div class="between"><span>${left ? t.text : "That's 10 minutes. Nice work."}</span><b>${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}</b></div>
-    <div class="row">${!left && html`<button onClick=${() => startTimer(t.id, t.text)}>10 more</button>`}<button onClick=${done}>Task done</button><button onClick=${() => setTimer(null)}>${left ? 'Stop' : 'Enough for now'}</button></div></div>`;
+  return html`<div class="timer" role="timer"><div class="between"><span>${left ? t.text : `That's ${t.min || 10} minutes. Nice work.`}</span><b>${clockLeft(left)}</b></div>
+    <div class="row">${!left && html`<button onClick=${() => startTimer(t.id, t.text, t.min || 10)}>${t.min || 10} more</button>`}<button onClick=${() => endTimer(t)}>Task done</button><button onClick=${() => setTimer(null)}>${left ? 'Stop' : 'Enough for now'}</button></div></div>`;
 }
 async function leave() {
   const ok = await Store.signOut(() => { Link.clear(); keep.set('pin', null); keep.set('face', null); keep.set('sheet', null); });
@@ -569,13 +576,14 @@ function Due({ t }) {
   const list = dueList(t);
   return list.length > 0 && html`<div><${Name} i="todo">For today<//>${list.map(Note)}</div>`;
 }
-function CaughtTab() { return html`<header><div class="between"><h1>Bucket</h1><${Arrange} tab="caught"/></div><${Pick} top tight label="Bucket view" clear=${false} opts=${['Bucket', 'Checklists', 'Dates']} value=${S.cv} onPick=${(cv) => set({ cv })}/>${S.cv === 'Bucket' && html`<p>Sorted for you. Tap anything to move it or change it.</p>`}</header><div class="cols one">${S.cv === 'Checklists' ? html`<${Checklists}/>` : S.cv === 'Dates' ? html`<${DatesPage}/>` : html`<${Caught} all/>`}</div>`; }
+const BUCKETVIEWS = ['Bucket', 'Checklists', 'Dates'];
+function CaughtTab() { return html`<header><div class="between"><h1>Bucket</h1><${Arrange} tab="caught"/></div>${viewsOn(BUCKETVIEWS).length > 1 && html`<div class="views5"><${Pick} top icons label="Bucket view" clear=${false} opts=${viewsOn(BUCKETVIEWS)} value=${S.cv} onPick=${(cv) => set({ cv })}/></div>`}${S.cv === 'Bucket' && html`<p>Sorted for you. Tap anything to move it or change it.</p>`}</header><div class="cols one">${S.cv === 'Checklists' ? html`<${Checklists}/>` : S.cv === 'Dates' ? html`<${DatesPage}/>` : html`<${Caught} all/>`}</div>`; }
 function Caught({ all: every }) {
   const q = S.q.trim().toLowerCase(), now = today(), all = rows('notes').sort(byTime).map(sorted), hit = all.filter((n) => n.n.toLowerCase().includes(q));
   const done = hit.filter((n) => n.is.done).sort((a, b) => b.done - a.done), shown = GROUPS.filter((g) => q || every || g[0] !== 'ask').map(([k, t, i]) => ({ k, t, i, list: hit.filter((n) => n.is.kind === k && !n.is.done && (q || every || !(n.is.due && n.is.due <= now))) })).filter((g) => g.list.length);
   shown.forEach((g) => { if (g.k === 'todo' || g.k === 'buy') g.list.sort((a, b) => Sorter.order({ ...a.is, t: a.t }, { ...b.is, t: b.t })); });
   return html`<section id="notes">${!every && html`<div><h2>Bucket</h2><p>Sorted for you. Tap anything to move it or change it.</p></div>`}<input id="search" type="search" aria-label="Search your Bucket" placeholder="Search, keys" value=${S.q} onInput=${(e) => set({ q: e.target.value })}/>
-    ${shown.map((g) => html`<div class="group" key=${g.k} data-group=${g.k}><h3 class=${hue('bucket', g.k).trim() || null}><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.list.length}</small></h3>${g.list.slice(0, 200).map(Note)}</div>`)}
+    ${shown.map((g) => html`<div class="group" key=${g.k} data-group=${g.k}><h3 class=${hue('bucket', g.k).trim() || null}><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.list.length}</small></h3>${g.k === 'todo' && !q && html`<${PickOne}/>`}${g.list.slice(0, 200).map(Note)}</div>`)}
     ${done.length > 0 && html`<div class="group" data-group="done"><button class="line full" aria-expanded=${S.moreDone} onClick=${() => set({ moreDone: !S.moreDone })}><${Icon} n="check" s="18"/>${S.moreDone ? 'Hide done' : 'Show done, ' + done.length}</button>${S.moreDone && done.slice(0, 100).map(Note)}</div>`}
     ${!hit.length && html`<p>${all.length ? 'Nothing matches that.' : 'Type a thought in the “Catch it” box and it lands here, already sorted. Try “call mom tomorrow” or “buy shampoo”.'}</p>`}</section>`;
 }
@@ -615,7 +623,7 @@ function Editor() {
 const TABS = [['today', 'Today', 'sun', Today], ['study', 'Study', 'book', Study], ['calendar', 'Calendar', 'cal', Calendar], ['money', 'Money', 'wallet', Money], ['health', 'Health', 'pulse', Health], ['back', 'Look back', 'chart', Back], ['caught', 'Bucket', 'bucket', CaughtTab], ['me', 'Profile', 'me', Profile], ['settings', 'Settings', 'sliders', Settings]], PAGES = [...TABS, ['meds', 'My meds', 'pill', Meds]];
 const Toast = () => S.toast && html`<div class="toast" role="status"><span>${S.toast.text}</span>${S.toast.undo && html`<button onClick=${S.toast.undo}>Undo</button>`}</div>`;
 function App() {
-  L.setWeek(Store.data.prefs.get('main')?.week ?? 1); L.setZone(zone()); L.setClock(clockZone()); L.setTwelve(Look.clock === '12');
+  settleViews(); L.setWeek(Store.data.prefs.get('main')?.week ?? 1); L.setZone(zone()); L.setClock(clockZone()); L.setTwelve(Look.clock === '12');
   if (Store.state === 'ready') Link.use(Store.data.prefs.get('link'));
   const due = Store.state === 'ready' ? urgentCount() : 0;
   const View = PAGES.find((t) => t[0] === S.tab)[3], st = Store.state;
@@ -628,7 +636,7 @@ function App() {
     <${CatchBar} due=${due}/>
     <nav>${shownTabs().map(([k, t, i]) => html`<button key=${k} class=${hue('tabs', k).trim() || null} aria-label=${t} title=${t} aria-current=${S.tab === k ? 'page' : null} onClick=${() => go(k)}><${Icon} n=${i} s="22"/></button>`)}</nav></footer>`}
   ${S.urgent && !wait ? html`<${Urgent}/>` : S.search !== null && !wait ? html`<${SearchAll}/>` : !S.arrange && html`<${Toast}/>`}
-  ${CV.edit && html`<${EventDialog}/>`}${CV.quick && html`<${QuickEvent}/>`}${CV.due && html`<${DueDialog} key=${CV.due}/>`}${MH.read && html`<${SessionDialog} key=${MH.read}/>`}${MH.edit && html`<${SessionForm} key=${MH.edit.id || 'new'}/>`}${MS.edit && html`<${MedDialog}/>`}${MS.refill && html`<${RefillDialog}/>`}
+  ${CV.edit && html`<${EventDialog}/>`}${LV.edit && html`<${LeaveDialog}/>`}${AP.edit && html`<${ApptDialog}/>`}${PO.on && html`<${PickDialog}/>`}${CM.on && !wait && html`<${CalmScreen}/>`}${CV.quick && html`<${QuickEvent}/>`}${CV.due && html`<${DueDialog} key=${CV.due}/>`}${MH.read && html`<${SessionDialog} key=${MH.read}/>`}${MH.edit && html`<${SessionForm} key=${MH.edit.id || 'new'}/>`}${MS.edit && html`<${MedDialog}/>`}${MS.refill && html`<${RefillDialog}/>`}
   ${S.jump !== null && html`<${Jump}/>`}${S.guide && html`<${Guide}/>`}${S.synced && html`<${Synced}/>`}${S.life && html`<${LifeDialog} key=${S.life.id || 'new'}/>`}${MEAL.edit && html`<${MealDialog}/>`}${S.work && html`<${WorkDialog} key=${S.work.d + S.work.k}/>`}${ST.subj && html`<${SubjectDialog}/>`}${ST.edit && html`<${StudyDialog}/>`}${TK.open && html`<${TaskDialog} key=${TK.open}/>`}${TK.edit && html`<${BoardDialog}/>`}${GR.open && html`<${CourseDialog} key=${GR.open.tab + GR.open.r + GR.open.c}/>`}${WR.open && html`<${ResetDialog}/>`}${CD.edit && html`<${CountDialog}/>`}${CL.edit && html`<${ListDialog}/>`}${DT.edit && html`<${DateDialog}/>`}${PM.edit && html`<${FlowDialog} key=${PM.edit.id || 'new'}/>`}${PM.tr && html`<${TryDialog}/>`}${FACE.on && !wait && html`<${FaceScreen}/>`}
   ${S.edit && html`<${S.edit.col === 'foods' ? FoodDialog : Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
 }

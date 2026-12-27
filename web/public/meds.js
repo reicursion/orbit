@@ -22,7 +22,7 @@ function supply(m) {
 }
 const pills = (n) => `${n} ${n === 1 ? 'pill' : 'pills'}`;
 const supplyText = (m, s) => s.n <= 0 ? `${s.left ? pills(s.left) + ' left, less than one dose' : 'None left'}` : m.kind === 'adhd' ? `${pills(s.left)} left, ${s.n} ${s.n === 1 ? 'dose' : 'doses'}` : `${pills(s.left)} left, ${s.n === 1 ? 'the last dose' : `about ${s.n} days`}`;
-const lowMeds = () => medList().map((m) => ({ m, s: supply(m) })).filter((y) => y.s?.low);
+const lowMeds = () => !featureOn('meds') ? [] : medList().map((m) => ({ m, s: supply(m) })).filter((y) => y.s?.low);
 const setCount = (id, base, more = {}) => { const m = { ...Store.data.meds.get(id), id }; Store.put('meds', id, { base, since: today(), had: doses(m, Store.data.days.get(today())), ...more }); };
 const Refills = () => { const low = lowMeds(); return low.length > 0 && html`<div><${Name} i="pill">Refill soon<//>${low.map(({ m, s }) => html`<div class="between refill" key=${m.id}><span>${m.n}<small>${supplyText(m, s)}</small></span><button class="line" onClick=${() => medSet({ refill: { id: m.id, n: m.pack ? String(m.pack) : '' } })}>Refilled</button></div>`)}</div>`; };
 // When several are taken together, one tap logs them all and a tap on a name leaves that one out.

@@ -1,0 +1,9 @@
+// Turning parts off, picking one, when to leave, and the 30 days for an appointment
+const A=require('assert'),F=require('./kit/public/features.js'),C=require('./kit/public/calm.js'),V=require('./kit/public/leave.js'),P=require('./kit/public/appoint.js');
+A(F.featureIn([],'food'));A(!F.featureIn(['food'],'food'));A(!F.featureIn(['study'],'grades'),'goes off with the part it belongs to');A(F.featureIn(['grades'],'study'));A(F.featureIn(['x'],'somethingnew'),'an unknown part stays on');A.equal(new Set(F.FEATURES.map(f=>f.k)).size,F.FEATURES.length);F.FEATURES.forEach(f=>A(!f.of||F.FEATURES.some(x=>x.k===f.of)));
+const pool=[{id:'a'},{id:'b',soon:true},{id:'c',soon:true}];A.equal(C.pickFrom(pool,[],()=>0).id,'b');A.equal(C.pickFrom(pool,['b'],()=>.99).id,'c');A.equal(C.pickFrom(pool,['b','c'],()=>0).id,'a');A.equal(C.pickFrom(pool,['a','b','c'],()=>0).id,'b','starts over');A.equal(C.pickFrom([],[]),null);
+const m=6e4,s=1e12,ev=[{cal:'c',id:'1',n:'Biology',loc:' Room  4 ',s:s+120*m},{cal:'c',id:'2',n:'Call Sam',s:s+60*m},{cal:'c',id:'3',n:'Trip',all:true,s:s+90*m},{cal:'c',id:'4',n:'Art',loc:'room 4',s:s-m},{cal:'c',id:'5',n:'Lab',loc:'Online',s:s+30*m}];
+A.equal(V.leaveKey(ev[0]),V.leaveKey(ev[3]),'the same place, however it is typed');const by={'p:room 4':{go:30,rd:20},'n:call sam':{go:0,rd:10},'p:online':{go:0,rd:0},'n:trip':{go:5}};
+A.deepEqual(V.leavesIn(ev,by,s,s+864e5).map(x=>[x.n,(x.at-s)/m,x.ready&&(x.ready-s)/m,x.where]),[['Call Sam',60,50,null],['Biology',90,70,'Room  4']]);A.deepEqual(V.leavesIn(ev,{'p:room 4':null},s,s+864e5),[]);
+const f=P.monthFacts({a:{sleep:7,hi:2,lo:-1,en:3,meds:'Taken'},b:{sleep:5,hi:1,en:4,meds:'Skipped'},c:{sleep:6},z:{sleep:20}},['a','b','c','d']);A.deepEqual(f,{n:3,sleep:{v:6,n:3},mood:{lo:-1,hi:2},levels:{en:3.5},meds:{took:1,n:2}});A.deepEqual(P.monthFacts({},['a']),{n:0,sleep:null,mood:null,levels:{},meds:null});
+console.log('v33 ok');

@@ -136,6 +136,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 **What's on it**
 
 - **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
+- **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
 - **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
 - **A pinned checklist**, if you put [one](#checklists) here.
 - **Plans for today** and **Plans for tomorrow.** Write tomorrow's plans tonight and they appear when that day starts.
@@ -157,6 +158,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 - **Fix a past day:** use the arrows at the top, or tap a day in the row of 14. A dot means something is logged that day.
 - **Only what's left:** folds each finished card into one line, so you only see what's still open.
 - **Low-energy day** (the battery): shows just the basics.
+- **I'm overwhelmed** (the life ring): hides everything except one tiny step and a 5-minute timer. Tap <kbd>Something else</kbd> for another step, or write your own. To-dos with a **First tiny step** come first.
 - **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
 - **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind Today's gear. It isn't a diagnosis.
 
@@ -242,6 +244,15 @@ Your Google Calendar and Notion deadlines in one place. It needs [one setup](#co
 - **Plan a task:** drag a task from the list onto a time to make a study block. Tap that block later to start its timer.
 - **Free time** shows the gaps you have.
 - Your [important dates](#important-dates) show here too.
+
+### When to leave
+
+Orbit counts back from the start of a class or event.
+
+1. Open the event and press <kbd>Set when to leave</kbd>. For an event with a place, Today also asks.
+2. Type the minutes for **Getting there** and **Getting ready**, then press <kbd>Save</kbd>.
+
+Orbit remembers it for every event at that place, or with that name if there's no place. Today then shows when to get ready and when to leave. Tap <kbd>Not needed</kbd> for a place you never travel to.
 
 > [!NOTE]
 > For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
@@ -346,9 +357,10 @@ With the iPhone app, it can [sync with Apple Health](#connect-apple-health-), bo
 
 A place for your appointments.
 
+- **Next appointment:** press <kbd>Add the date</kbd>. The card keeps the date, your questions and a short summary of your last 30 days together. <kbd>Page to bring</kbd> saves the 30 days with your questions as a page to print or show. Today reminds you from two days before.
 - **Sessions:** paste a session summary and Orbit sorts it into boxes.
 - **Next steps** from your latest session stay on top.
-- **Questions to ask** next time are kept in a list.
+- **Questions to ask** next time are kept in a list, on the appointment card when you have one.
 - **Between sessions** compares how things were from one appointment to the next.
 - **Claude's analysis** is optional. You copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you do that.
 
@@ -379,6 +391,8 @@ Everything from the Catch it box lands in **Bucket**, already sorted: **To do**,
 
 - Tap something to move it, change it or give it a date.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
+
+- **Can't decide?** Press <kbd>Pick one for me</kbd>. Orbit picks a to-do, a plan or a task that's due soon, starting with what's due. <kbd>Another one</kbd> picks again.
 
 ### Checklists
 
@@ -427,6 +441,7 @@ Your chart is worked out on your own device, and your birth details aren't sent 
 **All your devices**
 
 - When a day and a week start, and which time zone days follow.
+- **What you use:** turn off the parts you don't want, like Money, Food or Period. They disappear from every tab, on all your devices. Nothing is deleted, and turning one on again brings everything back. Each account has its own choices.
 - Colors for each part of the app.
 - Connections, backup and exports.
 
@@ -624,6 +639,9 @@ Good places to start in `web/public/`:
 - `countdown.js`, `park.js`: the countdown, and Park it in the timer
 - `lists.js`, `dates.js`: checklists and important dates
 - `recap.js`: the monthly recap
+- `calm.js`: the overwhelmed screen and Pick one for me
+- `leave.js`, `appoint.js`: when to leave, and the next appointment
+- `features.js`: the parts you can turn off, and what each one hides
 - `profile.js`, `astro.js`, `tarot.js`: the Profile tab
 - `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
@@ -633,7 +651,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-33` to `app-34`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-34` to `app-35`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
