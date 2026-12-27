@@ -41,6 +41,10 @@ let c=get(await E(()=>OrbitApp.plan()),'place-');A.deepEqual(c.map(x=>[x.title,x
 A.equal(await E(()=>{const l=Link.view().events;for(let n=1;n<20;n++)l.push({...l[0],id:'x'+n,s:l[0].s+n*36e5});const c=OrbitApp.plan().list.filter(x=>x.kind==='place').length;l.length=7;return c}),8,'8 at most');
 await p.selectOption('#rm-place-min','60');c=get(await E(()=>OrbitApp.plan()),'place-');A.equal(c[0].body,'B204. Starts at 21:00, in 1 hour.');A.equal(new Date(c[0].at).toISOString(),'2026-12-28T12:00:00.000Z');
 await E(()=>document.getElementById('rm-place').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-place.png'});
+// when to leave, worked out by the web app: remembered per place, or per name without one
+if(await E(()=>typeof leaveTimes==='function')){await E(()=>Store.put('prefs','leave',{by:{'p:b204':{go:40,rd:30},'n:no room':{go:20,rd:0}},t:Date.now()}));const lv=()=>E(()=>OrbitApp.plan().list.filter(x=>x.kind==='leave').map(x=>[x.title,x.body,new Date(x.at).toISOString()]));A.equal((await lv()).length,0,'off for someone new');await p.click('#rm-leave');const l=await lv();console.log(l);
+A.deepEqual(l,[['Statistics','Start getting ready. Leave at 20:20. Starts at 21:00.','2026-12-28T11:50:00.000Z'],['Statistics','Time to leave for B204. Starts at 21:00.','2026-12-28T12:20:00.000Z'],['No room','Time to leave. Starts at 21:00.','2026-12-28T12:40:00.000Z']]);
+await E(()=>Store.put('prefs','features',{off:['leave'],t:Date.now()}));A.equal((await lv()).length,0);await p.waitForTimeout(200);A.equal(await p.locator('#rm-leave').count(),0,'no switch for what is off');await E(()=>{Store.put('prefs','features',{off:[],t:Date.now()});Store.put('prefs','leave',{by:{},t:Date.now()})});await p.waitForTimeout(100);await p.click('#rm-leave')}
 await p.click('#rm-place');A.equal(get(await E(()=>OrbitApp.plan()),'place-').length,0);await E(()=>{[Link.on,Link.view]=was})}
 await p.click('[data-set="ios-remind"] button.item');
 // lock

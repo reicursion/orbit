@@ -59,9 +59,9 @@
     });
     // When to leave comes worked out from the web app: at is the moment to go, ready the moment to start getting ready.
     if (rings('leave')) leaveTimes().slice(0, 8).forEach((y) => {
-      const starts = `Starts at ${L.tell(y.s, clockZone())}.`;
+      const where = placeOf({ loc: y.where }), starts = `Starts at ${L.tell(y.s, clockZone())}.`;
       if (y.ready && y.ready < y.at) add('leave', 'ready-' + y.id, y.ready, `Start getting ready. Leave at ${L.tell(y.at, clockZone())}. ${starts}`, y.n);
-      add('leave', 'leave-' + y.id, y.at, `Time to leave${y.where ? ` for ${y.where}` : ''}. ${starts}`, y.n);
+      add('leave', 'leave-' + y.id, y.at, `Time to leave${where ? ` for ${where}` : ''}. ${starts}`, y.n);
     });
     if (rings('timers')) {
       const r = onBreak(), ten = tenNow(), off = breakPrefs().off || [];
