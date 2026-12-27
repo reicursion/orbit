@@ -432,6 +432,7 @@ Widgets need iOS 17 or later. Open Orbit once first, so they have something to s
 
 - The large Today widget has your next event with its full name and place, your meds and vitamins, ADHD meds, and the study timer. While the timer runs you see the subject and the time.
 - If there's room, it also shows your nearest deadlines, each with its subject's color.
+- Daily meds and vitamins leave the Today widget once you log them, and come back the next day.
 - ADHD meds are as needed. After you log one, <kbd>+</kbd> logs another.
 - <kbd>Taken</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
 - <kbd>Food</kbd>, <kbd>Catch</kbd> and <kbd>Add</kbd> open a pop-up in Orbit where you can type. If you close it early, your text stays in Orbit until you save it or clear it.

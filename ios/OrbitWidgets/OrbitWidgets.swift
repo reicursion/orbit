@@ -128,12 +128,6 @@ struct Words {
         let left = x.events.filter { $0.e > t }
         return left.first { $0.s + 9e5 > t } ?? left.first
     }
-
-    func dose(_ d: Snapshot.Dose) -> String {
-        guard let how = d.how else { return "Not yet" }
-        if how == "Skipped" { return how }
-        return d.at.map { time($0) } ?? "Taken"
-    }
 }
 
 // MARK: Timeline
@@ -408,16 +402,12 @@ struct TodayView: View {
         } else { Empty() }
     }
 
-    private func dose(_ icon: String, _ color: Color, _ name: String, _ kind: String, _ d: Snapshot.Dose, _ w: Words) -> some View {
+    private func dose(_ icon: String, _ color: Color, _ name: String, _ kind: String) -> some View {
         HStack(spacing: 8) {
             Image(systemName: icon).font(.system(size: 14)).foregroundStyle(color).frame(width: 18)
             Text(name).font(mono(13, .medium)).lineLimit(1)
             Spacer(minLength: 2)
-            if d.how == nil {
-                Button(intent: TookIt(kind)) { Text("Taken") }.buttonStyle(Press()).frame(width: 68).accessibilityLabel("Log \(name.lowercased()) as taken")
-            } else {
-                Label(w.dose(d), systemImage: d.how == "Skipped" ? "minus" : "checkmark").labelStyle(Tight()).font(mono(12, .regular)).foregroundStyle(Color.dim)
-            }
+            Button(intent: TookIt(kind)) { Text("Taken") }.buttonStyle(Press()).frame(width: 68).accessibilityLabel("Log \(name.lowercased()) as taken")
         }
         .frame(minHeight: 38)
     }
@@ -427,8 +417,12 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Head(icon: "sun.max", text: "Today", color: .orange)
                 Spacer(minLength: 0)
-                dose("pills", .blue, "Meds", "meds", x.meds, w)
-                dose("leaf", .green, "Vitamins", "vit", x.vit, w)
+                if x.meds.how == nil { dose("pills", .blue, "Meds", "meds") }
+                if x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
+                if x.meds.how != nil && x.vit.how != nil {
+                    Label("Meds and vitamins logged", systemImage: "checkmark").labelStyle(Tight()).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(2)
+                    Spacer(minLength: 0)
+                }
             }
             Rectangle().fill(Color.soft).frame(width: 1)
             VStack(alignment: .leading, spacing: 2) {
@@ -488,6 +482,7 @@ struct TodayView: View {
     /// Deadlines only get the room that is left, so nothing above them is cut off.
     private func large(_ x: Snapshot, _ w: Words) -> some View {
         ViewThatFits(in: .vertical) {
+            if x.due.count > 2 { all(x, w, due: 3) }
             if x.due.count > 1 { all(x, w, due: 2) }
             if !x.due.isEmpty { all(x, w, due: 1) }
             all(x, w, due: 0)
@@ -516,8 +511,9 @@ struct TodayView: View {
             .padding(.vertical, 9)
             .background(Color.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(spacing: 2) {
-                dose("pills", .blue, "Daily meds", "meds", x.meds, w)
-                dose("leaf", .green, "Vitamins", "vit", x.vit, w)
+                // Gone once they are logged, and back when Orbit's next day starts.
+                if x.meds.how == nil { dose("pills", .blue, "Daily meds", "meds") }
+                if x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
                 adhd(x.adhd, w)
                 study(x, w)
             }
