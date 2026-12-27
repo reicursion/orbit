@@ -460,7 +460,7 @@ Orbit can fill in sleep, weight and workouts. It never changes what you typed yo
 
 It shows the same Orbit and adds what a website can't do:
 
-- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
+- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, when to leave, winding down before sleep, breaks and the short timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
 - **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
 - **The Dynamic Island** and the Lock Screen show the study timer, the 10-minute timer, and the room of your next class.
 - **A nudge to stay on task** when you open a distracting app while the study timer runs.
@@ -496,6 +496,7 @@ Widgets need iOS 17 or later. Open Orbit once first, so they have something to s
 - <kbd>Food</kbd>, <kbd>Catch</kbd> and <kbd>Add</kbd> open a pop-up in Orbit where you can type. If you close it early, your text stays in Orbit until you save it or clear it.
 - <kbd>Buy</kbd> and <kbd>Start</kbd> open Orbit at the right place.
 - The room comes from the event's place in your calendar.
+- What you turn off in Orbit's Settings leaves the widgets and the reminders too.
 - Widgets show what Orbit on this iPhone last knew. After logging something on another device, open Orbit here once.
 
 ### What the Dynamic Island shows
