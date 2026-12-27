@@ -82,10 +82,20 @@ struct Snapshot: Codable, Equatable {
         var start: Date { Date(ms: since - base) }
     }
 
-    /// The 10-minute timer.
+    /// Days left until a date, like an exam. The days are counted when it is shown.
+    struct Count: Codable, Hashable {
+        var n: String
+        var d: String
+        var tm: String?
+        var c: String?
+    }
+    /// The short timer, 10 minutes unless it says otherwise.
     struct Ten: Codable, Hashable {
         var text: String
         var end: Double
+        var min: Double?
+
+        var length: Double { min ?? 10 }
     }
 
     var until: Double
@@ -96,10 +106,15 @@ struct Snapshot: Codable, Equatable {
     var due: [Due]
     var study: Study?
     var ten: Ten?
+    var counts: [Count]?
+    /// Features turned off in Orbit.
+    var off: [String]?
     var studied: Double
     var h24: Bool
     /// After how many minutes of a break to say so.
     var breaks: [Double]?
+
+    func has(_ feature: String) -> Bool { !(off ?? []).contains(feature) }
 
     private static let file = Shared.folder.appendingPathComponent("snapshot.json")
 

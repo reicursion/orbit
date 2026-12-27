@@ -106,10 +106,27 @@ struct Words {
         return date.formatted(n < 7 ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
     }
 
-    func due(_ d: String) -> String {
+    private func date(_ d: String) -> Date? { // "2027-01-18" as saved
         let p = d.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, let date = Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2])) else { return "" }
-        return day(date)
+        return p.count == 3 ? Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2])) : nil
+    }
+
+    func due(_ d: String) -> String { date(d).map { day($0) } ?? "" }
+
+    private func daysTo(_ d: String) -> Int? {
+        let c = Calendar.current
+        return date(d).flatMap { c.dateComponents([.day], from: c.startOfDay(for: now), to: c.startOfDay(for: $0)).day }
+    }
+
+    /// The countdowns still ahead, soonest first.
+    var counts: [Snapshot.Count] { (x.counts ?? []).filter { (daysTo($0.d) ?? -1) >= 0 } }
+
+    /// The second countdown is today or tomorrow, so it goes before the deadlines.
+    var twoSoon: Bool { counts.count > 1 && (daysTo(counts[1].d) ?? 9) < 2 }
+
+    func left(_ one: Snapshot.Count) -> String {
+        guard let n = daysTo(one.d) else { return "" }
+        return n == 0 ? "Today" + (one.tm.map { " " + clock($0) } ?? "") : n == 1 ? "Tomorrow" : "\(n) days"
     }
 
     func length(_ ms: Double) -> String {
@@ -142,7 +159,7 @@ struct Source: TimelineProvider {
         let now = Shared.now
         return Snapshot(until: now + 432e5, meds: .init(how: "Taken", at: now - 36e5, due: "12:00"), vit: .init(how: nil, at: nil, due: "12:00"), adhd: nil,
                         events: [.init(n: "Statistics", s: now + 144e4, e: now + 684e4, loc: "B204", c: "#448361")],
-                        due: [.init(n: "Essay draft", d: "2027-01-10", c: "#448361")], study: nil, ten: nil, studied: 672e4, h24: true)
+                        due: [.init(n: "Essay draft", d: "2027-01-10", c: "#448361")], study: nil, ten: nil, counts: [.init(n: "Midterms", d: "2027-01-18", tm: nil, c: "#448361")], studied: 672e4, h24: true)
     }()
 
     func placeholder(in context: Context) -> Moment { Moment(date: .now, x: Self.sample) }
@@ -170,6 +187,11 @@ struct Empty: View {
     var body: some View { Text("Open Orbit once").font(mono(13)).foregroundStyle(Color.dim).multilineTextAlignment(.center) }
 }
 
+/// For a widget whose feature is turned off in Orbit.
+struct Off: View {
+    var body: some View { Text("Turned off in Orbit").font(mono(13)).foregroundStyle(Color.dim).multilineTextAlignment(.center) }
+}
+
 func link(_ what: String) -> URL { URL(string: "hello-orbit://\(what)")! }
 
 // MARK: Daily meds
@@ -190,7 +212,7 @@ struct MedsView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if family == .accessoryCircular { round } else if let x = m.x { small(x, Words(x: x, now: m.date)) } else { Empty() }
+        if family == .accessoryCircular { round } else if let x = m.x, !x.has("meds") { Off() } else if let x = m.x { small(x, Words(x: x, now: m.date)) } else { Empty() }
     }
 
     // On the Lock Screen it's only an icon, without the word.
@@ -199,11 +221,11 @@ struct MedsView: View {
             AccessoryWidgetBackground()
             VStack(spacing: 2) {
                 Image(systemName: "pills.fill").font(.system(size: 18))
-                if let x = m.x { Image(systemName: x.meds.how == nil ? "circle" : "checkmark").font(.system(size: 13, weight: .bold)) }
+                if let x = m.x, x.has("meds") { Image(systemName: x.meds.how == nil ? "circle" : "checkmark").font(.system(size: 13, weight: .bold)) }
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(m.x?.meds.how == nil ? "Not logged yet" : "Logged")
+        .accessibilityLabel(m.x?.has("meds") == false ? "Turned off in Orbit" : m.x?.meds.how == nil ? "Not logged yet" : "Logged")
     }
 
     private func small(_ x: Snapshot, _ w: Words) -> some View {
@@ -224,7 +246,7 @@ struct MedsView: View {
             Spacer(minLength: 4)
             if x.meds.how == nil {
                 Button(intent: TookIt("meds")) { Text("Taken") }.buttonStyle(Press())
-            } else if x.vit.how == nil {
+            } else if x.vit.how == nil && x.has("vit") {
                 Button(intent: TookIt("vit")) { Text("Vitamins") }.buttonStyle(Press(back: .soft, front: .ink)).accessibilityLabel("Log vitamins as taken")
             }
         }
@@ -252,7 +274,7 @@ struct NextView: View {
     var body: some View {
         if let x = m.x {
             let w = Words(x: x, now: m.date)
-            if let e = w.next { shown(e, w) } else { Text("Nothing next").font(family == .accessoryInline ? .body : mono(14)).foregroundStyle(Color.dim) }
+            if let e = w.next { shown(e, w) } else { Text(x.has("calendar") ? "Nothing next" : "Turned off in Orbit").font(family == .accessoryInline ? .body : mono(14)).foregroundStyle(Color.dim) }
         } else { Empty() }
     }
 
@@ -338,7 +360,7 @@ struct StudyWidget: Widget {
 struct StudyView: View {
     let m: Moment
     var body: some View {
-        if let x = m.x {
+        if let x = m.x, x.study == nil, !x.has("study") { Off() } else if let x = m.x {
             VStack(alignment: .leading, spacing: 0) {
                 if let s = x.study {
                     HStack(spacing: 7) {
@@ -417,10 +439,17 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 4) {
                 Head(icon: "sun.max", text: "Today", color: .orange)
                 Spacer(minLength: 0)
-                if x.meds.how == nil { dose("pills", .blue, "Meds", "meds") }
-                if x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
-                if x.meds.how != nil && x.vit.how != nil {
-                    Label("Meds and vitamins logged", systemImage: "checkmark").labelStyle(Tight()).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(2)
+                let meds = x.has("meds"), vit = x.has("vit")
+                if meds && x.meds.how == nil { dose("pills", .blue, "Meds", "meds") }
+                if vit && x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
+                if !meds && !vit {
+                    if let one = w.counts.first {
+                        Text(one.n).font(mono(13, .medium)).lineLimit(3).minimumScaleFactor(0.75)
+                        Text(w.left(one)).font(mono(16))
+                        Spacer(minLength: 0)
+                    }
+                } else if (!meds || x.meds.how != nil) && (!vit || x.vit.how != nil) {
+                    Label(meds && vit ? "Meds and vitamins logged" : meds ? "Meds logged" : "Vitamins logged", systemImage: "checkmark").labelStyle(Tight()).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(2)
                     Spacer(minLength: 0)
                 }
             }
@@ -431,7 +460,7 @@ struct TodayView: View {
                     Named(e: e, size: 13)
                     if let loc = e.loc { Place(loc: loc, size: 13) }
                     Text(w.span(e)).font(mono(11, .regular)).foregroundStyle(Color.dim).lineLimit(2).minimumScaleFactor(0.8)
-                } else { Text("Nothing next").font(mono(12, .regular)).foregroundStyle(Color.dim) }
+                } else if x.has("calendar") { Text("Nothing next").font(mono(12, .regular)).foregroundStyle(Color.dim) }
                 Spacer(minLength: 2)
                 // Opens Orbit with the Catch it bar ready.
                 Link(destination: link("catch")) { Label("Add", systemImage: "plus").font(mono(13)).frame(maxWidth: .infinity, minHeight: 36).background(Color.soft, in: RoundedRectangle(cornerRadius: 11, style: .continuous)) }
@@ -480,43 +509,64 @@ struct TodayView: View {
         .frame(minHeight: 38)
     }
 
-    /// Deadlines only get the room that is left, so nothing above them is cut off.
+    /// Countdowns and deadlines get the room that is left, the first countdown before the rest. Nothing above them is cut off.
     private func large(_ x: Snapshot, _ w: Words) -> some View {
-        ViewThatFits(in: .vertical) {
-            if x.due.count > 2 { all(x, w, due: 3) }
-            if x.due.count > 1 { all(x, w, due: 2) }
-            if !x.due.isEmpty { all(x, w, due: 1) }
-            all(x, w, due: 0)
+        let c = w.counts.count, d = x.due.count
+        return ViewThatFits(in: .vertical) {
+            all(x, w, counts: min(c, 2), due: min(d, 3))
+            all(x, w, counts: min(c, 2), due: min(d, 2))
+            all(x, w, counts: min(c, 2), due: min(d, 1))
+            all(x, w, counts: w.twoSoon ? 2 : min(c, 1), due: w.twoSoon ? 0 : min(d, 2))
+            all(x, w, counts: min(c, 1), due: min(d, 1))
+            all(x, w, counts: min(c, 1), due: 0)
         }
     }
 
-    private func all(_ x: Snapshot, _ w: Words, due: Int) -> some View {
+    private func event(_ w: Words) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let e = w.next {
+                Named(e: e, size: 14)
+                HStack(spacing: 10) {
+                    Text(w.span(e)).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(1).fixedSize()
+                    Spacer(minLength: 0)
+                    if let loc = e.loc { Place(loc: loc, size: 13) }
+                }
+            } else { Text("Nothing next in your calendar").font(mono(13, .regular)).foregroundStyle(Color.dim) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(Color.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+
+    private func all(_ x: Snapshot, _ w: Words, counts: Int, due: Int) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Head(icon: "sun.max", text: "Today", color: .orange)
                 Spacer()
                 Text(m.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).font(mono(12, .regular)).foregroundStyle(Color.dim)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                if let e = w.next {
-                    Named(e: e, size: 14)
-                    HStack(spacing: 10) {
-                        Text(w.span(e)).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(1).fixedSize()
-                        Spacer(minLength: 0)
-                        if let loc = e.loc { Place(loc: loc, size: 13) }
-                    }
-                } else { Text("Nothing next in your calendar").font(mono(13, .regular)).foregroundStyle(Color.dim) }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(Color.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            if x.has("calendar") { event(w) }
             VStack(spacing: 2) {
                 // Gone once they are logged, and back when Orbit's next day starts.
-                if x.meds.how == nil { dose("pills", .blue, "Daily meds", "meds") }
-                if x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
-                adhd(x.adhd, w)
-                study(x, w)
+                if x.has("meds") && x.meds.how == nil { dose("pills", .blue, "Daily meds", "meds") }
+                if x.has("vit") && x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
+                if x.has("adhd") { adhd(x.adhd, w) }
+                if x.has("study") || x.study != nil { study(x, w) }
+            }
+            if counts > 0 {
+                VStack(spacing: 4) {
+                    ForEach(w.counts.prefix(counts), id: \.self) { one in
+                        Link(destination: link("open/study")) {
+                            HStack(spacing: 8) {
+                                Group { if let color = one.c { Dot(color: color) } else { Image(systemName: "calendar").font(.system(size: 13)).foregroundStyle(Color.pink) } }.frame(width: 18)
+                                Text(one.n).font(mono(13, .medium)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                                Spacer(minLength: 6)
+                                Text(w.left(one)).font(mono(13)).fixedSize()
+                            }
+                        }
+                    }
+                }
             }
             Spacer(minLength: 0)
             if due > 0 {
@@ -537,8 +587,8 @@ struct TodayView: View {
             }
             HStack(spacing: 8) {
                 // These open Orbit, since they need typing.
-                Link(destination: link("food")) { Tile(icon: "fork.knife", color: .orange, text: "Food") }
-                Link(destination: link("purchase")) { Tile(icon: "creditcard", color: .green, text: "Buy") }
+                if x.has("food") { Link(destination: link("food")) { Tile(icon: "fork.knife", color: .orange, text: "Food") } }
+                if x.has("money") { Link(destination: link("purchase")) { Tile(icon: "creditcard", color: .green, text: "Buy") } }
                 Link(destination: link("catch")) { Tile(icon: "tray.and.arrow.down", color: .pink, text: "Catch") }
             }
         }
@@ -675,7 +725,7 @@ struct TenActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: TenAttributes.self) { c in
             VStack(alignment: .leading, spacing: 4) {
-                Self.head
+                Self.head(c.state.ten)
                 Self.main(c.state.ten, over: c.isStale)
             }
             .padding(16)
@@ -684,7 +734,7 @@ struct TenActivity: Widget {
             .widgetURL(link("open/today"))
         } dynamicIsland: { c in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Self.head.padding(.leading, 6) }
+                DynamicIslandExpandedRegion(.leading) { Self.head(c.state.ten).padding(.leading, 6) }
                 DynamicIslandExpandedRegion(.bottom) { Self.main(c.state.ten, over: c.isStale).padding(.horizontal, 6) }
             } compactLeading: {
                 Image(systemName: "hourglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.sky).padding(.leading, 4)
@@ -697,18 +747,18 @@ struct TenActivity: Widget {
         }
     }
 
-    private static var head: some View {
-        Label("10 minutes", systemImage: "hourglass").labelStyle(Tight()).font(mono(13)).foregroundStyle(sky).lineLimit(1).minimumScaleFactor(0.75)
+    private static func head(_ t: Snapshot.Ten) -> some View {
+        Label("\(Int(t.length)) minutes", systemImage: "hourglass").labelStyle(Tight()).font(mono(13)).foregroundStyle(sky).lineLimit(1).minimumScaleFactor(0.75)
     }
 
     private static func clock(_ t: Snapshot.Ten) -> some View {
-        Text(timerInterval: Date(ms: t.end - 6e5)...Date(ms: t.end), countsDown: true).monospacedDigit()
+        Text(timerInterval: Date(ms: t.end - t.length * 6e4)...Date(ms: t.end), countsDown: true).monospacedDigit()
     }
 
     private static func main(_ t: Snapshot.Ten, over: Bool) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                if over { Text("That's 10 minutes. Nice work.").font(mono(17)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75) } else { clock(t).font(mono(32)).foregroundStyle(.white) }
+                if over { Text("That's \(Int(t.length)) minutes. Nice work.").font(mono(17)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75) } else { clock(t).font(mono(32)).foregroundStyle(.white) }
                 Text(t.text).font(mono(13, .regular)).foregroundStyle(.white.opacity(0.8)).lineLimit(2).minimumScaleFactor(0.75)
             }
             Spacer(minLength: 4)

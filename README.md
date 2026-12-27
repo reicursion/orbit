@@ -206,6 +206,8 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 
 It shows the days left here and on Today. Once the day has passed, it goes away by itself.
 
+With the iPhone app, the large Today widget shows it too.
+
 ### Tasks
 
 A board of columns, like Notion.
@@ -256,6 +258,8 @@ Orbit counts back from the start of a class or event.
 2. Type the minutes for **Getting there** and **Getting ready**, then press <kbd>Save</kbd>.
 
 Orbit remembers it for every event at that place, or with that name if there's no place. Today then shows when to get ready and when to leave. Tap <kbd>Not needed</kbd> for a place you never travel to.
+
+The iPhone app can [remind you](#turn-on-reminders) at both times.
 
 > [!NOTE]
 > For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
@@ -353,6 +357,8 @@ Your averages, usual bedtime and wake time, each night, and your mood after shor
 
 > [!NOTE]
 > The range is a guess from what you logged. Don't use it to avoid or plan a pregnancy.
+
+With the iPhone app, it can [sync with Apple Health](#connect-apple-health-), both ways.
 
 ### Mental
 
@@ -469,21 +475,21 @@ This one setup also turns on daily backups and lets you connect the Grades sheet
 
 ## Connect Apple Health <img src="docs/readme/icon-apple.svg" width="26" alt="">
 
-Orbit can fill in sleep, weight and workouts. It never changes what you typed yourself, and it never writes to Apple Health. Pick one way:
+Orbit can fill in sleep, weight and workouts. It never changes what you typed yourself. It writes nothing to Apple Health, except the period days you logged in Orbit if you turn that on in the iPhone app. Pick one way:
 
-- **With the iPhone app (easiest):** in Orbit's Settings, under **Orbit on this iPhone**, open **Apple Health, direct** and turn it on.
+- **With the iPhone app (easiest):** in Orbit's Settings, under **Orbit on this iPhone**, open **Apple Health, direct** and turn it on. To sync your period, turn on **Sync your period, both ways** there too.
 - **Without it:** use a shortcut in Apple's Shortcuts app. Open **Health**, tap the gear, and follow the steps under Apple Health. This needs the Google setup above.
 
 ## The iPhone and iPad app <img src="docs/readme/icon-phone.svg" width="26" alt="">
 
 It shows the same Orbit and adds what a website can't do:
 
-- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
+- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, when to leave, winding down before sleep, breaks and the short timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
 - **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
 - **The Dynamic Island** and the Lock Screen show the study timer, the 10-minute timer, and the room of your next class.
 - **A nudge to stay on task** when you open a distracting app while the study timer runs.
 - **A lock** with Face ID, Touch ID or your passcode. It's off until you turn it on.
-- **Apple Health**, read directly.
+- **Apple Health**, read directly. Your period can sync both ways.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
 ### Turn on reminders
@@ -491,7 +497,9 @@ It shows the same Orbit and adds what a website can't do:
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
 2. Turn on the ones you want and set their times.
 3. For classes, type the room as the event's place in your calendar. **Classes and events with a place** then reminds you before it starts and shows the room. Pick how long before. Events without a place are skipped.
-4. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
+4. **Wind down before sleep** reminds you before your usual sleep time. Set the time you sleep and how long before.
+5. **When to leave** follows the travel and getting-ready times you set in Orbit.
+6. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
 
 > [!IMPORTANT]
 > Open the app at least once a week, because reminders are only set about a week ahead.
@@ -505,13 +513,14 @@ Widgets need iOS 17 or later. Open Orbit once first, so they have something to s
 3. Swipe to the one you want, then tap <kbd>Add Widget</kbd>.
 
 - The large Today widget has your next event with its full name and place, your meds and vitamins, ADHD meds, and the study timer. While the timer runs you see the subject and the time.
-- If there's room, it also shows your nearest deadlines, each with its subject's color.
+- It also shows your next countdown with the days left, and, if there's room, one more and your nearest deadlines, each with its subject's color.
 - Daily meds and vitamins leave the Today widget once you log them, and come back the next day.
 - ADHD meds are as needed. After you log one, <kbd>+</kbd> logs another.
 - <kbd>Taken</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
 - <kbd>Food</kbd>, <kbd>Catch</kbd> and <kbd>Add</kbd> open a pop-up in Orbit where you can type. If you close it early, your text stays in Orbit until you save it or clear it.
 - <kbd>Buy</kbd> and <kbd>Start</kbd> open Orbit at the right place.
 - The room comes from the event's place in your calendar.
+- What you turn off in Orbit's Settings leaves the widgets and the reminders too.
 - Widgets show what Orbit on this iPhone last knew. After logging something on another device, open Orbit here once.
 
 ### What the Dynamic Island shows
