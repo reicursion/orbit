@@ -119,7 +119,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             }
             return
         } else if response.actionIdentifier == UNNotificationDefaultActionIdentifier {
-            let tab = ["break": "study", "atome": "money", "due": "calendar", "place": "calendar"][kind] ?? "today"
+            let tab = ["break": "study", "atome": "money", "due": "calendar", "place": "calendar", "leave": "calendar"][kind] ?? "today"
             Waiting.add("open", ["tab": tab])
         }
         completionHandler()

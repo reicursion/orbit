@@ -22,6 +22,10 @@ A.equal(new Date(get(pl,'meds-')[0].at).toISOString(),'2026-12-27T04:00:00.000Z'
 {A.equal(new Date(get(pl,'again-')[0].at).toISOString(),'2026-12-26T12:00:00.000Z');const g=get(pl,'again-').filter(x=>x.at>Date.parse('2026-12-27T09:00:00+08:00'));console.log(pl.list.length,g.length);A.equal(new Date(g[0].at).toISOString(),'2026-12-27T04:15:00.000Z');A.equal(g[1].at-g[0].at,9e5);A(g.length>=4);A(g.every(x=>/meds and vitamins/.test(x.body)&&x.kind==='meds'&&x.also[0]==='vit'),'one for both');A.equal(new Set(pl.list.map(x=>x.id)).size,pl.list.length);A.equal(get(pl,'meds-').length,7)}
 {const only=await E(()=>{const v=OrbitApp.plan(Date.parse('2026-12-27T19:50:00+08:00')).list.filter(x=>x.id.startsWith('again-')&&x.at<Date.parse('2026-12-28T09:00:00+08:00'));return v.map(x=>new Date(x.at).toISOString())});console.log('last repeats',only);A.equal(only.at(-1),'2026-12-27T12:00:00.000Z','8 hours')}
 {const near=await E(()=>OrbitApp.plan(Date.parse('2026-12-27T10:00:00+08:00')).list.filter(x=>x.id.startsWith('again-')&&x.at<Date.parse('2026-12-28T09:00:00+08:00')).length);A.equal(near,32,'a whole day of repeats fits')}
+// winding down: off for someone new, then an hour before the usual sleep time, which is the next morning
+{const W=()=>E(()=>OrbitApp.plan().list.filter(x=>x.id.startsWith('wind-')).map(x=>[new Date(x.at).toISOString(),x.body]));A.equal((await W()).length,0);await p.click('#rm-wind');let w=await W();console.log(w[0]);A.equal(w[0][0],'2026-12-26T21:00:00.000Z');A(w.length>=4);A(/Time to wind down/.test(w[0][1])&&!/undefined|NaN/.test(w[0][1]));
+await p.selectOption('#rm-wind-min','90');A.equal((await W())[0][0],'2026-12-26T20:30:00.000Z');await p.selectOption('#rm-wind-min','60');await p.screenshot({path:'/tmp/ios-wind.png',fullPage:true});
+const full=await E(()=>OrbitApp.plan(Date.parse('2026-12-27T10:00:00+08:00')).list);A(full.length<=60);A(full.filter(x=>x.id.startsWith('again-')).length>=24,'repeats keep their room');A.equal(full.filter(x=>/^meds-/.test(x.id)).length,8-1,'a week of doses');}
 A(await E(()=>sent.some(m=>m.do==='ask')&&sent.some(m=>m.do==='plan'&&m.list.length)));
 A.equal(await E(()=>{const m=document.getElementById('main');return m.scrollWidth<=m.clientWidth}),true);
 A(await E(async()=>{const at=OrbitApp.plan().list[0].at;return OrbitApp.plan(at-1000).list[0].at===at&&OrbitApp.plan(at+30000).list[0].at===at&&OrbitApp.plan(at+61000).list[0].at!==at}),'kept while due');
@@ -95,8 +99,20 @@ A.deepEqual(await E(()=>{Store.put('prefs','countdown',{list:[{i:'b',n:'Trip',d:
 A.deepEqual(await E(()=>OrbitApp.state().counts),[]);
 // a short subject name is the one the widgets get
 A.deepEqual(await E(()=>{const was=Store.data.subjects.get('s1');Store.put('subjects','s1',{...was,sn:'Abpsy'});const a=subName('s1');Store.put('subjects','s1',{...was,sn:null});return[a,subName('s1')]}),['Abpsy','Abnormal Psych']);
+// features turned off: no reminder, no switch, nothing on the widgets. With an older web app, stand-ins are used
+{const real=await E(()=>typeof featureOn==='function');if(real){const l=await E(()=>FEATURES.map(x=>x.k));['meds','vit','adhd','food','study','calendar','money','period','leave'].forEach(k=>A(l.includes(k),k+' is a feature'))}else{console.log('features: stand-ins are used');await E(()=>{window.offNow=[];window.featureOn=k=>!offNow.includes(k)})}
+const off=(...l)=>E(l=>{if(window.offNow)window.offNow=l;else OFF(l);draw()},l);
+if(real)await E(()=>{window.OFF=l=>Store.put('prefs','features',{off:l,t:Date.now()})});
+const kinds=()=>E(()=>[...new Set(OrbitApp.plan().list.map(x=>x.kind))]);A((await kinds()).includes('vit'));
+await off('vit','food','study');console.log(await E(()=>OrbitApp.state().off));A.deepEqual((await E(()=>OrbitApp.state().off)).sort(),['food','study','vit']);A(!(await kinds()).includes('vit')&&(await kinds()).includes('meds'));A(!(await E(()=>OrbitApp.plan().list.some(x=>x.also||/vitamin/i.test(x.body)))),'no word of vitamins');
+await off('calendar');A.equal((await E(()=>OrbitApp.state().events)).length,0);A(!(await kinds()).includes('place'));await off();A.deepEqual(await E(()=>OrbitApp.state().off),[]);A((await kinds()).includes('vit'));}
+// when to leave: off for someone new, then the moment to get ready and the moment to go
+if(await E(()=>typeof leaveTimes!=='function')){console.log('leave: a stand-in is used');await E(()=>{const at=Date.now()+36e5;window.leaveTimes=()=>[{id:'e1',n:'Abnormal Psychology',at,s:at+36e5,where:'Room B204',ready:at-18e5},{id:'e2',n:'Dentist',at:at+864e5,s:at+9e7,where:null,ready:null}];draw()});
+const Lv=()=>E(()=>OrbitApp.plan().list.filter(x=>x.kind==='leave').map(x=>[x.id,x.title,x.body]));A.equal((await Lv()).length,0);
+await p.click('nav [aria-label="Settings"]');await p.waitForSelector('#ios');if(!await p.locator('#rm-leave').count())await p.click('[data-set="ios-remind"] button');await p.click('#rm-leave');const l=await Lv();console.log(l);
+A.deepEqual(l.map(x=>x[0]),['ready-e1','leave-e1','leave-e2']);A(/^Start getting ready\. Leave at .+\. Starts at .+\.$/.test(l[0][2]));A(/^Time to leave for Room B204\. Starts at/.test(l[1][2]));A(/^Time to leave\. Starts/.test(l[2][2]));await p.screenshot({path:'/tmp/ios-leave.png',fullPage:true});}
 // the 10-minute timer in the Dynamic Island
-{const end=await E(()=>{Store.put('notes','n10',{n:'Fold the laundry',t:Date.now()});startTimer('n10','Fold the laundry');return tenNow().end});A.deepEqual(await E(()=>OrbitApp.state().ten),{text:'Fold the laundry',end});
+{const end=await E(()=>{Store.put('notes','n10',{n:'Fold the laundry',t:Date.now()});startTimer('n10','Fold the laundry');return tenNow().end});A.deepEqual(await E(()=>OrbitApp.state().ten),{text:'Fold the laundry',end,min:10});
 await act({do:'tenDone',end:'5'},()=>Q.length===0,'another timer');A.equal(await E(()=>!!tenNow()),true);await act({do:'tenDone',end:end+''},()=>!tenNow()&&Store.data.notes.get('n10').done>0,'ten done');A.equal(await E(()=>OrbitApp.state().ten),null)}
 // Catch from a widget: a pop-up that shows what you type, above the keyboard
 await act({do:'catch'},()=>document.activeElement?.id==='ios-catch-text','catch pop-up');await p.keyboard.type('return the library book');await wait(()=>/Tasks|To-do|To do|Bucket|Ideas|Remember/i.test(document.querySelector('#ios-catch [role=status]')?.textContent||''),'says where');

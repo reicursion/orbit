@@ -9,8 +9,14 @@
   const ready = () => Store.state === 'ready';
 
   // ---- Reminders. Kept on this device, so an iPad doesn't repeat what the iPhone already said.
-  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: device !== 'iPad', placeMin: 15, billAt: '13:00', timers: true });
+  const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: device !== 'iPad', placeMin: 15, billAt: '13:00', timers: true, sleepAt: '06:00', windMin: 60 });
+  // These two came later. They start on for someone who already uses reminders here, and off for anyone new.
+  ['wind', 'leave'].forEach((k) => { if (R[k] === undefined) { R[k] = ['meds', 'vit', 'check', 'atome', 'due'].some((n) => R[n]); write('ios-remind', R); } });
   let taking = false, allowed = 'unknown', last = '', set1 = null, tested = '';
+  // Someone can turn off whole features in Orbit. What belongs to one that is off doesn't ring, and isn't shown here or on the widgets.
+  const has = (k) => typeof featureOn !== 'function' || featureOn(k), leaves = () => typeof leaveTimes === 'function' && has('leave');
+  const NEEDS = { meds: () => has('meds'), vit: () => has('vit'), atome: () => has('money'), due: () => has('calendar') || has('study'), place: () => has('calendar'), leave: leaves };
+  const may = (k) => !NEEDS[k] || NEEDS[k](), rings = (k) => !!R[k] && may(k);
   // The moment a clock shows a time on a date, in the zone Orbit's days follow.
   function moment(date, hm, z) {
     const want = Date.parse(`${date}T${hm}:00Z`), f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -37,26 +43,34 @@
     };
     days.forEach((d) => {
       const now0 = d === t;
-      if (R.meds && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.', 'Orbit', dayOf(d)); again('meds', 'Daily meds', d, R.medsAt, at); }
-      if (R.vit && !(now0 && x.vit)) { const at = inDay(d, R.vitAt); add('vit', 'vit-' + d, at, 'Time for your vitamins.', 'Orbit', dayOf(d)); again('vit', 'Vitamins', d, R.vitAt, at); }
+      if (rings('meds') && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.', 'Orbit', dayOf(d)); again('meds', 'Daily meds', d, R.medsAt, at); }
+      if (rings('vit') && !(now0 && x.vit)) { const at = inDay(d, R.vitAt); add('vit', 'vit-' + d, at, 'Time for your vitamins.', 'Orbit', dayOf(d)); again('vit', 'Vitamins', d, R.vitAt, at); }
       if (R.check && !(now0 && all)) add('check', 'check-' + d, inDay(d, R.checkAt), 'How was your day? Your check-in is ready.');
+      if (R.wind) add('wind', 'wind-' + d, inDay(d, R.sleepAt) - R.windMin * 6e4, `Time to wind down. You usually sleep around ${L.tm(R.sleepAt)}.`);
     });
-    if (R.atome) [-1, 0].forEach((n) => {
+    if (rings('atome')) [-1, 0].forEach((n) => {
       const cal = L.calDay(now), b = L.bill(cal, n); if (billPaid(b) || !rows('spends').some((s) => s.p === 'Atome' && L.inside(s.c, b))) return;
       [[-3, 'in 3 days'], [-1, 'tomorrow'], [0, 'today']].forEach(([by, say]) => add('atome', `atome-${b.to}${by}`, moment(L.addDays(b.due, by), R.billAt, zone()), `Your Atome bill is due ${say}.`));
     });
-    if (R.due && Link.on()) openDue().forEach((y) => { const d = dueDay(y); if (d) add('due', 'due-' + y.id, moment(L.addDays(d, -1), R.billAt, zone()), `${y.n} is due tomorrow.`); });
+    if (rings('due') && Link.on()) openDue().forEach((y) => { const d = dueDay(y); if (d) add('due', 'due-' + y.id, moment(L.addDays(d, -1), R.billAt, zone()), `${y.n} is due tomorrow.`); });
     // The next 8, so the repeats for meds still fit.
-    if (R.place && Link.on()) shownEvents().map((e) => ({ e, where: placeOf(e), at: e.s - R.placeMin * 6e4 })).filter((x) => !x.e.all && x.where && x.at > now - 6e4 && x.at < now + 8 * 864e5).sort((a, b) => a.at - b.at).slice(0, 8).forEach(({ e, where, at }) => {
+    if (rings('place') && Link.on()) shownEvents().map((e) => ({ e, where: placeOf(e), at: e.s - R.placeMin * 6e4 })).filter((x) => !x.e.all && x.where && x.at > now - 6e4 && x.at < now + 8 * 864e5).sort((a, b) => a.at - b.at).slice(0, 8).forEach(({ e, where, at }) => {
       add('place', `place-${e.cal}-${e.id}-${e.s}`, at, `${where}. Starts at ${L.tell(e.s, clockZone())}, in ${R.placeMin === 60 ? '1 hour' : R.placeMin + ' min'}.`, e.n || 'Orbit');
     });
-    if (R.timers) {
+    // When to leave comes worked out from the web app: at is the moment to go, ready the moment to start getting ready.
+    if (rings('leave')) leaveTimes().slice(0, 8).forEach((y) => {
+      const starts = `Starts at ${L.tell(y.s, clockZone())}.`;
+      if (y.ready && y.ready < y.at) add('leave', 'ready-' + y.id, y.ready, `Start getting ready. Leave at ${L.tell(y.at, clockZone())}. ${starts}`, y.n);
+      add('leave', 'leave-' + y.id, y.at, `Time to leave${y.where ? ` for ${y.where}` : ''}. ${starts}`, y.n);
+    });
+    if (rings('timers')) {
       const r = onBreak(), ten = tenNow(), off = breakPrefs().off || [];
-      if (r) BREAKS.filter((n) => !off.includes(n)).forEach((n) => add('break', 'break-' + n, r.p + n * 6e4, `${breakText(n)}.`));
-      if (ten) add('ten', 'ten', ten.end, "That's 10 minutes. Nice work.", ten.text || 'Orbit');
+      if (r && has('study')) BREAKS.filter((n) => !off.includes(n)).forEach((n) => add('break', 'break-' + n, r.p + n * 6e4, `${breakText(n)}.`));
+      if (ten) add('ten', 'ten', ten.end, `That's ${ten.min || 10} minutes. Nice work.`, ten.text || 'Orbit');
     }
-    // iPhones keep 64 at most: first the reminders themselves, then the nearest repeats. Opening Orbit adds the rest.
-    const near = (a, b) => a.at - b.at, first = list.sort(near).slice(0, 60);
+    // iPhones keep 64 at most. Doses, bills, deadlines and timers come first, then the nearest others, with room kept for the next repeats. Opening Orbit adds the rest.
+    const near = (a, b) => a.at - b.at, firm = (y) => ['meds', 'vit', 'atome', 'due', 'break', 'ten'].includes(y.kind), sure = list.filter(firm).sort(near).slice(0, 60);
+    const first = [...sure, ...list.filter((y) => !firm(y)).sort(near).slice(0, Math.max(0, 60 - sure.length - Math.min(more.length, 24)))];
     return { list: [...first, ...more.sort(near).slice(0, 60 - first.length)].sort(near), done };
   }
   function schedule() {
@@ -76,11 +90,12 @@
     const mine = r && saved.filter((y) => r.task ? y.task === r.task && (!r.step || y.step === r.step) : y.g === r.g);
     return {
       until: L.stamp(L.addDays(t, 1), rollover() * 60, zone()), h24: Look.clock !== '12',
-      meds: { how: x.meds || null, at: x.meds && x.mt || null, due: R.meds ? R.medsAt : null }, vit: { how: x.vit || null, at: null, due: R.vit ? R.vitAt : null }, adhd: x.adhd?.at(-1) || null,
-      events: !on ? [] : shownEvents().filter((e) => !e.all && e.e > now && e.s < now + 8 * 864e5 && !briefSkips(e.cal)).sort((a, b) => a.s - b.s).slice(0, 12).map((e) => ({ n: e.n || 'Busy', s: e.s, e: e.e, loc: placeOf(e), c: eventHex(e) })),
-      due: !on ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y), c: dueHex(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
+      meds: { how: x.meds || null, at: x.meds && x.mt || null, due: rings('meds') ? R.medsAt : null }, vit: { how: x.vit || null, at: null, due: rings('vit') ? R.vitAt : null }, adhd: x.adhd?.at(-1) || null,
+      off: ['meds', 'vit', 'adhd', 'food', 'study', 'calendar', 'money'].filter((k) => !has(k)),
+      events: !on || !has('calendar') ? [] : shownEvents().filter((e) => !e.all && e.e > now && e.s < now + 8 * 864e5 && !briefSkips(e.cal)).sort((a, b) => a.s - b.s).slice(0, 12).map((e) => ({ n: e.n || 'Busy', s: e.s, e: e.e, loc: placeOf(e), c: eventHex(e) })),
+      due: !on || !may('due') ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y), c: dueHex(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
       counts: typeof countdowns === 'function' ? countdowns().slice(0, 4).map((y) => ({ n: y.n, d: y.d, tm: y.tm || null, c: SUBJECT[subOf(y.sub)?.c] || null })) : [],
-      studied: studied(saved.filter((y) => y.d === t)), ten: ten && ten.end > now ? { text: ten.text || 'One small step', end: ten.end } : null, breaks: R.timers ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
+      studied: studied(saved.filter((y) => y.d === t)), ten: ten && ten.end > now ? { text: ten.text || 'One small step', end: ten.end, min: ten.min || 10 } : null, breaks: rings('timers') ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
       study: r ? { id: r.sub, task: r.task || null, step: r.step || null, n: subName(r.sub), what: (r.step && stepNamed(r.task, r.step)) || (r.task && taskNamed(r.task)) || null, c: hex(r.sub), on: !!r.on, base: studied(mine), today: studied(saved.filter((y) => y.d === t)), since: r.on ? r.s : r.p } : null,
     };
   }
@@ -119,8 +134,8 @@
     if (!H.on || busy || !ready() || !navigator.onLine || (!force && Date.now() - H.at < 10 * 6e4)) return;
     busy = true; draw();
     try {
-      const h = await send('health', { days: H.full ? 7 : 90, zone: zone(), period: H.period });
-      if (H.period) await wholeDays();
+      const h = await send('health', { days: H.full ? 7 : 90, zone: zone(), period: H.period && tracks() });
+      if (H.period && tracks()) await wholeDays();
       const got = readHealth(h, L.calDay(h.at), rollover()), any = Object.keys(got);
       const todo = any.filter((d) => Object.keys(healthPatch(Store.data.days.get(d) || {}, got[d])).length); let n = 0;
       const one = async (d) => { await Store.fresh('days', d); const p = healthPatch(Store.data.days.get(d) || {}, got[d]); if (Object.keys(p).length) { putDay(d, p); n++; } };
@@ -137,7 +152,7 @@
   }
 
   // ---- The period, both ways. Reading comes with the rest above. This sends what was logged in Orbit.
-  const PERIOD = ['spot', 'some', 'light', 'medium', 'heavy'], tracks = () => typeof periodStart === 'function';
+  const PERIOD = ['spot', 'some', 'light', 'medium', 'heavy'], tracks = () => typeof periodStart === 'function' && has('period');
   let sending = false;
   async function turnPeriod(on) {
     if (!on) return saveH({ period: false, pbad: '' });
@@ -241,13 +256,15 @@
   const Turn = ({ id, t, k }) => html`<label class="check1"><input id=${id} type="checkbox" checked=${R[k]} onChange=${(e) => turn({ [k]: e.target.checked })}/><span>${t}</span></label>`;
   const At = ({ t = 'At', k }) => html`<label class="between"><span>${t}</span><input class="date" type="time" value=${R[k]} onChange=${(e) => /^\d\d:\d\d/.test(e.target.value) && change({ [k]: e.target.value.slice(0, 5) })}/></label>`;
   const Reminders = () => html`${allowed === 'denied' && html`<p role="alert">Notifications are off for Orbit in your ${device}'s settings.</p><button class="line full" onClick=${() => send('settings')}>Open ${device} settings</button>`}
-    <${Turn} id="rm-meds" t="Daily meds" k="meds"/>${R.meds && html`<${At} k="medsAt"/>`}
-    <${Turn} id="rm-vit" t="Vitamins" k="vit"/>${R.vit && html`<${At} k="vitAt"/>`}
-    ${(R.meds || R.vit) && html`<label class="between"><span>Remind again until logged</span><select id="rm-every" value=${R.every} onChange=${(e) => change({ every: +e.target.value })}>${[[0, 'No'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>${!!R.every && html`<small>Stops when you log it, after 8 hours, or at 05:00.</small>`}`}
+    ${may('meds') && html`<${Turn} id="rm-meds" t="Daily meds" k="meds"/>`}${rings('meds') && html`<${At} k="medsAt"/>`}
+    ${may('vit') && html`<${Turn} id="rm-vit" t="Vitamins" k="vit"/>`}${rings('vit') && html`<${At} k="vitAt"/>`}
+    ${(rings('meds') || rings('vit')) && html`<label class="between"><span>Remind again until logged</span><select id="rm-every" value=${R.every} onChange=${(e) => change({ every: +e.target.value })}>${[[0, 'No'], [15, 'Every 15 min'], [30, 'Every 30 min'], [60, 'Every hour']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>${!!R.every && html`<small>Stops when you log it, after 8 hours, or at 05:00.</small>`}`}
     <${Turn} id="rm-check" t="Check-in" k="check"/>${R.check && html`<${At} k="checkAt"/>`}
-    <${Turn} id="rm-atome" t="Atome bill, 3 days, 1 day and the day itself" k="atome"/><${Turn} id="rm-due" t="Deadlines, the day before" k="due"/>${(R.atome || R.due) && html`<${At} t="Bills and deadlines at" k="billAt"/>`}
-    <${Turn} id="rm-place" t="Classes and events with a place" k="place"/>${R.place && html`<label class="between"><span>How long before</span><select id="rm-place-min" value=${R.placeMin} onChange=${(e) => change({ placeMin: +e.target.value })}>${[5, 10, 15, 30, 60].map((n) => html`<option value=${n}>${n === 60 ? '1 hour' : n + ' min'}</option>`)}</select></label><small>${Link.on() ? "Shows the room or place from your calendar. Events without one don't get a reminder." : 'Connect Google Calendar in Settings first.'}</small>`}
-    <${Turn} id="rm-timers" t="Breaks and the 10-minute timer" k="timers"/>
+    <${Turn} id="rm-wind" t="Wind down before sleep" k="wind"/>${R.wind && html`<${At} t="You sleep around" k="sleepAt"/><label class="between"><span>How long before</span><select id="rm-wind-min" value=${R.windMin} onChange=${(e) => change({ windMin: +e.target.value })}>${[[30, '30 min'], [60, '1 hour'], [90, '1 hour 30 min'], [120, '2 hours']].map(([v, t]) => html`<option value=${v}>${t}</option>`)}</select></label>`}
+    ${may('atome') && html`<${Turn} id="rm-atome" t="Atome bill, 3 days, 1 day and the day itself" k="atome"/>`}${may('due') && html`<${Turn} id="rm-due" t="Deadlines, the day before" k="due"/>`}${(rings('atome') || rings('due')) && html`<${At} t="Bills and deadlines at" k="billAt"/>`}
+    ${may('place') && html`<${Turn} id="rm-place" t="Classes and events with a place" k="place"/>`}${rings('place') && html`<label class="between"><span>How long before</span><select id="rm-place-min" value=${R.placeMin} onChange=${(e) => change({ placeMin: +e.target.value })}>${[5, 10, 15, 30, 60].map((n) => html`<option value=${n}>${n === 60 ? '1 hour' : n + ' min'}</option>`)}</select></label><small>${Link.on() ? "Shows the room or place from your calendar. Events without one don't get a reminder." : 'Connect Google Calendar in Settings first.'}</small>`}
+    ${may('leave') && html`<${Turn} id="rm-leave" t="When to leave" k="leave"/>`}
+    <${Turn} id="rm-timers" t=${has('study') ? 'Breaks and the short timer' : 'The short timer'} k="timers"/>
     <button class="line full" id="rm-test" onClick=${test}>Send a test</button>${tested && html`<small role="status">${tested}</small>`}${nextText() && html`<p id="rm-next">${nextText()}</p>`}
     <small>If the test doesn't show, check that no Focus is on, like Sleep or Do Not Disturb. Times follow ${zoneName(zone())}. What you already logged is skipped. If you log it on another device, open Orbit here so this ${device} knows.</small>`;
   const HealthDirect = () => html`<label class="check1"><input id="ios-health" type="checkbox" checked=${H.on} onChange=${(e) => turnHealth(e.target.checked)}/><span>Read sleep, workouts and weight</span></label>
@@ -259,7 +276,7 @@
   try {
     const tab = TABS.find((t) => t[0] === 'settings'), was = tab[3];
     tab[3] = function SettingsHere() {
-      const v = was(), n = ['meds', 'vit', 'check', 'atome', 'due', 'place'].filter((k) => R[k]).length;
+      const v = was(), n = ['meds', 'vit', 'check', 'wind', 'atome', 'due', 'place', 'leave'].filter(rings).length;
       const mine = html`<div class="cols one" id="ios"><section><div class="setgroup"><h2>Orbit on this ${device}</h2><${SetLine} k="ios-remind" i="bell" t="Reminders" say=${n ? `${n} on` : 'Off'}><${Reminders}/><//><${SetLine} k="ios-health" i="pulse" t="Apple Health, direct" say=${H.on ? 'On' : 'Off'}><${HealthDirect}/><//><${SetLine} k="ios-lock" i="eye" t="Lock" say=${K.on ? K.kind : 'Off'}><${LockHere}/><//></div>${K.until > 0 && html`<small id="ios-until">This app opens until ${L.short(L.calDay(K.until))}, ${L.clock(K.until)}. You get a reminder the day before to install it again.</small>`}</section></div>`;
       return Array.isArray(v) ? [v[0], mine, ...v.slice(1)] : [mine, v];
     };

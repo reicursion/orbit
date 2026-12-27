@@ -473,7 +473,9 @@ It shows the same Orbit and adds what a website can't do:
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
 2. Turn on the ones you want and set their times.
 3. For classes, type the room as the event's place in your calendar. **Classes and events with a place** then reminds you before it starts and shows the room. Pick how long before. Events without a place are skipped.
-4. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
+4. **Wind down before sleep** reminds you before your usual sleep time. Set the time you sleep and how long before.
+5. **When to leave** follows the travel and getting-ready times you set in Orbit.
+6. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
 
 > [!IMPORTANT]
 > Open the app at least once a week, because reminders are only set about a week ahead.
