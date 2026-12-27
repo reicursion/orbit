@@ -65,7 +65,7 @@ await act({do:'meds',at:Date.parse('2026-12-27T05:00:00+08:00')+''},()=>Store.da
 await act({do:'adhd',at:T},()=>Store.data.days.get('2026-12-26').adhd?.length===1,'adhd');
 await act({do:'vit',at:T},()=>Store.data.days.get('2026-12-26').vit==='Taken','vit');
 await act({do:'studyToggle',subject:''},()=>S.tab==='study'&&/Pick a subject/.test(S.toast?.text),'no subject');
-await E(()=>Store.put('subjects','s1',{n:'Abnormal Psych',c:'Pink',t:Date.now()}));
+await E(()=>Store.put('subjects','s1',{n:'Abnormal Psych',c:'pink',t:Date.now()}));
 await act({do:'studyToggle',subject:'abnormal'},()=>running()?.on,'start');await p.clock.runFor(60000);
 await act({do:'studyToggle',subject:''},()=>running()&&!running().on,'pause');
 pl=await E(()=>OrbitApp.plan());A.equal(get(pl,'break').length,5);
@@ -90,6 +90,9 @@ await p.clock.runFor(4000);const n=await E(()=>sent.length);await p.clock.runFor
 await act({do:'purchase',what:'Coffee',amount:'150'},()=>S.edit?.n==='Coffee','purchase');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-buy.png'});await p.click('dialog .main');await p.waitForTimeout(200);A.equal(await E(()=>[...Store.data.spends.values()][0].a),150);
 await E(()=>set({edit:null}));pl=await E(()=>OrbitApp.plan());console.log(get(pl,'atome').map(x=>[x.id,new Date(x.at).toISOString(),x.body]));A.equal(get(pl,'atome').length,3);
 await act({do:'catch',text:'buy milk'},()=>[...Store.data.notes.values()].some(n=>n.n==='buy milk'),'catch');
+// countdowns: only what the widget needs, and none without the web part
+{const real=await E(()=>typeof countdowns==='function');if(!real)A.deepEqual(await E(()=>OrbitApp.state().counts),[]);
+A.deepEqual(await E(()=>{const was=window.countdowns;window.countdowns=()=>[{id:'a',n:'Midterms',d:'2027-01-18',tm:'09:00',sub:'s1',left:22,say:'22 days'},{id:'b',n:'Trip',d:'2027-02-01',tm:null,sub:null}];const c=OrbitApp.state().counts;window.countdowns=was;return c.map(x=>[x.n,x.d,x.tm,/^#/.test(x.c||'')])}),[['Midterms','2027-01-18','09:00',true],['Trip','2027-02-01',null,false]])}
 // the 10-minute timer in the Dynamic Island
 {const end=await E(()=>{Store.put('notes','n10',{n:'Fold the laundry',t:Date.now()});startTimer('n10','Fold the laundry');return tenNow().end});A.deepEqual(await E(()=>OrbitApp.state().ten),{text:'Fold the laundry',end});
 await act({do:'tenDone',end:'5'},()=>Q.length===0,'another timer');A.equal(await E(()=>!!tenNow()),true);await act({do:'tenDone',end:end+''},()=>!tenNow()&&Store.data.notes.get('n10').done>0,'ten done');A.equal(await E(()=>OrbitApp.state().ten),null)}

@@ -79,6 +79,7 @@
       meds: { how: x.meds || null, at: x.meds && x.mt || null, due: R.meds ? R.medsAt : null }, vit: { how: x.vit || null, at: null, due: R.vit ? R.vitAt : null }, adhd: x.adhd?.at(-1) || null,
       events: !on ? [] : shownEvents().filter((e) => !e.all && e.e > now && e.s < now + 8 * 864e5 && !briefSkips(e.cal)).sort((a, b) => a.s - b.s).slice(0, 12).map((e) => ({ n: e.n || 'Busy', s: e.s, e: e.e, loc: placeOf(e), c: eventHex(e) })),
       due: !on ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y), c: dueHex(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
+      counts: typeof countdowns === 'function' ? countdowns().slice(0, 4).map((y) => ({ n: y.n, d: y.d, tm: y.tm || null, c: SUBJECT[subOf(y.sub)?.c] || null })) : [],
       studied: studied(saved.filter((y) => y.d === t)), ten: ten && ten.end > now ? { text: ten.text || 'One small step', end: ten.end } : null, breaks: R.timers ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
       study: r ? { id: r.sub, task: r.task || null, step: r.step || null, n: subName(r.sub), what: (r.step && stepNamed(r.task, r.step)) || (r.task && taskNamed(r.task)) || null, c: hex(r.sub), on: !!r.on, base: studied(mine), today: studied(saved.filter((y) => y.d === t)), since: r.on ? r.s : r.p } : null,
     };

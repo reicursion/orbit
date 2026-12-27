@@ -82,6 +82,13 @@ struct Snapshot: Codable, Equatable {
         var start: Date { Date(ms: since - base) }
     }
 
+    /// Days left until a date, like an exam. The days are counted when it is shown.
+    struct Count: Codable, Hashable {
+        var n: String
+        var d: String
+        var tm: String?
+        var c: String?
+    }
     /// The 10-minute timer.
     struct Ten: Codable, Hashable {
         var text: String
@@ -96,6 +103,7 @@ struct Snapshot: Codable, Equatable {
     var due: [Due]
     var study: Study?
     var ten: Ten?
+    var counts: [Count]?
     var studied: Double
     var h24: Bool
     /// After how many minutes of a break to say so.

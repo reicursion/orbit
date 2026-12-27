@@ -106,10 +106,24 @@ struct Words {
         return date.formatted(n < 7 ? .dateTime.weekday(.abbreviated) : .dateTime.month(.abbreviated).day())
     }
 
-    func due(_ d: String) -> String {
+    private func date(_ d: String) -> Date? { // "2027-01-18" as saved
         let p = d.split(separator: "-").compactMap { Int($0) }
-        guard p.count == 3, let date = Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2])) else { return "" }
-        return day(date)
+        return p.count == 3 ? Calendar.current.date(from: DateComponents(year: p[0], month: p[1], day: p[2])) : nil
+    }
+
+    func due(_ d: String) -> String { date(d).map { day($0) } ?? "" }
+
+    private func daysTo(_ d: String) -> Int? {
+        let c = Calendar.current
+        return date(d).flatMap { c.dateComponents([.day], from: c.startOfDay(for: now), to: c.startOfDay(for: $0)).day }
+    }
+
+    /// The countdowns still ahead, soonest first.
+    var counts: [Snapshot.Count] { (x.counts ?? []).filter { (daysTo($0.d) ?? -1) >= 0 } }
+
+    func left(_ one: Snapshot.Count) -> String {
+        guard let n = daysTo(one.d) else { return "" }
+        return n == 0 ? "Today" + (one.tm.map { " " + clock($0) } ?? "") : n == 1 ? "Tomorrow" : "\(n) days"
     }
 
     func length(_ ms: Double) -> String {
@@ -142,7 +156,7 @@ struct Source: TimelineProvider {
         let now = Shared.now
         return Snapshot(until: now + 432e5, meds: .init(how: "Taken", at: now - 36e5, due: "12:00"), vit: .init(how: nil, at: nil, due: "12:00"), adhd: nil,
                         events: [.init(n: "Statistics", s: now + 144e4, e: now + 684e4, loc: "B204", c: "#448361")],
-                        due: [.init(n: "Essay draft", d: "2027-01-10", c: "#448361")], study: nil, ten: nil, studied: 672e4, h24: true)
+                        due: [.init(n: "Essay draft", d: "2027-01-10", c: "#448361")], study: nil, ten: nil, counts: [.init(n: "Midterms", d: "2027-01-18", tm: nil, c: "#448361")], studied: 672e4, h24: true)
     }()
 
     func placeholder(in context: Context) -> Moment { Moment(date: .now, x: Self.sample) }
@@ -480,17 +494,20 @@ struct TodayView: View {
         .frame(minHeight: 38)
     }
 
-    /// Deadlines only get the room that is left, so nothing above them is cut off.
+    /// Countdowns and deadlines get the room that is left, the first countdown before the rest. Nothing above them is cut off.
     private func large(_ x: Snapshot, _ w: Words) -> some View {
-        ViewThatFits(in: .vertical) {
-            if x.due.count > 2 { all(x, w, due: 3) }
-            if x.due.count > 1 { all(x, w, due: 2) }
-            if !x.due.isEmpty { all(x, w, due: 1) }
-            all(x, w, due: 0)
+        let c = w.counts.count, d = x.due.count
+        return ViewThatFits(in: .vertical) {
+            all(x, w, counts: min(c, 2), due: min(d, 3))
+            all(x, w, counts: min(c, 2), due: min(d, 2))
+            all(x, w, counts: min(c, 2), due: min(d, 1))
+            all(x, w, counts: min(c, 1), due: min(d, 2))
+            all(x, w, counts: min(c, 1), due: min(d, 1))
+            all(x, w, counts: min(c, 1), due: 0)
         }
     }
 
-    private func all(_ x: Snapshot, _ w: Words, due: Int) -> some View {
+    private func all(_ x: Snapshot, _ w: Words, counts: Int, due: Int) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Head(icon: "sun.max", text: "Today", color: .orange)
@@ -517,6 +534,20 @@ struct TodayView: View {
                 if x.vit.how == nil { dose("leaf", .green, "Vitamins", "vit") }
                 adhd(x.adhd, w)
                 study(x, w)
+            }
+            if counts > 0 {
+                VStack(spacing: 4) {
+                    ForEach(w.counts.prefix(counts), id: \.self) { one in
+                        Link(destination: link("open/study")) {
+                            HStack(spacing: 8) {
+                                Group { if let color = one.c { Dot(color: color) } else { Image(systemName: "calendar").font(.system(size: 13)).foregroundStyle(Color.pink) } }.frame(width: 18)
+                                Text(one.n).font(mono(13, .medium)).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                                Spacer(minLength: 6)
+                                Text(w.left(one)).font(mono(13)).fixedSize()
+                            }
+                        }
+                    }
+                }
             }
             Spacer(minLength: 0)
             if due > 0 {
