@@ -50,7 +50,7 @@ const Cash = ({ s = 18 }) => html`<svg class="atome cash" aria-hidden="true" wid
 const PAY = { Atome, MariBank, GCash, Cash };
 const Name = ({ i, h = '', children }) => html`<span class=${'name' + (i === 'moon' ? ' night' : '') + h}><${Icon} n=${i} s="18"/>${children}</span>`;
 // The icon beside each name on the switches at the top of a tab.
-const VIEW = { Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Find: 'search', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop', Bucket: 'bucket', Checklists: 'list', Dates: 'gift', Final: 'final', 'What if': 'idea', Calculator: 'calc' };
+const VIEW = { Day: 'sun', Month: 'month', '3 months': 'chart', Plan: 'flag', Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop', Bucket: 'bucket', Checklists: 'list', Dates: 'gift', Final: 'final', 'What if': 'idea', Calculator: 'calc' };
 // Energy to anxiety each have a color, from palest at 0 to strongest at 5. The stylesheet holds the colors.
 const RATED = { mood: 'smile', sleep: 'moon', en: 'bolt', fa: 'battery', ir: 'flame', ax: 'wave', active: 'gym', spent: 'wallet' }, level = (k, v) => ({ class: `lv k-${k}`, style: `--v:${Math.round(v * 13)}%` });
 const Rated = ({ k, s = 18 }) => html`<span class=${`lvi k-${k}`}><${Icon} n=${RATED[k]} s=${s}/></span>`;
@@ -59,8 +59,8 @@ const CLOSE = { sleep: 0.25, active: 0.05 };
 const Trend = ({ k, a, b, children }) => { const by = L.has(b) ? a - b : 0, way = Math.abs(by) + 1e-9 < (CLOSE[k] || 0.2) ? '' : by > 0 ? 'up' : 'down'; return html`<b class=${way} title=${way ? `${way === 'up' ? 'Higher' : 'Lower'} than before` : null}>${way && html`<${Icon} n=${way} s="13"/>`}${children}</b>`; };
 // top: the switches at the top of a tab. icons: with an icon beside each name.
 const toTop = () => { const m = document.getElementById('main'); if (m) m.scrollTop = 0; };
-const Pick = ({ opts, value, onPick: picked, cols, label, words, top, icons, tight, part, clear = true }) => { const onPick = top ? (v) => { picked(v); toTop(); } : picked; return html`<div class=${`pick${top ? ' top' : ''}${icons ? ' named' : ''}${tight ? ' tight5' : ''}`} role="group" aria-label=${label} style=${`--n:${cols || opts.length}`}>
-  ${opts.map((o) => icons ? html`<button type="button" key=${o} aria-pressed=${value === o} onClick=${() => onPick(o)}><${Icon} n=${VIEW[o]} s="18"/><span>${o}</span></button>` : html`<button type="button" key=${o} class=${hue(part, o).trim() || null} data-pay=${PAY[o] && !top ? o : null} aria-label=${ICON[o] && !words ? o : null} title=${ICON[o] && !words ? o : null} aria-pressed=${value === o} onClick=${() => onPick(clear && value === o ? null : o)}>${ICON[o] && !words ? html`<${Icon} n=${ICON[o]}/>` : PAY[o] ? html`<span class="paid"><${PAY[o]} s="20"/>${o}</span>` : o}</button>`)}</div>`; };
+const Pick = ({ opts, value, onPick: picked, cols, label, words, top, icons, over, tight, part, clear = true }) => { const onPick = top ? (v) => { picked(v); toTop(); } : picked; return html`<div class=${`pick${top ? ' top' : ''}${icons || over ? ' named' : ''}${over ? ' over' : ''}${tight ? ' tight5' : ''}`} role="group" aria-label=${label} style=${`--n:${cols || opts.length}`}>
+  ${opts.map((o) => icons || over ? html`<button type="button" key=${o} aria-pressed=${value === o} onClick=${() => onPick(o)}>${PAY[o] ? html`<${PAY[o]} s="18"/>` : html`<${Icon} n=${VIEW[o]} s="18"/>`}<span>${o}</span></button>` : html`<button type="button" key=${o} class=${hue(part, o).trim() || null} data-pay=${PAY[o] && !top ? o : null} aria-label=${ICON[o] && !words ? o : null} title=${ICON[o] && !words ? o : null} aria-pressed=${value === o} onClick=${() => onPick(clear && value === o ? null : o)}>${ICON[o] && !words ? html`<${Icon} n=${ICON[o]}/>` : PAY[o] ? html`<span class="paid"><${PAY[o]} s="20"/>${o}</span>` : o}</button>`)}</div>`; };
 
 // A text box that saves shortly after you stop typing, and never loses focus when another device syncs.
 // onEnter: where Enter goes instead of only leaving the box.
@@ -331,7 +331,7 @@ function MoneySetting() {
   const off = moneyOff(), flip = (v) => { const next = off.includes(v) ? off.filter((x) => x !== v) : [...off, v]; if (!keep.set('moneyoff', next)) toast("This browser won't keep that."); if (next.includes(S.mv)) Object.assign(S, { mv: moneyShown()[0], off: 0 }); draw(); };
   return html`<div id="money-views"><b>On the top row</b><small>For this device only. Hiding one keeps everything in it.</small>${MONEYVIEWS.map((v) => html`<label class="check1" key=${v}><input type="checkbox" role="switch" checked=${!off.includes(v)} disabled=${moneyShown().length === 1 && !off.includes(v)} onChange=${() => flip(v)}/><span>${v}</span></label>`)}</div>`;
 }
-const MoneyViews = () => html`<${Pick} top tight label="View" clear=${false} opts=${MONEYVIEWS.filter((v) => v === S.mv || moneyShown().includes(v))} value=${S.mv} onPick=${(v) => set({ mv: v, off: 0 })}/>`;
+const MoneyViews = () => html`<${Pick} top over tight label="View" clear=${false} opts=${MONEYVIEWS.filter((v) => v === S.mv || moneyShown().includes(v))} value=${S.mv} onPick=${(v) => set({ mv: v, off: 0 })}/>`;
 function Money() {
   if (S.mv === 'Plan') return html`<${PlanView}/>`;
   const all = (S.mv === 'Atome' ? rows('spends') : spent()).sort((a, b) => a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1), t = today(), cal = L.calDay(Date.now()), { mv, off } = S;
@@ -400,7 +400,7 @@ const Tags = ({ list }) => html`<div class="tags">${list.map(([w, n]) => html`<s
 const analyze = (span = S.span) => Insight.look({ days: daysObj(), foods: foodItems(rows('foods'), true), spends: spent(), today: today(), span });
 function Analysis() {
   const { span } = S, a = analyze(), few = a.logged < 14, { spend, food, work, journal } = a, SPANS = { Week: 7, Month: 30, '3 months': 90 };
-  return html`<header><${Views}/><div class="between"><h1>How you're doing</h1><${Arrange} tab="back"/></div><p>${L.short(a.from)} to ${L.short(a.to)}, ${a.logged} ${a.logged === 1 ? 'day' : 'days'} logged</p><${Pick} label="Period" clear=${false} opts=${Object.keys(SPANS)} value=${Object.keys(SPANS).find((k) => SPANS[k] === span)} onPick=${(k) => set({ span: SPANS[k], msg: '' })}/></header>
+  return html`<header><${Views}/><div class="between"><h1>How you're doing</h1><${Arrange} tab="back"/></div><p>${L.short(a.from)} to ${L.short(a.to)}, ${a.logged} ${a.logged === 1 ? 'day' : 'days'} logged</p><${Pick} over label="Period" clear=${false} opts=${Object.keys(SPANS)} value=${Object.keys(SPANS).find((k) => SPANS[k] === span)} onPick=${(k) => set({ span: SPANS[k], msg: '' })}/></header>
   <div class="cols"><section>
     <div class="tip"><p>${a.facts.length ? sumUp(a.facts, span) : 'Nothing logged in this time yet. Your entries will fill this in.'}</p></div>
     ${a.facts.length > 0 && html`<div><b>Now and before</b><div class="facts"><i>${''}</i><i>Now</i><i>Before</i>${a.facts.map((f) => html`<span class="factname"><${Rated} k=${f.key} s="16"/>${f.key === 'spent' ? 'Spent in all' : f.name}</span><b>${avg(f.key, f.now)}</b><i>${f.before === null ? '–' : avg(f.key, f.before)}</i>`)}</div></div>`}

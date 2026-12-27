@@ -101,7 +101,7 @@ function ReportExport() {
 }
 function ClaudeExport() {
   const SPANS = { Week: 7, Month: 30, '3 months': 90 };
-  return html`<div class="stack"><button class="line full" onClick=${copyForClaude}><${Icon} n="note" s="18"/>Copy for Claude</button><${Pick} label="How far back" clear=${false} opts=${Object.keys(SPANS)} value=${Object.keys(SPANS).find((k) => SPANS[k] === S.cspan)} onPick=${(k) => set({ cspan: SPANS[k], msg: '' })}/>${outBox('with-journal', 'withJr', 'Include what I wrote')}${outBox('with-ses2', 'copySes', 'Include my session summaries')}<small>Copies your log so you can paste it into a chat. Nothing is sent until you paste it.</small><${Said} at="copy"/></div>`;
+  return html`<div class="stack"><button class="line full" onClick=${copyForClaude}><${Icon} n="note" s="18"/>Copy for Claude</button><${Pick} over label="How far back" clear=${false} opts=${Object.keys(SPANS)} value=${Object.keys(SPANS).find((k) => SPANS[k] === S.cspan)} onPick=${(k) => set({ cspan: SPANS[k], msg: '' })}/>${outBox('with-journal', 'withJr', 'Include what I wrote')}${outBox('with-ses2', 'copySes', 'Include my session summaries')}<small>Copies your log so you can paste it into a chat. Nothing is sent until you paste it.</small><${Said} at="copy"/></div>`;
 }
 const SaveCopy = () => html`<div class="stack"><button class="line full" onClick=${outAs('save', backup)}><${Icon} n="save" s="18"/>Save a copy</button><small>Everything you've logged, in one file.</small><${Said} at="save"/></div>`;
 const Exports = () => html`<div class="stack exports" id="exports"><${SplitExport}/><${ReportExport}/><${ClaudeExport}/></div>`;
