@@ -213,9 +213,11 @@ function DayGrid({ off, move, open, at }) {
     <small style="margin-top:10px">Color is that day's mood. Grey means logged without a mood.</small></div>`;
 }
 const monthsTo = (d) => { const a = today(); return (+d.slice(0, 4) - +a.slice(0, 4)) * 12 + +d.slice(5, 7) - +a.slice(5, 7); };
-const DayPick = () => html`<button class="lowkey" aria-label="Go to a date" title="Go to a date" aria-haspopup="dialog" onClick=${() => { Store.need('days'); set({ jump: monthsTo(viewDay()) }); }}><${Icon} n="cal" s="20"/></button>`;
+// The date in Today's header. It opens the days before and after, and the whole month.
+const dayLine = (d) => L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }), goDay = (d) => { set({ day: d >= today() ? null : d, done: null }); toTop(); };
+const DayPick = ({ d }) => html`<button id="pick-day" aria-label=${`${dayLine(d)}. Go to another day`} title="Go to another day" aria-haspopup="dialog" onClick=${() => { Store.need('days'); set({ jump: monthsTo(d) }); }}><span>${dayLine(d)}</span><${Icon} n="vdown" s="16"/></button>`;
 function Jump() {
-  const ref = useRef();
+  const ref = useRef(), at = viewDay(), to = (d) => { ref.current.close(); goDay(d); };
   useEffect(() => { ref.current.showModal(); }, []);
-  return html`<dialog ref=${ref} aria-label="Go to a date" onClose=${() => set({ jump: null })} onClick=${(e) => { if (e.target === ref.current) ref.current.close(); }}><div class="stack"><${DayGrid} off=${S.jump} move=${(jump) => set({ jump })} at=${viewDay()} open=${(d) => { set({ day: d === today() ? null : d, done: null }); ref.current.close(); document.getElementById('main').scrollTop = 0; }}/><button class="line full" onClick=${() => ref.current.close()}>Close</button></div></dialog>`;
+  return html`<dialog ref=${ref} aria-label="Go to a date" onClose=${() => set({ jump: null })} onClick=${(e) => { if (e.target === ref.current) ref.current.close(); }}><div class="stack"><div class="two"><button class="line" aria-label="Day before" onClick=${() => to(L.addDays(at, -1))}><${Icon} n="left" s="18"/>${L.short(L.addDays(at, -1))}</button><button class="line" aria-label="Day after" disabled=${at === today()} onClick=${() => to(L.addDays(at, 1))}>${L.short(L.addDays(at, 1))}<${Icon} n="right" s="18"/></button></div><${DayGrid} off=${S.jump} move=${(jump) => set({ jump })} at=${viewDay()} open=${to}/><button class="line full" onClick=${() => ref.current.close()}>Close</button></div></dialog>`;
 }

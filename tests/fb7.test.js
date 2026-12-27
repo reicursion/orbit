@@ -9,7 +9,7 @@ await nav('Urgent');await p.waitForSelector('text=Atome, ₱2,500');A((await p.t
 await p.click('text=Mark paid');await gone('.bill');
 await nav('Money');await p.fill('#item','Lamp');A.equal(await p.locator('text=wait a day').count(),0);await fits('money');await shot(2);
 // back to today beside arrows
-await nav('Today');await p.click('[aria-label="Day before"]');await p.waitForSelector('.arrows >> text=Back to today');const y=await p.evaluate(()=>['.arrows .back','.arrows [aria-label="Day before"]'].map(s=>document.querySelector(s).getBoundingClientRect()).map(r=>r.top+r.height/2));A(Math.abs(y[0]-y[1])<2);await fits('earlier');await shot(3);await p.click('text=Back to today');await gone('.arrows .back');
+await nav('Today');await p.click('#pick-day');await p.click('[aria-label="Day before"]');await p.waitForSelector('.arrows >> text=Back to today');const y=await p.evaluate(()=>['.arrows .back','.arrows [aria-label="Tab settings"]'].map(s=>document.querySelector(s).getBoundingClientRect()).map(r=>r.top+r.height/2));A(Math.abs(y[0]-y[1])<2);await fits('earlier');await shot(3);await p.click('text=Back to today');await gone('.arrows .back');
 // low energy
 await p.click('[aria-label="Low-energy day"]');await p.waitForSelector('text=Just the basics');A(!await p.isVisible('#eat'));await p.click('[role=group][aria-label="Mood"] >> text=+1');await p.waitForFunction(()=>Store.data.days.get(today()).hi2===1);await shot(4);await p.click('text=Show everything');await p.waitForSelector('#eat');
 // step and timer
@@ -26,6 +26,6 @@ await p.reload();await p.waitForSelector('text=Orbit is locked');A(!await p.isVi
 await p.fill('#pin','2468');await p.press('#pin','Enter');await p.waitForSelector('text=Too many tries');await p.clock.fastForward(31000);await p.fill('#pin','2468');await p.press('#pin','Enter');await p.waitForSelector('nav');
 await p.reload();await p.waitForSelector('text=Orbit is locked');await p.waitForFunction(()=>Store.state==='ready');await p.click('text=Forgot it?');await p.waitForSelector('#email',{timeout:15000});await p.waitForTimeout(1200);await p.waitForSelector('#email');A.equal(await p.evaluate(()=>localStorage.getItem('pin')),null);
 await p.fill('#email','seven@test.dev');await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');
-await p.setViewportSize({width:320,height:700});for(const n of['Today','Money','Urgent','Settings','Mental health','Look back']){await nav(n);await p.waitForTimeout(80);await fits('320 '+n)}await p.click('header >> text=Find');await fits('320 find');await nav('Today');await p.click('[aria-label="Day before"]');await fits('320 earlier');
+await p.setViewportSize({width:320,height:700});for(const n of['Today','Money','Urgent','Settings','Mental health','Look back']){await nav(n);await p.waitForTimeout(80);await fits('320 '+n)}await p.click('header >> text=Find');await fits('320 find');await nav('Today');await p.click('#pick-day');await p.click('[aria-label="Day before"]');await fits('320 earlier');
 await p.setViewportSize({width:1280,height:1000});await nav('Look back');await shot(8);
 A.deepEqual(errs,[]);console.log('SEVEN OK');process.exit(0)})().catch(e=>{console.error(e);process.exit(1)});

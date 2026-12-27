@@ -12,13 +12,13 @@ const signText = (k, usual) => ({ sleep: `Three nights in a row were at least an
 const telOf = (s) => { const n = String(s || '').replace(/[^\d+]/g, ''); return n.length >= 3 ? 'tel:' + n : null; };
 function SignsCard() {
   const p = signPrefs(), t = today(), s = signsNow(), steps = p.steps || [], did = p.did?.d === t ? p.did.ids : []; if (!s.list.length || p.hid === t) return null;
-  const tick = (i) => signSave({ did: { d: t, ids: did.includes(i) ? did.filter((x) => x !== i) : [...did, i] } }), write = () => { S.hv = 'Mental'; go('health'); setTimeout(() => document.getElementById('signs-set')?.scrollIntoView({ block: 'start' }), 60); };
+  const tick = (i) => signSave({ did: { d: t, ids: did.includes(i) ? did.filter((x) => x !== i) : [...did, i] } }), write = () => { SG.open = true; set({ arrange: 'today' }); setTimeout(() => document.getElementById('signs-set')?.scrollIntoView({ block: 'center' }), 60); };
   return html`<div class="signs" id="signs"><${Name} i="heart">The last few days look different<//>${s.list.map((k) => html`<p key=${k}>${signText(k, s.usual)}</p>`)}
     ${steps.length > 0 ? html`<div><b>What you wrote for days like this</b>${steps.map((x) => html`<div class=${'todo' + (did.includes(x.i) ? ' done' : '')} key=${x.i}><button class="tick" role="checkbox" aria-checked=${did.includes(x.i)} aria-label=${x.n} onClick=${() => tick(x.i)}><i><${Icon} n="check" s="16"/></i></button><div class="item"><span>${x.n}</span></div></div>`)}</div>` : html`<button class="link" onClick=${write}>Write your own steps for days like this</button>`}
     ${p.who && html`<div class="between"><span>${p.who}</span>${telOf(p.tel) && html`<a class="line" href=${telOf(p.tel)}><${Icon} n="phone" s="18"/>Call</a>`}</div>`}
     <div class="between"><button class="link quiet" onClick=${() => { signSave({ hid: t }); toast('Hidden for today', () => { signSave({ hid: null }); set({ toast: null }); }); }}>Hide for today</button>${steps.length > 0 && html`<button class="link quiet" onClick=${write}>Change my steps</button>`}</div></div>`;
 }
-const SG = { text: '' };
+const SG = { text: '', open: false };
 function SignsSetting() {
   const p = signPrefs(), steps = p.steps || [], add = (e) => { e.preventDefault(); const n = SG.text.trim(); if (!n) return; SG.text = ''; signSave({ steps: [...(signPrefs().steps || []), { i: uid(), n }] }); };
   const drop = (x) => { signSave({ steps: steps.filter((y) => y.i !== x.i) }); toast('Removed', () => { signSave({ steps }); set({ toast: null }); }); };

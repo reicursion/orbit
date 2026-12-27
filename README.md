@@ -106,6 +106,9 @@ Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo
 
 Hiding a card or a tab never deletes what's in it.
 
+- **On a phone, swipe sideways** to go to the next view in Study, Money, Health, Look back or Bucket. The Calendar doesn't use swipes.
+- **Want names under the icons?** Turn on **Names under the icons** in Settings, under Tabs.
+
 ## Catch it: the one-line box <img src="docs/readme/icon-catch.svg" width="26" alt="">
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/catch-dark.webp"><img src="docs/readme/catch-light.webp" width="380" alt="Typing coffee 180 gcash, which Orbit reads as a purchase"></picture></p>
@@ -135,6 +138,8 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 **What's on it**
 
+What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings, and of the cards under each one.
+
 - **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
 - **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
 - **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
@@ -155,12 +160,12 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 **Handy things**
 
-- **Fix a past day:** use the arrows at the top, or tap a day in the row of 14. A dot means something is logged that day.
+- **Fix a past day:** tap a day in the row of 14, where a dot means something is logged. For any other day, tap the date at the top. It opens the day before, the day after and the whole month.
 - **Only what's left:** folds each finished card into one line, so you only see what's still open.
 - **Low-energy day** (the battery): shows just the basics.
 - **I'm overwhelmed** (the life ring): hides everything except one tiny step and a 5-minute timer. Tap <kbd>Something else</kbd> for another step, or write your own. To-dos with a **First tiny step** come first.
 - **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
-- **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind Today's gear. It isn't a diagnosis.
+- **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind the gear on Today or in Health, **Mental**. It isn't a diagnosis.
 
 ### My meds and refills
 
@@ -367,7 +372,7 @@ A place for your appointments.
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
 
 - **Days:** the last 14 days in colored boxes. Tap a box to open that day.
-- **Week:** a summary of one week next to the one before. <kbd>Monthly recap</kbd> there opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
+- **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
 - **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
 - **Find:** looks through what you wrote, ate, bought and caught.
 - **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
@@ -427,10 +432,12 @@ Your chart is worked out on your own device, and your birth details aren't sent 
 
 ## Settings <img src="docs/readme/icon-settings.svg" width="26" alt="">
 
+The row at the top jumps to a part: <kbd>Look</kbd>, <kbd>Day</kbd>, <kbd>Features</kbd>, <kbd>Links</kbd> or <kbd>Backup</kbd>. In the iPhone app it also has that app's own settings.
+
 **This device only**
 
 - Light, dark or automatic appearance, and text size.
-- Which tabs show, and their order.
+- Which tabs show, their order, and names under their icons.
 - 12-hour or 24-hour times, and the clock's time zone.
 - A passcode of 4 to 8 numbers. It keeps people nearby from looking. Your phone's own lock is still the real protection.
 
@@ -644,7 +651,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-34` to `app-35`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-35` to `app-36`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
