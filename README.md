@@ -482,7 +482,7 @@ To go back to an older copy:
 | --- | --- |
 | It says you're offline | Keep going. New entries usually stay on the device and sync later. If it asks you to keep the page open, do that until you're back online |
 | "Orbit didn't open properly" | Press <kbd>Repair and reopen</kbd> |
-| An update isn't showing | Close Orbit completely and open it again |
+| An update isn't showing | Orbit opens from the copy on your device and gets the update meanwhile. Wait a few seconds, then close Orbit completely and open it again |
 | Forgot your password | Type your email on the sign-in page, then <kbd>I forgot my password</kbd> |
 | Forgot the passcode | On the passcode screen, sign out and use your password |
 | The calendar stopped syncing | Calendar, gear, <kbd>Sync now</kbd>. The message there says what's wrong |
@@ -511,12 +511,12 @@ Good places to start in `web/public/`:
 - `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
 - `helper.txt`: the script that runs in your Google account
-- `sw.js`: keeps the app available offline
+- `sw.js`: opens the app from the copy on your device, also offline, and saves new versions
 
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-31` to `app-32`. The update check depends on it.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-32` to `app-33`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.

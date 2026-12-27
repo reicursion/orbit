@@ -640,4 +640,20 @@ Link.start(draw); Store.start(draw); draw();
 addEventListener('beforeunload', (e) => { if (Store.busy() && !Store.kept()) e.preventDefault(); });
 addEventListener('online', draw); addEventListener('offline', draw); addEventListener('visibilitychange', draw);
 // Saving the app's files for offline use waits until the app is open, so it can't slow down the first launch.
-const settle = setInterval(() => { if (Store.state === 'opening') return; clearInterval(settle); hideTrouble(); setTimeout(() => navigator.serviceWorker?.register('/sw.js').catch(() => {}), 2000); }, 300);
+const settle = setInterval(() => { if (Store.state === 'opening') return; clearInterval(settle); hideTrouble(); setTimeout(() => navigator.serviceWorker?.register('/sw.js').then(newer).catch(() => {}), 2000); }, 300);
+// Orbit opens from the copy on this device. When a newer one has been saved, it is shown at a quiet moment: before you touch anything, or once you look away. Never while something is open, typed, unsent or being timed.
+const NEWER = { reg: null, used: false, typed: false, asked: false, late: false, had: !!navigator.serviceWorker?.controller };
+const quiet = () => !NEWER.typed && !Store.busy() && !S.note && !running() && !tenNow() && !document.querySelector('dialog[open]');
+function showNewer() {
+  if ((NEWER.used && !document.hidden) || !quiet()) return;
+  if (NEWER.late) return location.reload();
+  if (NEWER.reg?.waiting) { NEWER.asked = true; NEWER.reg.waiting.postMessage('go'); }
+}
+function newer(reg) {
+  NEWER.reg = reg; showNewer();
+  reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') showNewer(); }); });
+}
+['pointerdown', 'keydown'].forEach((k) => addEventListener(k, () => { NEWER.used = true; }, true));
+addEventListener('input', () => { NEWER.typed = true; }, true);
+addEventListener('visibilitychange', () => { if (document.hidden) showNewer(); });
+navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!NEWER.had) { NEWER.had = true; return; } NEWER.late = true; if (NEWER.asked && quiet()) location.reload(); else showNewer(); });
