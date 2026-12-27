@@ -27,7 +27,9 @@ function cardOrder(tab) {
   all.forEach((k, n) => { if (!out.includes(k)) out.splice(n ? out.indexOf(all[n - 1]) + 1 : 0, 0, k); });
   return CARDS[tab].groups ? partOrder(tab).flatMap((g) => out.filter((k) => partOf(tab, k) === g)) : out;
 }
-const partOf = (tab, k) => CARDS[tab].groups.find((g) => g[2]?.includes(k))?.[0] || '';
+// Where a card normally goes, and where you put it.
+const usualPart = (tab, k) => CARDS[tab].groups.find((g) => g[2]?.includes(k))?.[0] || '', placedIn = (tab) => Store.data.prefs.get('cards')?.[tab + '_in'] || {};
+const partOf = (tab, k) => { const g = placedIn(tab)[k]; return CARDS[tab].groups.some((x) => x[0] === g) ? g : usualPart(tab, k); };
 // The headings in your order. The top part always comes first.
 function partOrder(tab) { const all = CARDS[tab].groups.map((g) => g[0]).slice(1), was = (Store.data.prefs.get('cards')?.[tab + '_parts'] || []).filter((k) => all.includes(k)); return ['', ...was, ...all.filter((k) => !was.includes(k))]; }
 // What you chose to hide on a tab. Nothing logged is removed.
@@ -63,17 +65,24 @@ const TABSET = {
   me: () => html`<${ProfileSetting}/>`,
   caught: () => html`<${ColorSwitch} parts=${['bucket']}/>`,
 };
-const Mover = ({ name, at, last, off, hide, move }) => html`<div class=${'between move' + (off ? ' off' : '')}><span>${name}</span><div class="arrows">${hide && html`<button aria-label=${`${off ? 'Show' : 'Hide'} ${name}`} title=${off ? 'Show' : 'Hide'} onClick=${hide}><${Icon} n=${off ? 'eyeoff' : 'eye'} s="18"/></button>`}<button aria-label=${`Move ${name} up`} disabled=${!at} onClick=${() => move(-1)}><${Icon} n="up2" s="18"/></button><button aria-label=${`Move ${name} down`} disabled=${at === last} onClick=${() => move(1)}><${Icon} n="down2" s="18"/></button></div></div>`;
+const Mover = ({ name, at, last, off, hide, move, open, pick }) => html`<div class=${'between move' + (off ? ' off' : '')}>${pick ? html`<button type="button" class="movename" aria-expanded=${open} aria-label=${`${name}, choose its heading`} title="Choose its heading" onClick=${pick}><span>${name}</span><${Icon} n=${open ? 'vup' : 'vdown'} s="14"/></button>` : html`<span>${name}</span>`}<div class="arrows">${hide && html`<button aria-label=${`${off ? 'Show' : 'Hide'} ${name}`} title=${off ? 'Show' : 'Hide'} onClick=${hide}><${Icon} n=${off ? 'eyeoff' : 'eye'} s="18"/></button>`}<button aria-label=${`Move ${name} up`} disabled=${!at} onClick=${() => move(-1)}><${Icon} n="up2" s="18"/></button><button aria-label=${`Move ${name} down`} disabled=${at === last} onClick=${() => move(1)}><${Icon} n="down2" s="18"/></button></div></div>`;
 function Sections({ tab }) {
   const order = cardOrder(tab), c = CARDS[tab], name = Object.fromEntries(cardList(tab)), off = cardsHid(tab), save = (v) => Store.put('prefs', 'cards', { [tab]: v, t: Date.now() });
   const hide = (k) => { const v = cardsHid(tab); v.has(k) ? v.delete(k) : v.add(k); Store.put('prefs', 'cards', { [tab + '_off']: [...v], t: Date.now() }); };
   // Reads the order afresh, so quick taps in a row all count.
   const move = (k, by) => { const v = cardOrder(tab), n = v.indexOf(k); if (!v[n + by] || (c.groups && partOf(tab, v[n + by]) !== partOf(tab, k))) return; [v[n], v[n + by]] = [v[n + by], v[n]]; save(v); };
   const movePart = (g, by) => { const v = partOrder(tab).slice(1), n = v.indexOf(g); if (!v[n + by]) return; [v[n], v[n + by]] = [v[n + by], v[n]]; Store.put('prefs', 'cards', { [tab + '_parts']: v, t: Date.now() }); };
-  const row = (k, n, list) => html`<${Mover} key=${k} name=${name[k]} at=${n} last=${list.length - 1} off=${off.has(k)} hide=${c.keep !== k && (() => hide(k))} move=${(by) => move(k, by)}/>`;
-  const usual = !off.size && order.join() === (c.groups ? c.groups.flatMap(([g]) => cardList(tab).map((x) => x[0]).filter((k) => partOf(tab, k) === g)) : cardList(tab).map((x) => x[0])).join();
+  const [picking, setPicking] = useState(null), partName = (g) => c.groups.find((x) => x[0] === g)[1];
+  // A card you put under another heading goes last there, and the arrows take it from there.
+  const place = (k, g) => {
+    const was = { ...Store.data.prefs.get('cards') }, into = { ...placedIn(tab) }; setPicking(null); if (g === partOf(tab, k)) return; if (g === usualPart(tab, k)) delete into[k]; else into[k] = g;
+    Store.put('prefs', 'cards', { [tab]: [...cardOrder(tab).filter((x) => x !== k), k], [tab + '_in']: null }); Store.put('prefs', 'cards', { [tab + '_in']: into, t: Date.now() });
+    toast(g ? `${name[k]} is under ${partName(g)}` : `${name[k]} is at the top`, () => { Store.put('prefs', 'cards', { [tab]: null, [tab + '_in']: null }); Store.put('prefs', 'cards', { [tab]: was[tab] || [], [tab + '_in']: was[tab + '_in'] || {}, t: Date.now() }); set({ toast: null }); });
+  };
+  const row = (k, n, list) => html`<${Mover} key=${k} name=${name[k]} at=${n} last=${list.length - 1} off=${off.has(k)} hide=${c.keep !== k && (() => hide(k))} move=${(by) => move(k, by)} open=${picking === k} pick=${c.groups && (() => setPicking(picking === k ? null : k))}/>${picking === k && html`<div class="pick work partpick" role="group" aria-label=${`Where ${name[k]} goes`} style="--n:4">${c.groups.map(([g, t]) => html`<button type="button" key=${g} aria-pressed=${partOf(tab, k) === g} onClick=${() => place(k, g)}>${g ? t : 'Top'}</button>`)}</div>`}`;
+  const usual = !off.size && !Object.keys(placedIn(tab)).length && order.join() === (c.groups ? c.groups.flatMap(([g]) => cardList(tab).map((x) => x[0]).filter((k) => partOf(tab, k) === g)) : cardList(tab).map((x) => x[0])).join();
   return html`<div class="stack" id="arrange"><div><b>${c.part ? c.part + ' sections' : 'Sections'}</b>${c.groups ? partOrder(tab).map((g, n, all) => html`<div key=${g} class="partset" role="group" aria-label=${c.groups.find((x) => x[0] === g)[1]}>${g ? html`<${Mover} name=${c.groups.find((x) => x[0] === g)[1]} at=${n - 1} last=${all.length - 2} move=${(by) => movePart(g, by)}/>` : html`<div class="between move"><span>${c.groups[0][1]}</span></div>`}${order.filter((k) => partOf(tab, k) === g).map(row)}</div>`) : order.map(row)}</div>
-    ${tab === 'urgent' && ['due', 'refill', 'atome', 'todo'].some((k) => off.has(k)) && html`<small>The bell doesn't count what you hide here.</small>`}<small>${c.groups ? 'On a laptop, the top and the first heading go on the left. ' : c.split ? `On a laptop, the first ${c.split === 1 ? 'one goes' : c.split + ' go'} on the left. ` : ''}The same on every device.</small><button class="line" disabled=${usual} onClick=${() => Store.put('prefs', 'cards', { [tab]: [], [tab + '_off']: [], ...(c.groups ? { [tab + '_parts']: [] } : {}), t: Date.now() })}>Back to normal</button></div>`;
+    ${tab === 'urgent' && ['due', 'refill', 'atome', 'todo'].some((k) => off.has(k)) && html`<small>The bell doesn't count what you hide here.</small>`}<small>${c.groups ? 'On a laptop, the top and the first heading go on the left. ' : c.split ? `On a laptop, the first ${c.split === 1 ? 'one goes' : c.split + ' go'} on the left. ` : ''}The same on every device.${c.groups ? ' Tap a name to put it under another heading.' : ''}</small><button class="line" disabled=${usual} onClick=${() => Store.put('prefs', 'cards', { [tab]: [], [tab + '_off']: [], ...(c.groups ? { [tab + '_parts']: [], [tab + '_in']: null } : {}), t: Date.now() })}>Back to normal</button></div>`;
 }
 function TabDialog({ tab }) {
   const ref = useRef(), own = TABSET[tab], done = () => ref.current.close();

@@ -63,11 +63,13 @@ function studyList() { // everything saved, with the stretch that is running now
 }
 // task and step: the card on the Tasks board this time belongs to, if any.
 function beginStudy(sub, at = Date.now(), task = null, step = null) {
+  play('start');
   ST.wrap = null; let r = running(); const same = (x) => x.sub === sub && (x.task || null) === task && (x.step || null) === step;
   if (r?.on) { if (same(r)) return; pauseStudy(at); r = running(); }
   saveRun({ sub: keepSub(sub), s: at, on: true, p: null, task, step, g: r && r.sub === sub && (r.task || null) === task ? r.g : uid() });
 }
 function pauseStudy(at = Date.now()) {
+  play('pause');
   const r = running(); if (!r?.on) return;
   const e = Math.min(Math.max(at, r.s), Date.now());
   // Named after its start, so two devices that both press Pause save it once. A few seconds are a slip, not a session.
