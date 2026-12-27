@@ -8,9 +8,9 @@ const lifeHue = (k) => hueOn('life') ? ` hue h-${lifeKind(k)[2]} l-${lifeKind(k)
 const OWNICONS = ['star', 'heart', 'music', 'gift', 'camera', 'paw', 'home', 'food', 'gym', 'yoga', 'bag', 'bus', 'phone', 'flag', 'leaf', 'moon', 'sun', 'flame'], OWNCOLORS = ['pink', 'orange', 'red', 'brown', 'green', 'teal', 'blue', 'purple', 'slate', 'gray'];
 const FELT = [['good', 'Good', 'smile'], ['mixed', 'Mixed', 'same'], ['hard', 'Hard', 'cloud']], feltWord = (k) => FELT.find((x) => x[0] === k)?.[1];
 // Look back can show one kind only.
-const lifeShown = () => rows('events').filter((e) => !S.lifeOnly || e.k === S.lifeOnly);
-const lifeEnd = (e) => e.to || e.d, lifeOn = (d) => rows('events').filter((e) => d >= e.d && d <= lifeEnd(e)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.t - b.t);
-const lifeIn = (from, to) => rows('events').filter((e) => e.d <= to && lifeEnd(e) >= from).sort((a, b) => a.d < b.d ? -1 : 1);
+const lifeRows = () => featureOn('life') ? rows('events') : [], lifeShown = () => lifeRows().filter((e) => !S.lifeOnly || e.k === S.lifeOnly);
+const lifeEnd = (e) => e.to || e.d, lifeOn = (d) => lifeRows().filter((e) => d >= e.d && d <= lifeEnd(e)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : a.t - b.t);
+const lifeIn = (from, to) => lifeRows().filter((e) => e.d <= to && lifeEnd(e) >= from).sort((a, b) => a.d < b.d ? -1 : 1);
 const lifeDates = (e) => L.short(e.d) + (e.to ? ' to ' + L.short(e.to) : ''), lifeIcon = (e) => lifeKind(e.k)[1];
 // A thin line on the day it starts, and on the last day of a longer one.
 const lifeMark = (d) => { const l = lifeShown(), a = l.find((e) => e.d === d), z = l.find((e) => e.to === d), e = a || z; return (a ? ' mk' : '') + (z ? ' mkz' : '') + (e && hueOn('life') ? ' l-' + lifeKind(e.k)[2] : ''); };
@@ -32,7 +32,7 @@ function LifeRow({ days }) {
     ${list.map((e) => html`<button class=${'item lifeline' + lifeHue(e.k)} key=${e.id} onClick=${() => openLife(e)}><${Icon} n=${lifeIcon(e)} s="16"/><span>${e.n}</span><small>${lifeDates(e)}</small></button>`)}${only && !list.length && html`<p>None of this kind in these days.</p>`}</div>`;
 }
 // On a day on Today.
-const LifeDay = ({ d }) => html`<div id="life-day">${lifeOn(d).map((e) => html`<button class=${'item lifeline' + lifeHue(e.k)} key=${e.id} onClick=${() => openLife(e)}><${Icon} n=${lifeIcon(e)} s="16"/><span>${e.n}</span><small>${e.to ? lifeDates(e) : lifeKind(e.k)[0]}</small></button>`)}<button class="link quiet" onClick=${() => openLife(null, d)}>Add a life event</button></div>`;
+const LifeDay = ({ d }) => featureOn('life') && html`<div id="life-day">${lifeOn(d).map((e) => html`<button class=${'item lifeline' + lifeHue(e.k)} key=${e.id} onClick=${() => openLife(e)}><${Icon} n=${lifeIcon(e)} s="16"/><span>${e.n}</span><small>${e.to ? lifeDates(e) : lifeKind(e.k)[0]}</small></button>`)}<button class="link quiet" onClick=${() => openLife(null, d)}>Add a life event</button></div>`;
 // Making or changing a kind of your own, inside the pop-up.
 function OwnKind({ x, on, done }) {
   const old = ownKinds().find((k) => k.id === x.id), keep = (own) => Store.put('prefs', 'life', { own, t: Date.now() });

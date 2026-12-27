@@ -14,15 +14,18 @@ function spendFrom(text) {
   return { n: m.n, a: m.a, cat: was?.cat || (/grab ?food/.test(k) ? 'Food' : RIDES.test(k) ? 'Transport' : EATS.test(k) || knownNames().food.has(k) ? 'Food' : 'Other'), p: pay, k: was?.k || 'Planned' };
 }
 function foodFrom(text) { const f = Sorter.asFood(text); return { ...f, kc: f.kc ?? lastKcal(f.n), dk: f.dk || wasDrink(f.n) }; }
+// A part you turned off is never guessed, so its lines go to the Bucket.
+const PLACEFEAT = { food: 'food', spend: 'money', event: 'calendar' }, placeOn = (k) => !PLACEFEAT[k] || featureOn(PLACEFEAT[k]);
+const guessPlace = (n, t) => { const k = Sorter.place(n, t, knownNames()); return placeOn(k) ? k : sortNote({ n, t: Date.now() }).kind; };
 // What the line says, and what saving it does.
 function caughtAs(text) {
-  const n = text.trim(), t = today(), k = S.noteTo || Sorter.place(n, t, knownNames()), [, name, icon] = placeOf(k);
+  const n = text.trim(), t = today(), k = S.noteTo || guessPlace(n, t), [, name, icon] = placeOf(k);
   if (k === 'food') { const f = foodFrom(n), m = eatMeal(t); return { k, icon, say: [f.dk ? `Drinks, ${mealWord(t, m)}` : `Food, ${mealWord(t, m)}`, foodName(f) + (f.kc === null ? '' : `, ${kcal(f.kc)} kcal${f.q !== 1 ? ' each' : ''}`)].join(': ') }; }
   if (k === 'spend') { const x = spendFrom(n); return { k, icon, say: `Money: ${[x.n || x.cat, x.a > 0 ? L.peso(x.a) : 'no amount yet', x.cat, x.p].join(', ')}` }; }
   if (k === 'event') return { k, icon, say: 'Calendar: opens so you can check it' };
   const is = sortNote({ n, t: Date.now(), g: S.noteTo || undefined }); return { k, icon, say: name + (is.due ? ', ' + dueText(is) : '') };
 }
-const places = () => [...(Link.on() ? PLACES : PLACES.slice(0, 2)), ...GROUPS];
+const places = () => [...(Link.on() ? PLACES : PLACES.slice(0, 2)).filter((x) => placeOn(x[0])), ...GROUPS.filter((g) => g[0] !== 'ask' || featureOn('mind'))];
 const typeNote = (note) => set({ note, ...(note.trim() ? {} : { noteTo: null, notePick: false }) });
 function catchIt(e) {
   e.preventDefault(); const n = S.note.trim(); if (!n) { S.cv = 'Bucket'; return go('caught'); }

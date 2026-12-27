@@ -35,7 +35,7 @@ function cycles() { // worked out again only when a day changed
   const k = JSON.stringify([...Store.data.days].filter(([, x]) => isFlow(x.pf)).map(([d]) => d).sort()); if (cyclesAre.k !== k) cyclesAre = { k, v: periodsIn(Object.fromEntries([...Store.data.days].map(([d, x]) => [d, x]))) }; return cyclesAre.v;
 }
 const periodStart = (d) => cycles().some((p) => p.s === d), periodAt = (d) => cycles().find((p) => d >= p.s && d <= p.e);
-const periodDay = (d) => isFlow(Store.data.days.get(d)?.pf), periodMark = (d) => periodDay(d) ? ' pd' : '';
+const periodDay = (d) => isFlow(Store.data.days.get(d)?.pf), periodMark = (d) => featureOn('period') && periodDay(d) ? ' pd' : '';
 // Taking off a day that Health sent has to be remembered, or the next send would bring it back.
 const putFlow = (d, v) => { const x = Store.data.days.get(d) || {}; putDay(d, { pf: v || (x.pfh ? 'none' : null) }); };
 const flipSymptom = (d, k) => { const l = Store.data.days.get(d)?.ps || [], next = l.includes(k) ? l.filter((x) => x !== k) : [...l, k]; putDay(d, { ps: next.length ? next : null }); };
@@ -74,4 +74,4 @@ function PeriodPage() {
   }}/>`;
 }
 // For one stretch of days in a report: when it started and how long it was.
-const periodLine = (r) => cycles().filter((p) => p.s <= r.to && p.e >= r.from).map((p) => `${L.short(p.s)}${p.e > p.s ? ' to ' + L.short(p.e) : ''}`).join(', ');
+const periodLine = (r) => !featureOn('period') ? '' : cycles().filter((p) => p.s <= r.to && p.e >= r.from).map((p) => `${L.short(p.s)}${p.e > p.s ? ' to ' + L.short(p.e) : ''}`).join(', ');

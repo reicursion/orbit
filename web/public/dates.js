@@ -10,12 +10,12 @@ if (typeof module !== 'undefined') module.exports = { nextDate, comingDates, dat
 
 const DT = { edit: null, gift: '' }, dtSet = (p) => { Object.assign(DT, p); draw(); };
 const myDates = () => Store.data.prefs.get('dates')?.list || [], saveDates = (list) => Store.put('prefs', 'dates', { list, t: Date.now() }), datesSoon = () => comingDates(myDates(), L.calDay(Date.now()));
-const datesOn = (d) => myDates().filter((x) => dateIn(x, +d.slice(0, 4)) === d);
+const datesOn = (d) => !featureOn('dates') ? [] : myDates().filter((x) => dateIn(x, +d.slice(0, 4)) === d);
 const dateSay = (x) => x.k === 'bday' ? `${x.n}’s birthday` : x.n, giftsLeft = (x) => (x.gifts || []).filter((g) => !g.on), dateMore = (x) => x.years ? x.k === 'bday' ? `turns ${x.years}` : some(x.years, 'year') : '';
 const leftFor = (n) => n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`;
 const openDate = (x) => dtSet({ gift: '', edit: x ? { i: x.i, n: x.n, k: x.k, d: `${x.y || L.calDay(Date.now()).slice(0, 4)}-${x.md}`, yr: !!x.y, gifts: x.gifts || [] } : { n: '', k: 'bday', d: '', yr: false, gifts: [] } });
 // The briefing speaks up a week before.
-const dateLines = () => datesSoon().filter((x) => x.left <= 7).map((x) => { const g = giftsLeft(x).length; return [dateIcon(x), `${dateSay(x)} is ${x.left > 1 ? `on ${L.say(x.d, { weekday: 'long' })}, ${leftFor(x.left)}` : leftFor(x.left)}.${g ? ` You have ${some(g, 'gift idea')}.` : ''}`, () => openDate(x)]; });
+const dateLines = () => !featureOn('dates') ? [] : datesSoon().filter((x) => x.left <= 7).map((x) => { const g = giftsLeft(x).length; return [dateIcon(x), `${dateSay(x)} is ${x.left > 1 ? `on ${L.say(x.d, { weekday: 'long' })}, ${leftFor(x.left)}` : leftFor(x.left)}.${g ? ` You have ${some(g, 'gift idea')}.` : ''}`, () => openDate(x)]; });
 const DateChips = ({ d }) => datesOn(d).map((x) => html`<button class="yearly" key=${'y' + x.i} onClick=${() => openDate(x)}><${Icon} n=${dateIcon(x)} s="12"/> ${dateSay(x)}</button>`);
 function DatesPage() {
   const list = datesSoon();

@@ -46,7 +46,7 @@ function DueDialog() {
 }
 
 // On the Urgent tab
-const dueSoon = () => Link.on() ? openDue().filter((x) => { const y = dueDay(x); return y && daysLeft(y) <= 7; }).sort((a, b) => dueDay(a) < dueDay(b) ? -1 : 1) : [];
+const dueSoon = () => Link.on() && featureOn('calendar') ? openDue().filter((x) => { const y = dueDay(x); return y && daysLeft(y) <= 7; }).sort((a, b) => dueDay(a) < dueDay(b) ? -1 : 1) : [];
 const DueSoon = () => { const due = dueSoon(); return Link.on() && (due.length > 0 || Link.view().done.length > 0) && html`<div><${Name} i="flag">Deadlines<//>${due.map(Deadline)}${!due.length && html`<p>None in the next 7 days.</p>`}<${DoneList}/></div>`; };
 // Urgent has its own list of calendars. Until you change it, it follows the Calendar tab.
 const urgentHidden = () => Store.data.prefs.get('link')?.uhide || hidden();
@@ -188,7 +188,7 @@ function EventDialog() {
     ${!e.all && html`<small>${zoneName(z)}</small>`}
     <input id="ev-loc" aria-label="Place" placeholder="Place, if you want" autocomplete="off" disabled=${!can} value=${e.loc} onInput=${(v) => on({ loc: v.target.value })}/>
     ${e.block && html`<small>Study blocks go in this calendar from now on. You can pick another one here any time.</small>`}${x && blockLive(x) && html`<button type="button" class="line full" onClick=${() => { ref.current.close(); startBlock(x); }}><${Icon} n="play" s="18"/>Start the timer</button>`}
-    ${x?.r && can && html`<small>This repeats. Changes here only touch this one date. To change all of them, use Google Calendar.</small>`}
+    ${x && html`<${LeaveLine} x=${x}/>`}${x?.r && can && html`<small>This repeats. Changes here only touch this one date. To change all of them, use Google Calendar.</small>`}
     ${e.bad && html`<p role="alert">${e.bad}</p>`}
     ${can && html`<button class="main">${x ? 'Save' : 'Add'}</button>`}<div class=${x && can ? 'two' : 'stack'}>${x && can && html`<button type="button" class="line" onClick=${drop}>${sure ? 'Tap again to delete' : 'Delete'}</button>`}<button type="button" class="line" onClick=${() => ref.current.close()}>${can ? 'Cancel' : 'Close'}</button></div></form></dialog>`;
 }

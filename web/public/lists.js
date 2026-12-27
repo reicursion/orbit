@@ -1,6 +1,6 @@
 // Checklists you use again and again, like a bag before school. Tick them off, then one tap makes the list fresh again.
 const CL = { edit: null, open: {} }, clSet = (p) => { Object.assign(CL, p); draw(); };
-const myLists = () => Store.data.prefs.get('lists')?.list || [], saveLists = (list) => Store.put('prefs', 'lists', { list, t: Date.now() }), pinnedList = () => myLists().find((x) => x.pin);
+const myLists = () => Store.data.prefs.get('lists')?.list || [], saveLists = (list) => Store.put('prefs', 'lists', { list, t: Date.now() }), pinnedList = () => featureOn('lists') && myLists().find((x) => x.pin);
 const tickItem = (l, k) => saveLists(myLists().map((x) => x.i === l.i ? { ...x, items: x.items.map((y) => y.i === k ? { ...y, on: !y.on } : y) } : x));
 const freshList = (l) => { const was = myLists(); saveLists(was.map((x) => x.i === l.i ? { ...x, items: x.items.map(({ on, ...y }) => y) } : x)); toast('Ready to use again', () => { saveLists(was); set({ toast: null }); }); };
 // One list can be on Today, so pinning another moves the pin.

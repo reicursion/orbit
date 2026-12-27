@@ -30,8 +30,9 @@ function Settings() {
     <${LockSetting}/>${!S.at && S.msg && html`<p role="status">${S.msg}</p>`}</section>
   <section><h2>All your devices</h2>
     <div class="stack"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>
+    <${FeatureSetting}/>
     <${ColorSetting}/>
-    <${MedsLink}/>
+    ${featureOn('meds') && html`<${MedsLink}/>`}
     <div class="setgroup"><b>Connections</b>
       <${SetGo} i="cal" t="Google and Notion" say=${on ? 'Connected' : 'Not set up'} on=${setTab('calendar')}/>
       <${SetGo} i="pulse" t="Apple Health" say=${sent ? `Last sent ${L.short(L.calDay(sent))}` : 'Nothing sent yet'} on=${setTab('food')}/>

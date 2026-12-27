@@ -11,11 +11,11 @@ const dueWords = (d) => { const n = daysLeft(d), on = L.say(d, { weekday: 'short
 // The same color as the Timer and the Tasks board, or the one from Notion when the subject isn't here.
 const SubDot = ({ x }) => { const s = deadlineSub(x); return s ? html`<${Tone} id=${s.id}/>` : html`<${Dot} x=${x}/>`; };
 function Brief({ x }) {
-  const d = today(), now = Date.now(), end = L.stamp(L.addDays(d, 1), rollover() * 60, zone()), on = Link.on(), events = on ? shownEvents().filter((e) => !briefSkips(e.cal)) : [], out = [];
+  const d = today(), now = Date.now(), end = L.stamp(L.addDays(d, 1), rollover() * 60, zone()), on = Link.on(), events = on && featureOn('calendar') ? shownEvents().filter((e) => !briefSkips(e.cal)) : [], out = [];
   const whole = events.filter((e) => e.all && onDay(e, d)), next = events.filter((e) => !e.all && e.e > now && e.s < end).sort((a, b) => a.s - b.s), first = next[0];
   if (L.has(x.sleep)) out.push(['moon', `You slept ${L.dur(x.sleep)}${x.slk === 'Estimate' ? ', about' : ''}.`, () => { S.hv = 'Sleep'; go('health'); }]);
   if (next.length || whole.length) out.push(['cal', [first && `${first.s <= now ? 'Now' : 'Next'}: ${first.n || 'Busy'}, ${first.s <= now ? 'until ' + L.tell(first.e, clockZone()) : `${L.dayIn(first.s, zone()) > L.calDay(now) ? 'tomorrow ' : ''}${L.tell(first.s, clockZone())}`}.`, next.length > 1 && `${some(next.length - 1, 'more event')} after that.`, whole.length > 0 && `All day: ${whole.slice(0, 2).map((e) => e.n || 'Busy').join(', ')}${whole.length > 2 ? ` and ${whole.length - 2} more` : ''}.`].filter(Boolean).join(' '), () => { CV.day = null; CV.view = 'Day'; go('calendar'); }]);
-  out.push(...dateLines());
+  out.push(...apptLine(), ...dateLines());
   const due = dueSoon().filter((y) => daysLeft(dueDay(y)) <= 3), urgent = () => set({ urgent: true });
   due.slice(0, 6).forEach((y) => out.push(['flag', html`<${SubDot} x=${y}/>${y.n}<small>${dueWords(dueDay(y))}</small>`, () => paint({ due: y.id })]));
   if (due.length > 6) out.push(['flag', `${some(due.length - 6, 'more deadline')} close by.`, urgent]);
@@ -26,6 +26,8 @@ function Brief({ x }) {
   return html`<div id="brief" class="daycard"><${Name} i="sun" h=" sunny">Your day<//>${out.map(([i, t, f], n) => f ? html`<button class=${'briefline' + (i === 'moon' ? ' night' : '')} key=${n} onClick=${f}><${Icon} n=${i} s="17"/><span>${t}</span></button>` : html`<div class="briefline" key=${n}><${Icon} n=${i} s="17"/><span>${t}</span></div>`)}${!out.some((o) => o[0] !== 'moon') && html`<p>Nothing scheduled or due today.</p>`}<${FreeTime}/></div>`;
 }
 
+// Leaves out the lines of parts you turned off.
+const LINEFEAT = { pill: 'meds', leaf: 'vit', bolt: 'adhd', gym: 'workouts', music: 'workouts', habit: 'habits', book: 'study', food: 'food', wallet: 'money', flag: 'calendar' }, partOn = (icon) => !LINEFEAT[icon] || featureOn(LINEFEAT[icon]);
 // One week, beside the one before it.
 function WeekReport() {
   const t = today(), D = daysObj(), r = L.week(t, S.wr), p = L.week(t, S.wr - 1), dates = (w) => [...Array(7)].map((_, n) => L.addDays(w.from, n)).filter((d) => d <= t), now = dates(r), then = dates(p), open = r.to >= t;
@@ -36,7 +38,7 @@ function WeekReport() {
   const work = WORK.map(([k, name]) => [name, count(now, (x) => x[k])]).filter((w) => w[1]), days = count(now, Insight.moved), kc = burnedIn(r), ate = eaten(rows('foods').filter((f) => L.inside(f.d, r))), study = studied(studyList().filter((x) => L.inside(x.d, r))), money = L.sum(spent().filter((x) => L.inside(x.d, r)));
   const v = Link.view(), dues = Link.on() ? [...v.deadlines, ...v.done].filter((y) => dueDay(y) && L.inside(dueDay(y), r)).sort((a, b) => dueDay(a) < dueDay(b) ? -1 : 1) : [], did = rows('notes').filter((n) => n.done && ['todo', 'buy'].includes(sortNote(n).kind) && L.inside(L.appDay(n.done, rollover()), r)).length, plans = rows('plans').filter((y) => L.inside(y.d, r)), planned = plans.filter((y) => y.done).length;
   const line = (i, name, text) => html`<div class=${'report' + hue('meds', { pill: 'meds', leaf: 'vit', bolt: 'adhd' }[i])} key=${name}><${Icon} n=${i} s="18"/><span><b>${name}</b><small>${text}</small></span></div>`;
-  return html`<header><${Views}/><div class="between"><h1>${open ? 'This week' : 'Your week'}</h1><div class="arrows"><${Steps2} what="Week" off=${S.wr} move=${(wr) => { Store.need('days'); set({ wr }); }}/><${Arrange} tab="back"/></div></div><p>${L.short(r.from)} to ${L.short(r.to)}, ${some(logged, 'day')} logged</p><button class="line full" onClick=${openReset}><${Icon} n="sync" s="18"/>Weekly reset</button><button class="line full" onClick=${() => { RC.off = -1; set({ view: 'Recap' }); }}><${Icon} n="star" s="18"/>Monthly recap</button></header>
+  return html`<header><${Views}/><div class="between"><h1>${open ? 'This week' : 'Your week'}</h1><div class="arrows"><${Steps2} what="Week" off=${S.wr} move=${(wr) => { Store.need('days'); set({ wr }); }}/><${Arrange} tab="back"/></div></div><p>${L.short(r.from)} to ${L.short(r.to)}, ${some(logged, 'day')} logged</p><button class="line full" onClick=${openReset}><${Icon} n="sync" s="18"/>Weekly reset</button>${featureOn('recap') && html`<button class="line full" onClick=${() => { RC.off = -1; set({ view: 'Recap' }); }}><${Icon} n="star" s="18"/>Monthly recap</button>`}</header>
   ${!logged && !dues.length && !money && !study ? html`<div class="cols one"><p>Nothing logged in this week${open ? ' yet' : ''}.</p></div>` : html`<div class="cols"><section id="week-report">
     <div><b>Mood by day</b><div class="weekmood">${dates({ from: r.from }).map((d) => { const m = Insight.mood(D[d]); return html`<button key=${d} aria-label=${`${L.short(d)}, ${L.has(m) ? 'mood ' + avg('mood', m) : 'no mood logged'}. Open this day`} title=${L.short(d)} onClick=${() => openDay(d, 'mood')}><i style=${L.has(m) ? `background:var(--m${Math.round(m) + 4})` : ''}>${L.has(m) ? signed(Math.round(m)) : ''}</i><small>${L.say(d, { weekday: 'short' })}</small>${lifeOn(d).slice(0, 1).map((e) => html`<${Icon} n=${lifeIcon(e)} s="14"/>`)}</button>`; })}</div>${lifeIn(r.from, r.to).map((e) => html`<button class="item lifeline" key=${e.id} onClick=${() => openLife(e)}><${Icon} n=${lifeIcon(e)} s="16"/><span>${e.n}</span><small>${lifeDates(e)}</small></button>`)}</div>
     <div class="tip"><p>${!facts.length ? 'No check-ins to compare in this week.' : !both.length ? 'Nothing was logged in the week before, so there is no comparison yet.' : moved.length ? `Compared with the week before, ${listed(moved)}.` : 'Much like the week before.'}</p></div>
@@ -45,7 +47,7 @@ function WeekReport() {
       days > 0 && ['gym', 'Workouts', `${some(days, 'day')}: ${work.length ? work.map(([n, c]) => `${n} ${c}`).join(', ') : 'logged'}${kc ? `. ${kcal(kc)} kcal burned` : ''}.`], habitLine(r) && ['habit', 'Habits', habitLine(r) + '.'], study > 0 && ['book', 'Study', `${studyDur(study)}.`],
       periodLine(r) && ['drop', 'Period', periodLine(r) + '.'],
       dues.length > 0 && ['flag', 'Deadlines', dues.map((y) => `${y.n} (${y.st === 'Submitted' ? 'submitted' : L.short(dueDay(y))})`).join(', ') + '.'], (did > 0 || plans.length > 0) && ['todo', 'Done', [did > 0 && some(did, 'item') + ' from your Bucket', plans.length > 0 && `${planned} of ${some(plans.length, 'plan')}`].filter(Boolean).join(', ') + '.'],
-      ate > 0 && ['food', 'Food', `${kcal(ate)} kcal, from what has calories.`], money > 0 && ['wallet', 'Spending', `${L.peso(money)}.`]].filter(Boolean).map((l) => line(...l))}</div></section></div>`}`;
+      ate > 0 && ['food', 'Food', `${kcal(ate)} kcal, from what has calories.`], money > 0 && ['wallet', 'Spending', `${L.peso(money)}.`]].filter((l) => l && partOn(l[0])).map((l) => line(...l))}</div></section></div>`}`;
 }
 
 // Workload: study time, plus the hours in your calendar. Google only sends recent events, so each past day keeps its own total.
@@ -95,7 +97,7 @@ function SplitExport() {
 }
 function ReportExport() {
   const n = sessions().filter((s) => s.d > L.addDays(today(), -30)).length;
-  return html`<div class="stack"><button class="line full" onClick=${outAs('report', report)}><${Icon} n="save" s="18"/>For my psychiatrist</button><small>The last 30 days as a page you can print. It leaves out your journal, food and purchases.</small>${outBox('with-life', 'withLife', 'Include my life events')}${S.withLife && outBox('with-lifenotes', 'withLifeNotes', 'Include how they were and my notes on them')}${outBox('with-smoke', 'withSmoke', 'Include cigarettes per day')}${outBox('with-flow', 'withFlow', 'Include my period')}${outBox('with-ask', 'withAsk', `Include my questions (${asks().length})`)}${outBox('with-meds', 'withMeds', `Include my med list (${medList().length})`)}${outBox('with-ses', 'withSes', `Include my sessions from these days (${n})`)}<${Said} at="report"/></div>`;
+  return html`<div class="stack"><button class="line full" onClick=${outAs('report', report)}><${Icon} n="save" s="18"/>For my psychiatrist</button><small>The last 30 days as a page you can print. It leaves out your journal, food and purchases.</small>${outBox('with-life', 'withLife', 'Include my life events')}${S.withLife && outBox('with-lifenotes', 'withLifeNotes', 'Include how they were and my notes on them')}${featureOn('smoke') && outBox('with-smoke', 'withSmoke', 'Include cigarettes per day')}${featureOn('period') && outBox('with-flow', 'withFlow', 'Include my period')}${outBox('with-ask', 'withAsk', `Include my questions (${asks().length})`)}${outBox('with-meds', 'withMeds', `Include my med list (${medList().length})`)}${outBox('with-ses', 'withSes', `Include my sessions from these days (${n})`)}<${Said} at="report"/></div>`;
 }
 function ClaudeExport() {
   const SPANS = { Week: 7, Month: 30, '3 months': 90 };
