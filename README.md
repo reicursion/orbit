@@ -254,6 +254,8 @@ Orbit counts back from the start of a class or event.
 
 Orbit remembers it for every event at that place, or with that name if there's no place. Today then shows when to get ready and when to leave. Tap <kbd>Not needed</kbd> for a place you never travel to.
 
+The iPhone app can [remind you](#turn-on-reminders) at both times.
+
 > [!NOTE]
 > For a repeating event, Orbit changes only the one date you opened. To change all of them, use Google Calendar.
 
