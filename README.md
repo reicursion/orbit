@@ -395,9 +395,9 @@ This one setup also turns on daily backups and lets you connect the Grades sheet
 
 ## Connect Apple Health <img src="docs/readme/icon-apple.svg" width="26" alt="">
 
-Orbit can fill in sleep, weight and workouts. It never changes what you typed yourself, and it never writes to Apple Health. Pick one way:
+Orbit can fill in sleep, weight and workouts. It never changes what you typed yourself. It writes nothing to Apple Health, except the period days you logged in Orbit if you turn that on in the iPhone app. Pick one way:
 
-- **With the iPhone app (easiest):** in Orbit's Settings, under **Orbit on this iPhone**, open **Apple Health, direct** and turn it on.
+- **With the iPhone app (easiest):** in Orbit's Settings, under **Orbit on this iPhone**, open **Apple Health, direct** and turn it on. To sync your period, turn on **Sync your period, both ways** there too.
 - **Without it:** use a shortcut in Apple's Shortcuts app. Open **Health**, tap the gear, and follow the steps under Apple Health. This needs the Google setup above.
 
 ## The iPhone and iPad app <img src="docs/readme/icon-phone.svg" width="26" alt="">
@@ -409,7 +409,7 @@ It shows the same Orbit and adds what a website can't do:
 - **The Dynamic Island** and the Lock Screen show the study timer, the 10-minute timer, and the room of your next class.
 - **A nudge to stay on task** when you open a distracting app while the study timer runs.
 - **A lock** with Face ID, Touch ID or your passcode. It's off until you turn it on.
-- **Apple Health**, read directly.
+- **Apple Health**, read directly. Your period can sync both ways.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
 ### Turn on reminders

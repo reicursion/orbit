@@ -82,10 +82,15 @@ final class OrbitPage: NSObject, ObservableObject {
             try await Lock.shared.turn(body["on"] as? Bool ?? false)
             return Lock.shared.about()
         case "healthAsk":
-            try await Health.shared.ask()
+            try await Health.shared.ask(period: body["period"] as? Bool ?? false)
             return true
         case "health":
-            return try await Health.shared.read(days: body["days"] as? Int ?? 7, zone: body["zone"] as? String ?? "")
+            var got = try await Health.shared.read(days: body["days"] as? Int ?? 7, zone: body["zone"] as? String ?? "")
+            if body["period"] as? Bool == true { got["flow"] = try? await Health.shared.readPeriod() } // the rest still counts without it
+            return got
+        case "period":
+            try await Health.shared.savePeriod(body["list"] as? [[String: Any]] ?? [], from: body["from"] as? String ?? "", to: body["to"] as? String ?? "")
+            return true
         case "settings":
             if let url = URL(string: UIApplication.openSettingsURLString) { _ = await UIApplication.shared.open(url) }
             return true

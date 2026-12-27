@@ -106,25 +106,44 @@
   const nextText = () => !set1 ? '' : set1.bad ? `Reminders aren't set: ${set1.bad}` : set1.n ? `Next: ${L.short(L.calDay(set1.at))}, ${L.clock(set1.at)}. ${set1.n} waiting in iOS.` : 'Nothing is waiting in iOS.';
 
   // ---- Apple Health, straight from this device
-  const H = read('ios-health', { on: false, full: false, at: 0, n: 0, bad: '' });
+  const H = read('ios-health', { on: false, full: false, at: 0, n: 0, bad: '', period: false, sent: '', pbad: '' });
   let busy = false;
   const saveH = (p) => { Object.assign(H, p); write('ios-health', H); draw(); };
   async function health(force) {
     if (!H.on || busy || !ready() || !navigator.onLine || (!force && Date.now() - H.at < 10 * 6e4)) return;
     busy = true; draw();
     try {
-      const h = await send('health', { days: H.full ? 7 : 90, zone: zone() });
+      const h = await send('health', { days: H.full ? 7 : 90, zone: zone(), period: H.period });
       const got = readHealth(h, L.calDay(h.at), rollover()), any = Object.keys(got);
       const todo = any.filter((d) => Object.keys(healthPatch(Store.data.days.get(d) || {}, got[d])).length); let n = 0;
       const one = async (d) => { await Store.fresh('days', d); const p = healthPatch(Store.data.days.get(d) || {}, got[d]); if (Object.keys(p).length) { putDay(d, p); n++; } };
       while (todo.length) await Promise.all(todo.splice(0, 10).map(one));
+      // Removed in Health since: what came from there goes here too. An empty list can also mean not allowed, so it changes nothing.
+      if (h.flow?.length) { const has = new Set(h.flow.map((f) => f.d)), from = L.addDays(L.calDay(h.at), -728); Store.data.days.forEach((x, d) => { if (x.pfh && x.pfh === x.pf && d >= from && !has.has(d)) putDay(d, { pf: null, pfh: null }); }); }
       saveH({ full: H.full || any.length > 0, at: Date.now(), n: any.length, bad: '' });
       if (force) toast(any.length ? (n ? `Updated ${n} ${n === 1 ? 'day' : 'days'}` : 'Already up to date') : 'Nothing found in Apple Health');
     } catch (e) { saveH({ bad: String(e?.message || e).slice(0, 160) }); } finally { busy = false; draw(); }
   }
   async function turnHealth(on) {
-    if (!on) return saveH({ on: false, bad: '' });
+    if (!on) return saveH({ on: false, bad: '', period: false });
     try { await send('healthAsk'); saveH({ on: true, full: false, at: 0, bad: '' }); health(true); } catch (e) { saveH({ on: false, bad: String(e?.message || e).slice(0, 160) }); }
+  }
+
+  // ---- The period, both ways. Reading comes with the rest above. This sends what was logged in Orbit.
+  const PERIOD = ['spot', 'some', 'light', 'medium', 'heavy'], tracks = () => typeof periodStart === 'function';
+  let sending = false;
+  async function turnPeriod(on) {
+    if (!on) return saveH({ period: false, pbad: '' });
+    try { await send('healthAsk', { period: true }); saveH({ period: true, sent: '', pbad: '' }); await health(true); sendPeriod(); } catch (e) { saveH({ period: false, pbad: String(e?.message || e).slice(0, 160) }); }
+  }
+  async function sendPeriod() {
+    if (!H.on || !H.period || !tracks() || sending || busy || !ready()) return;
+    // Only as far back as Orbit has open here, so days it hasn't loaded aren't taken for empty ones.
+    const days = Store.data.days, to = today(), far = L.addDays(to, -729), from = Store.whole('days') ? far : [...days.keys()].reduce((a, d) => d < a ? d : a, to);
+    const list = [...days].filter(([d, x]) => d >= from && d <= to && PERIOD.includes(x.pf) && x.pf !== x.pfh).map(([d, x]) => ({ d, v: x.pf, first: !!periodStart(d) })).sort((a, b) => a.d < b.d ? -1 : 1), k = JSON.stringify(list);
+    if (k === H.sent) return;
+    sending = true;
+    try { await send('period', { list, from: from > far ? from : far, to }); saveH({ sent: k, pbad: '' }); } catch (e) { saveH({ sent: '', pbad: String(e?.message || e).slice(0, 160) }); } finally { sending = false; } // tried again within a minute
   }
 
   // ---- What Shortcuts, NFC tags and the notification buttons can do
@@ -225,7 +244,8 @@
     <small>If the test doesn't show, check that no Focus is on, like Sleep or Do Not Disturb. Times follow ${zoneName(zone())}. What you already logged is skipped. If you log it on another device, open Orbit here so this ${device} knows.</small>`;
   const HealthDirect = () => html`<label class="check1"><input id="ios-health" type="checkbox" checked=${H.on} onChange=${(e) => turnHealth(e.target.checked)}/><span>Read sleep, workouts and weight</span></label>
     ${H.bad && html`<p role="alert">${H.bad}</p>`}${H.on && html`<button class="line full" disabled=${busy} onClick=${() => health(true)}>${busy ? 'Reading…' : 'Read now'}</button><small>${H.at ? `Last read ${L.short(L.calDay(H.at))}, ${L.clock(H.at)}. ${H.n ? `${H.n} ${H.n === 1 ? 'day' : 'days'} had something.` : `Nothing found. Check Health > your picture > Apps > Orbit.`}` : 'Not read yet.'}</small>`}
-    <small>Reads when you open Orbit. It never writes to Apple Health, and anything you typed yourself stays. You don't need the Send to Orbit shortcut any more.</small>`;
+    ${H.on && tracks() && html`<label class="check1"><input id="ios-period" type="checkbox" checked=${H.period} onChange=${(e) => turnPeriod(e.target.checked)}/><span>Sync your period, both ways</span></label>${H.pbad && html`<p role="alert">${H.pbad}</p>`}`}
+    <small>Reads when you open Orbit. ${H.period ? 'Orbit only adds the period days you logged here, and never changes what other apps saved.' : 'It never writes to Apple Health.'} Turning this off keeps what is already there, and anything you typed yourself stays. You don't need the Send to Orbit shortcut any more.</small>`;
   const LockHere = () => html`<label class="check1"><input id="ios-lock" type="checkbox" checked=${K.on} onChange=${(e) => about('lock', { on: e.target.checked })}/><span>Ask for ${K.kind} to open Orbit</span></label>
     ${K.bad && html`<p role="alert">${K.bad}</p>`}<small>Asks when Orbit opens and after a minute away.${K.kind === 'Passcode' ? '' : ' Your passcode works too.'} Reminders still show on your Lock Screen, and Taken and the widgets work without unlocking.</small>`;
   try {
@@ -250,6 +270,7 @@
     if (minute) take();
     [look, schedule, show].forEach((f) => { try { f(); } catch { /* one part missing never stops the others */ } });
     if (minute) health();
+    sendPeriod().catch(() => {});
   }
   addEventListener('visibilitychange', () => {
     if (document.hidden) { hidden = Date.now(); [schedule, show].forEach((f) => { try { f(); } catch { /* next time */ } }); return; }
