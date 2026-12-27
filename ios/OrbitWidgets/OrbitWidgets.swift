@@ -310,6 +310,12 @@ struct Named: View {
     }
 }
 
+/// Beside the camera there is room for about 50 points, after 8 that it covers, so "Room B204" is only "B204" there.
+func short(_ loc: String) -> String {
+    let all = room(loc)
+    return all.lowercased().hasPrefix("room ") ? String(all.dropFirst(5)) : all
+}
+
 struct Place: View {
     let loc: String
     let size: CGFloat
@@ -588,7 +594,7 @@ struct StudyActivity: Widget {
             } compactLeading: {
                 Mark(s: s).padding(.leading, 4)
             } compactTrailing: {
-                Clock(s: s).font(mono(13)).multilineTextAlignment(.trailing).frame(width: 58).foregroundStyle(s.on ? Color.white : Color(hex: "#f0d070"))
+                Clock(s: s).font(mono(12)).multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.7).frame(width: 50).padding(.leading, 8).foregroundStyle(s.on ? Color.white : Color(hex: "#f0d070"))
             } minimal: {
                 Mark(s: s)
             }
@@ -738,7 +744,7 @@ struct NextActivity: Widget {
             } compactLeading: {
                 Dot(color: e.c, size: 16, onBlack: true).padding(.leading, 4)
             } compactTrailing: {
-                Text(room(e.loc ?? "")).font(mono(13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 84)
+                Text(short(e.loc ?? "")).font(mono(13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 50).padding(.leading, 8)
             } minimal: {
                 Dot(color: e.c, size: 16, onBlack: true)
             }
