@@ -58,6 +58,12 @@
     if (usual !== null) when.push({ on: 'after a short night', small: 4, skip: ['sleep', 'nextSleep'], f: (d) => has(days[d]?.sleep) ? days[d].sleep <= usual - 1 : null });
     when.push({ on: 'on workout days', small: 4, skip: ['sleep'], f: (d) => days[d] ? moved(days[d]) : null });
     when.push({ on: 'on days with an impulse buy', small: 4, skip: ['spent'], f: (d) => days[d] ? impulse.some((s) => s.d === d) : null });
+    // Only from your first logged period on. Before that, a day without one may just not have been logged.
+    const bled = (d) => ['some', 'light', 'medium', 'heavy'].includes(days[d]?.pf), firstFlow = Object.keys(days).filter(bled).sort()[0];
+    if (firstFlow) {
+      when.push({ on: 'on period days', small: 4, skip: [], f: (d) => days[d] && d >= firstFlow ? bled(d) : null });
+      when.push({ on: 'in the five days before a period', small: 4, skip: [], f: (d) => !days[d] || d < firstFlow || bled(d) || d > L.addDays(today, -5) ? null : [1, 2, 3, 4, 5].some((n) => bled(L.addDays(d, n))) });
+    }
     eaten.slice(0, 6).forEach(([k]) => when.push({ on: `on days you had ${k}`, small: 4, skip: ['sleep', 'spent'], f: (d) => ateDays.has(d) ? foodDays.get(k).has(d) : null }));
     topics.slice(0, 10).forEach(([k]) => when.push({ on: `on days you wrote about “${k}”`, small: 4, journal: true, skip: ['spent'], f: (d) => said.has(d) ? said.get(d).includes(k) : null }));
     const what = [['mood', 'mood', mood, 0.8], ['en', 'energy', (x) => x?.en, 0.8], ['fa', 'fatigue', (x) => x?.fa, 0.8], ['ir', 'irritability', (x) => x?.ir, 0.8], ['ax', 'anxiety', (x) => x?.ax, 0.8], ['sleep', 'sleep the night before', (x) => x?.sleep, 0.75], ['nextSleep', 'sleep the night after', null, 0.75], ['spent', 'spending', null, 0]];

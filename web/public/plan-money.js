@@ -23,7 +23,14 @@ function planMoney({ bal, spends, flows, atome, owed = 0, to, today, tries = [] 
   let now = start, low = { a: start, d: null }; lines.forEach((x) => { now = L.cents(now + x.a); x.left = now; if (now < low.a) low = { a: now, d: x.d }; });
   return { parts, start, lines, end: now, low };
 }
-if (typeof module !== 'undefined') module.exports = { timesOf, planMoney };
+// What is left for each day until the next income: what you have, minus the bills due before it.
+// An income whose day has come but isn't ticked yet doesn't count, because it may not have arrived. days counts today.
+function dailyLeft({ start, lines, today, to }) {
+  const gap = (d) => Math.round((Date.parse(d + 'T12:00Z') - Date.parse(today + 'T12:00Z')) / 864e5), next = lines.find((x) => x.kind === 'flow' && x.a > 0 && x.d > today), until = next ? next.d : L.addDays(to, 1);
+  const out = lines.filter((x) => x.a < 0 && x.d < until).reduce((n, x) => n + x.a, 0), left = L.cents(start + out), days = Math.max(1, gap(until));
+  return { left, days, bills: L.cents(-out), next: next || null, until, each: Math.floor(Math.max(0, left) / days) };
+}
+if (typeof module !== 'undefined') module.exports = { timesOf, planMoney, dailyLeft };
 
 const PM = { edit: null, tr: null, tn: '', ta: '', td: '', bad: '' };
 const pmSet = (p) => { Object.assign(PM, p); draw(); };
@@ -61,6 +68,15 @@ function moneyPlan(tries = triesOn()) {
   const v = planPrefs(), owe = v.owe ? L.sum(owedList().map((x) => ({ a: x.split.their }))) : 0;
   return planMoney({ bal: v.bal || {}, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), owed: owe, to: planEnd(), today: L.calDay(Date.now()), tries });
 }
+// Looks two months ahead for the next income, whatever date the plan ends on.
+function perDay() {
+  const v = planPrefs(), t = L.calDay(Date.now()); if (!Object.values(v.bal || {}).some((b) => L.has(b?.a))) return null;
+  const m = planMoney({ bal: v.bal, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), to: L.addDays(t, 62), today: t }), look = dailyLeft({ ...m, today: t, to: planEnd() }); return look;
+}
+function PerDay() {
+  const x = perDay(); if (!x) return null; const until = x.next ? `${x.next.n || 'your next income'} on ${L.short(x.next.d)}` : L.short(L.addDays(x.until, -1));
+  return html`<div id="per-day" class="card"><small>Left for each day</small><strong>${L.peso(x.each)}</strong><small>${x.left > 0 ? `${L.peso(x.left)} over ${some(x.days, 'day')}, until ${until}` : `The bills before ${until} use what you have now`}${x.left > 0 && x.bills > 0 ? `. ${L.peso(x.bills)} for bills is already taken off` : ''}.</small>${!x.next && html`<small>Add your next income in Plan to count to that day.</small>`}</div>`;
+}
 const newFlow = (inn) => pmSet({ bad: '', edit: { n: '', a: '', in: inn, d: L.calDay(Date.now()), rep: '', p: 'MariBank' } });
 function tickFlow(x) {
   if (x.kind === 'atome') { const was = Store.data.bills.get(x.to) || { paid: false }; Store.put('bills', x.to, { paid: true, t: Date.now() }); return toast('Marked paid', () => { Store.put('bills', x.to, { paid: !!was.paid, t: was.t || Date.now() }); set({ toast: null }); }); }
@@ -80,7 +96,7 @@ function PlanView() {
   const tryIt = (e) => { e.preventDefault(); const a = L.number(PM.ta); if (!(a > 0)) return pmSet({ bad: 'Type how much it costs.' }); Store.put('tries', uid(), { n: PM.tn.trim(), a, d: PM.td || t, t: Date.now() }); pmSet({ tn: '', ta: '', td: '', bad: '' }); };
   return html`<header class="money"><${MoneyViews}/><div class="between"><p>${any ? `Left on ${L.short(to)}` : 'Your plan'}</p><${Arrange} tab="money"/></div><h1 class="sum" id="plan-end">${any ? pesoLeft(m.end) : '–'}</h1>
       <p id="plan-low">${any ? `${m.low.d ? `Lowest: ${pesoLeft(m.low.a)}, on ${L.short(m.low.d)}` : `Lowest: ${pesoLeft(m.low.a)}, today`}${plain ? `. Without the what ifs, ${pesoLeft(plain.end)}` : ''}` : 'Type what you have now to start.'}</p></header>
-  <div class="cols"><section><div class="stack" id="plan-now"><div><${Name} i="wallet">What you have now<//><small>Type it from your bank app. Purchases you log after that come off by themselves.</small></div>
+  <div class="cols"><section><${PerDay}/><div class="stack" id="plan-now"><div><${Name} i="wallet">What you have now<//><small>Type it from your bank app. Purchases you log after that come off by themselves.</small></div>
       ${OWN.map((p) => { const x = m.parts.find((y) => y.p === p); return html`<div key=${p}><label class="between"><span class="paid"><${PAY[p]} s="20"/>${p}</span><span class="kg money1">₱ <${Auto} aria-label=${`Money in ${p}`} inputmode="decimal" placeholder="0" autocomplete="off" value=${x ? x.a : null} check=${money} save=${put(p)}/></span></label>${x && html`<small>${x.a !== x.typed ? `You typed ${L.peso(x.typed)} on ${L.short(x.d)}` : `Typed ${x.d === t ? 'today' : 'on ' + L.short(x.d)}`}</small>`}</div>`; })}</div>
     <label class="between"><span>Look ahead to</span><input id="plan-to" class="date" type="date" min=${t} value=${to} onChange=${(e) => e.target.value >= t && savePlan({ to: e.target.value })}/></label>
     ${owing > 0 && html`<label class="check1"><input id="plan-owe" type="checkbox" checked=${!!v.owe} onChange=${(e) => savePlan({ owe: e.target.checked })}/><span>Count what your wife owes you, ${L.peso(owing)}</span></label>`}

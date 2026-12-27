@@ -2,11 +2,11 @@
 const SOURCES = ['Apple Health', 'Google Calendar', 'Notion'];
 // What Health sent for each day: the last send, plus what earlier sends filled in and marked.
 function healthDays() {
-  const v = Link.view(), got = Link.on() && v.health?.at ? sentHealth(v.health) : {}, days = new Set([...Object.keys(got), ...[...Store.data.days].filter(([, x]) => L.has(x.slh) || x.sth || L.has(x.wth) || WORK.some(([k]) => x[k + 'h'] || L.has(x[BURN[k] + 'h']))).map(([d]) => d)]);
+  const v = Link.view(), got = Link.on() && v.health?.at ? sentHealth(v.health) : {}, days = new Set([...Object.keys(got), ...[...Store.data.days].filter(([, x]) => L.has(x.slh) || x.sth || L.has(x.wth) || x.pfh || WORK.some(([k]) => x[k + 'h'] || L.has(x[BURN[k] + 'h']))).map(([d]) => d)]);
   return [...days].sort().reverse().map((d) => {
     const g = got[d] || {}, x = Store.data.days.get(d) || {}, [bt, wu] = g.bt ? [g.bt, g.wu] : String(x.sth || '').split(' '), sleep = g.sleep ?? x.slh, wt = g.wt ?? x.wth;
     const work = WORK.filter(([k]) => g[k] || x[k + 'h'] || L.has(x[BURN[k] + 'h'])).map(([k, t, i]) => { const kc = g[BURN[k]] ?? x[BURN[k] + 'h']; return [i, t + (L.has(kc) ? `, ${kcal(kc)} kcal burned` : '')]; });
-    return { d, lines: [L.has(sleep) && ['moon', `Slept ${L.dur(sleep)}${bt && wu ? `, ${bt} to ${wu}` : ''}`], ...work, L.has(wt) && ['scale', `${wt} kg`]].filter(Boolean) };
+    return { d, lines: [L.has(sleep) && ['moon', `Slept ${L.dur(sleep)}${bt && wu ? `, ${bt} to ${wu}` : ''}`], ...work, L.has(wt) && ['scale', `${wt} kg`], (g.pf || x.pfh) && ['drop', `Period: ${FLOWNAME[g.pf || x.pfh].toLowerCase()}`]].filter(Boolean) };
   }).filter((x) => x.lines.length);
 }
 function Synced() {

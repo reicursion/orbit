@@ -25,7 +25,7 @@ function caughtAs(text) {
 const places = () => [...(Link.on() ? PLACES : PLACES.slice(0, 2)), ...GROUPS];
 const typeNote = (note) => set({ note, ...(note.trim() ? {} : { noteTo: null, notePick: false }) });
 function catchIt(e) {
-  e.preventDefault(); const n = S.note.trim(); if (!n) return go('caught');
+  e.preventDefault(); const n = S.note.trim(); if (!n) { S.cv = 'Bucket'; return go('caught'); }
   const { k } = caughtAs(n), id = uid(), now = Date.now(), t = today(), picked = S.noteTo, undo = (col) => () => { Store.remove(col, id); set({ toast: null }); }, clear = () => Object.assign(S, { note: '', noteTo: null, notePick: false });
   if (k === 'food') { const f = foodFrom(n), m = eatMeal(t), was = f.q === 1 && Sorter.asFood(n).kc === null ? lastDish(f.n) : null; clear(); Store.put('foods', id, { n: f.n, d: t, t: now, kc: was ? was.kc ?? null : f.kc, m, ...(was ? { parts: was.parts } : {}), ...(f.dk ? { dk: true } : {}), ...(f.q !== 1 ? { q: f.q } : {}) }); return toast(`${f.dk ? 'Drinks' : 'Food'}: ${foodName(f)}`, undo('foods')); }
   if (k === 'spend') {
