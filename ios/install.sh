@@ -41,7 +41,7 @@ JS
   : > "$TMP/moved"
   for P in "$HOME/Library/MobileDevice/Provisioning Profiles"/*.mobileprovision "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"/*.mobileprovision; do
     [ -f "$P" ] && security cms -D -i "$P" > "$TMP/one.plist" 2>/dev/null || continue
-    [ "$(field "$TMP/one.plist" Entitlements:application-identifier)" = "$APPID" ] || continue
+    case "$(field "$TMP/one.plist" Entitlements:application-identifier)" in "$APPID"|"$APPID.widgets") ;; *) continue;; esac
     [ $(( $(ends "$TMP/one.plist") - $(date +%s) )) -lt $((6 * 86400)) ] || continue
     mkdir -p "$OLD" && mv "$P" "$OLD/" && printf '%s\n' "$P" >> "$TMP/moved"
   done
@@ -58,6 +58,7 @@ JS
   fi
   APP="$OUT/Build/Products/Release-iphoneos/Orbit.app"
   if codesign -d --entitlements - "$APP" 2>/dev/null | grep -aq healthkit; then echo "Apple Health is allowed in this build."; else echo "Apple Health is NOT in this build. Tell Claude."; fi
+  codesign -d --entitlements - "$APP/PlugIns/OrbitWidgets.appex" 2>/dev/null | grep -aq application-groups || echo "The widgets can't reach Orbit in this build. Tell Claude."
   security cms -D -i "$APP/embedded.mobileprovision" > "$TMP/app.plist" 2>>"$LOG" || stop "Couldn't read the app's signing. Send Claude this line."
 
   # Older Xcodes can't install on newer iPhones by themselves. This tool, kept next to this folder, can.

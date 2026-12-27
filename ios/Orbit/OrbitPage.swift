@@ -38,6 +38,7 @@ final class OrbitPage: NSObject, ObservableObject {
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.isInspectable = true
+        NotificationCenter.default.addObserver(forName: Waiting.added, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.poke() } }
         open()
     }
 
@@ -49,17 +50,37 @@ final class OrbitPage: NSObject, ObservableObject {
 
     /// Something is waiting for the page. If it isn't open yet, it asks by itself once it is.
     func poke() {
+        guard UIApplication.shared.applicationState != .background else { return } // the page asks again when it is back
         web.evaluateJavaScript("window.OrbitApp && OrbitApp.poke(); 0", completionHandler: nil)
+    }
+
+    /// Before Orbit locks: nothing stays open on top of the lock, and the keyboard goes away.
+    func cover() {
+        web.endEditing(true)
+        web.window?.rootViewController?.dismiss(animated: false)
     }
 
     private func answer(_ body: [String: Any]) async throws -> Any? {
         switch body["do"] as? String {
-        case "take": return Waiting.takeAll()
+        case "take": return UIApplication.shared.applicationState == .background ? [] : Waiting.takeAll() // iOS could pause the page before it has saved them
         case "status": return await Reminders.shared.status()
         case "ask": return await Reminders.shared.ask()
         case "plan":
             return await Reminders.shared.replace(with: body["list"] as? [[String: Any]] ?? [], done: body["done"] as? [String] ?? [])
+        case "show":
+            let data = (body["state"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0) }
+            let state = data.flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
+            if data != nil && state == nil { return false }
+            guard !Waiting.any else { return true }
+            Snapshot.write(state)
+            await Live.show(state)
+            Stay.shared.check(state?.study)
+            return true
         case "test": return await Reminders.shared.test()
+        case "about": return Lock.shared.about()
+        case "lock":
+            try await Lock.shared.turn(body["on"] as? Bool ?? false)
+            return Lock.shared.about()
         case "healthAsk":
             try await Health.shared.ask()
             return true

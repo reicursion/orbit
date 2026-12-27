@@ -404,7 +404,11 @@ Orbit can fill in sleep, weight and workouts. It never changes what you typed yo
 
 It shows the same Orbit and adds what a website can't do:
 
-- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them.
+- **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
+- **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
+- **The Dynamic Island** and the Lock Screen show the study timer, the 10-minute timer, and the room of your next class.
+- **A nudge to stay on task** when you open a distracting app while the study timer runs.
+- **A lock** with Face ID, Touch ID or your passcode. It's off until you turn it on.
 - **Apple Health**, read directly.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
@@ -412,14 +416,64 @@ It shows the same Orbit and adds what a website can't do:
 
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
 2. Turn on the ones you want and set their times.
-3. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
+3. For classes, type the room as the event's place in your calendar. **Classes and events with a place** then reminds you before it starts and shows the room. Pick how long before. Events without a place are skipped.
+4. Allow notifications when iOS asks, then press <kbd>Send a test</kbd>.
 
 > [!IMPORTANT]
 > Open the app at least once a week, because reminders are only set about a week ahead.
 
+### Add the widgets
+
+Widgets need iOS 17 or later. Open Orbit once first, so they have something to show.
+
+1. Touch and hold an empty spot on the Home Screen until the apps wiggle.
+2. Tap <kbd>Edit</kbd>, then <kbd>Add Widget</kbd>, and search for Orbit.
+3. Swipe to the one you want, then tap <kbd>Add Widget</kbd>.
+
+- The large Today widget has your next event with its full name and place, your meds and vitamins, ADHD meds, and the study timer. While the timer runs you see the subject and the time.
+- If there's room, it also shows your nearest deadlines, each with its subject's color.
+- Daily meds and vitamins leave the Today widget once you log them, and come back the next day.
+- ADHD meds are as needed. After you log one, <kbd>+</kbd> logs another.
+- <kbd>Taken</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
+- <kbd>Food</kbd>, <kbd>Catch</kbd> and <kbd>Add</kbd> open a pop-up in Orbit where you can type. If you close it early, your text stays in Orbit until you save it or clear it.
+- <kbd>Buy</kbd> and <kbd>Start</kbd> open Orbit at the right place.
+- The room comes from the event's place in your calendar.
+- Widgets show what Orbit on this iPhone last knew. After logging something on another device, open Orbit here once.
+
+### What the Dynamic Island shows
+
+Touch and hold it to see the names and the buttons.
+
+- **Study timer:** shows when you start it in the iPhone app, for up to 8 hours. You can pause and finish there.
+- **10-minute timer:** counts down. The check mark is <kbd>Task done</kbd>.
+- **Next up:** the room, name and time of your next event with a place, from an hour before. iOS only lets it start when Orbit is opened in that hour, for example by tapping the class reminder. It goes away the next time you open Orbit after the class has started, or when you swipe it off the Lock Screen.
+
+To have the room show by itself, make an automation in Apple's **Shortcuts** app the same way as [below](#get-a-nudge-when-you-open-a-distracting-app). Choose **Time of Day** instead of an app, set it shortly before your class, repeat it weekly, and use Orbit's action **Show next class**.
+
+### Get a nudge when you open a distracting app
+
+iOS doesn't let this app block other apps. Instead, Orbit can open and ask if you want to keep studying. Set it up once in Apple's **Shortcuts** app:
+
+1. On iOS 27, make a new shortcut, open the action library, and pick **App** under **Automation**. On older versions, open the **Automation** tab, tap <kbd>+</kbd>, and choose **App**.
+2. Choose the apps that distract you, and **Is Opened**. If it asks how to run, pick **Run Immediately**.
+3. Add Orbit's action **Studying now**.
+4. Add **If**, and set it to run when **Studying now** is true.
+5. Put Orbit's action **Stay on task** between **If** and **Otherwise**, then save.
+
+- <kbd>Keep studying</kbd> brings you back to the timer. <kbd>Take a break</kbd> pauses it.
+- <kbd>Let me in for 5 minutes</kbd> lets you go back to the app. A reminder comes when the time is up.
+- It only shows while the timer runs, not on a break. If you started the timer on another device, open Orbit on the iPhone once first.
+
+### Lock it with Face ID
+
+1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Lock**.
+2. Turn on **Ask for Face ID to open Orbit**.
+
+It asks when Orbit opens and after a minute away. Your passcode works too. Reminders still show on the Lock Screen, and <kbd>Taken</kbd> and the widgets work without unlocking.
+
 ### Renew it every 7 days
 
-Apps installed with a free Apple account stop opening after 7 days. Renewing keeps everything, since your data isn't stored in the app.
+Apps installed with a free Apple account stop opening after 7 days. Renewing keeps everything, since your data isn't stored in the app. If you allowed notifications, a **Renew Orbit** reminder comes the day before.
 
 1. Plug the iPhone or iPad into the Mac and unlock it.
 2. Open **Terminal** on the Mac.
@@ -488,6 +542,7 @@ To go back to an older copy:
 | The calendar stopped syncing | Calendar, gear, <kbd>Sync now</kbd>. The message there says what's wrong |
 | Notion subjects are missing | In Notion, open the Subjects database, then •••, **Connections**, and add the same connection |
 | The iPhone app won't open | It probably passed 7 days. [Renew it](#renew-it-every-7-days) |
+| A widget says "Open Orbit once" | Open Orbit, wait until your day shows, then go back to the Home Screen |
 | No reminders | Press <kbd>Send a test</kbd> and check that no Focus, like Sleep, is on. Doses you already logged are skipped on purpose |
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>

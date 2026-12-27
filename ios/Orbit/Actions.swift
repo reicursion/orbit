@@ -1,28 +1,4 @@
 import AppIntents
-import Foundation
-
-/// What was asked for outside the page. It waits here until Orbit is open and signed in, with the time it was asked.
-enum Waiting {
-    private static let key = "waiting"
-
-    static func add(_ what: String, _ more: [String: String] = [:]) {
-        var item = more
-        item["do"] = what
-        item["at"] = String(Int(Date().timeIntervalSince1970 * 1000))
-        UserDefaults.standard.set(all() + [item], forKey: key)
-        Task { @MainActor in OrbitPage.shared.poke() }
-    }
-
-    static func takeAll() -> [[String: String]] {
-        let list = all()
-        if !list.isEmpty { UserDefaults.standard.removeObject(forKey: key) }
-        return list
-    }
-
-    private static func all() -> [[String: String]] {
-        UserDefaults.standard.array(forKey: key) as? [[String: String]] ?? []
-    }
-}
 
 struct LogMeds: AppIntent {
     static var title: LocalizedStringResource = "Log daily meds"
@@ -58,6 +34,27 @@ struct FinishStudy: AppIntent {
     static var description = IntentDescription("Stops the timer and saves the time.")
     static var openAppWhenRun = true
     func perform() async throws -> some IntentResult { Waiting.add("studyFinish"); return .result() }
+}
+
+// Two for an automation in Shortcuts: when a distracting app opens, if Studying now, then Stay on task.
+struct StudyingNow: AppIntent {
+    static var title: LocalizedStringResource = "Studying now"
+    static var description = IntentDescription("Says if the study timer is running. It says no on a break, and for 5 minutes after Let me in.")
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> { .result(value: Stay.needed != nil) }
+}
+
+struct StayOnTask: AppIntent {
+    static var title: LocalizedStringResource = "Stay on task"
+    static var description = IntentDescription("Opens Orbit with your subject and timer. For an automation that runs when you open an app that distracts you.")
+    static var openAppWhenRun = true
+    @MainActor func perform() async throws -> some IntentResult { Stay.shared.show(); return .result() }
+}
+
+@available(iOS 17.0, *)
+struct ShowNextClass: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Show next class"
+    static var description = IntentDescription("Puts your next event with a place in the Dynamic Island and on the Lock Screen, if it starts within 3 hours.")
+    func perform() async throws -> some IntentResult { await Live.next(Snapshot.read()?.seen(at: Date()), ahead: 108e5, again: true); return .result() }
 }
 
 struct AddPurchase: AppIntent {
