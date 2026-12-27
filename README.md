@@ -406,7 +406,8 @@ It shows the same Orbit and adds what a website can't do:
 
 - **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
 - **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
-- **The study timer in the Dynamic Island** and on the Lock Screen, with the subject's color.
+- **The Dynamic Island** and the Lock Screen show the study timer, the 10-minute timer, and the room of your next class.
+- **A nudge to stay on task** when you open a distracting app while the study timer runs.
 - **A lock** with Face ID, Touch ID or your passcode. It's off until you turn it on.
 - **Apple Health**, read directly.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
@@ -429,12 +430,38 @@ Widgets need iOS 17 or later. Open Orbit once first, so they have something to s
 2. Tap <kbd>Edit</kbd>, then <kbd>Add Widget</kbd>, and search for Orbit.
 3. Swipe to the one you want, then tap <kbd>Add Widget</kbd>.
 
-- <kbd>Taken</kbd>, <kbd>ADHD</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
-- <kbd>Food</kbd>, <kbd>Buy</kbd>, <kbd>Catch</kbd>, <kbd>Add</kbd> and <kbd>Start</kbd> open Orbit at the right place.
+- The large Today widget has your next event with its full name and place, your meds and vitamins, ADHD meds, and the study timer. While the timer runs you see the subject and the time.
+- If there's room, it also shows your nearest deadlines, each with its subject's color.
+- ADHD meds are as needed. After you log one, <kbd>+</kbd> logs another.
+- <kbd>Taken</kbd>, <kbd>Pause</kbd> and the check mark work without opening Orbit. Orbit saves them, with the time you tapped, the next time you open it.
+- <kbd>Food</kbd>, <kbd>Catch</kbd> and <kbd>Add</kbd> open a pop-up in Orbit where you can type. If you close it early, your text stays in Orbit until you save it or clear it.
+- <kbd>Buy</kbd> and <kbd>Start</kbd> open Orbit at the right place.
 - The room comes from the event's place in your calendar.
 - Widgets show what Orbit on this iPhone last knew. After logging something on another device, open Orbit here once.
 
-The study timer shows in the Dynamic Island when you start it in the iPhone app. It stays for up to 8 hours.
+### What the Dynamic Island shows
+
+Touch and hold it to see the names and the buttons.
+
+- **Study timer:** shows when you start it in the iPhone app, for up to 8 hours. You can pause and finish there.
+- **10-minute timer:** counts down. The check mark is <kbd>Task done</kbd>.
+- **Next up:** the room, name and time of your next event with a place, from an hour before. iOS only lets it start when Orbit is opened in that hour, for example by tapping the class reminder. It goes away the next time you open Orbit after the class has started, or when you swipe it off the Lock Screen.
+
+To have the room show by itself, open Apple's **Shortcuts** app, then **Automation**. Add a **Time of Day** automation shortly before your class, repeat it weekly, pick **Run Immediately**, and use Orbit's action **Show next class**.
+
+### Get a nudge when you open a distracting app
+
+iOS doesn't let this app block other apps. Instead, Orbit can open and ask if you want to keep studying. Set it up once in Apple's **Shortcuts** app:
+
+1. Open **Automation**, tap <kbd>+</kbd>, then choose **App**.
+2. Choose the apps that distract you. Keep **Is Opened** on, pick **Run Immediately**, then tap <kbd>Next</kbd>.
+3. Tap <kbd>New Blank Automation</kbd>. Add Orbit's action **Studying now**.
+4. Add **If**, and set it to run when **Studying now** is true.
+5. Put Orbit's action **Stay on task** between **If** and **Otherwise**, then tap <kbd>Done</kbd>.
+
+- <kbd>Keep studying</kbd> brings you back to the timer. <kbd>Take a break</kbd> pauses it.
+- <kbd>Let me in for 5 minutes</kbd> lets you go back to the app. A reminder comes when the time is up.
+- It only shows while the timer runs, not on a break. If you started the timer on another device, open Orbit on the iPhone once first.
 
 ### Lock it with Face ID
 

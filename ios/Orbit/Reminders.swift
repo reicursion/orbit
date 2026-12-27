@@ -54,7 +54,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
         let mine = turn
         let shown = await center.deliveredNotifications()
         center.removeDeliveredNotifications(withIdentifiers: shown.filter { done.contains($0.request.content.threadIdentifier) }.map { $0.request.identifier })
-        let keep = Set(list.compactMap { $0["id"] as? String } + ["test"] + Signing.ids)
+        let keep = Set(list.compactMap { $0["id"] as? String } + ["test", Stay.id] + Signing.ids)
         let old = await center.pendingNotificationRequests()
         guard mine == turn else { return await waiting() }
         center.removePendingNotificationRequests(withIdentifiers: old.map { $0.identifier }.filter { !keep.contains($0) })

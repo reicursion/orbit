@@ -36,6 +36,27 @@ struct FinishStudy: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("studyFinish"); return .result() }
 }
 
+// Two for an automation in Shortcuts: when a distracting app opens, if Studying now, then Stay on task.
+struct StudyingNow: AppIntent {
+    static var title: LocalizedStringResource = "Studying now"
+    static var description = IntentDescription("Says if the study timer is running. It says no on a break, and for 5 minutes after Let me in.")
+    func perform() async throws -> some IntentResult & ReturnsValue<Bool> { .result(value: Stay.needed != nil) }
+}
+
+struct StayOnTask: AppIntent {
+    static var title: LocalizedStringResource = "Stay on task"
+    static var description = IntentDescription("Opens Orbit with your subject and timer. For an automation that runs when you open an app that distracts you.")
+    static var openAppWhenRun = true
+    @MainActor func perform() async throws -> some IntentResult { Stay.shared.show(); return .result() }
+}
+
+@available(iOS 17.0, *)
+struct ShowNextClass: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Show next class"
+    static var description = IntentDescription("Puts your next event with a place in the Dynamic Island and on the Lock Screen, if it starts within 3 hours.")
+    func perform() async throws -> some IntentResult { await Live.next(Snapshot.read()?.seen(at: Date()), ahead: 108e5, again: true); return .result() }
+}
+
 struct AddPurchase: AppIntent {
     static var title: LocalizedStringResource = "Add a purchase"
     static var description = IntentDescription("Opens the purchase form, already filled with what you give it. You still press Add.")

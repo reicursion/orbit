@@ -69,16 +69,18 @@
   const hex = (id) => SUBJECT[subOf(id)?.c] || '#e6b3c0';
   // A class wears its subject's color when its name or code is in the event's name, and its calendar's color otherwise.
   const eventHex = (e) => { const n = String(e.n || '').toLowerCase(), s = subjects().find((y) => SUBJECT[y.c] && [y.n, y.code].some((k) => k && k.length > 2 && n.includes(k.toLowerCase()))); return blockColor(e) || (s ? SUBJECT[s.c] : paintOf(e)); };
+  const dueHex = (y) => { try { return SUBJECT[deadlineSub(y)?.c] || colorOf(y) || null; } catch { return null; } }; // the same color as in Orbit's lists
   function state(now = Date.now()) {
     const t = today(), x = Store.data.days.get(t) || {}, on = Link.on(), r = running(), saved = studyList().filter((y) => !y.live);
+    const ten = tenNow();
     const mine = r && saved.filter((y) => r.task ? y.task === r.task && (!r.step || y.step === r.step) : y.g === r.g);
     return {
       until: L.stamp(L.addDays(t, 1), rollover() * 60, zone()), h24: Look.clock !== '12',
       meds: { how: x.meds || null, at: x.meds && x.mt || null, due: R.meds ? R.medsAt : null }, vit: { how: x.vit || null, at: null, due: R.vit ? R.vitAt : null }, adhd: x.adhd?.at(-1) || null,
       events: !on ? [] : shownEvents().filter((e) => !e.all && e.e > now && e.s < now + 8 * 864e5 && !briefSkips(e.cal)).sort((a, b) => a.s - b.s).slice(0, 12).map((e) => ({ n: e.n || 'Busy', s: e.s, e: e.e, loc: placeOf(e), c: eventHex(e) })),
-      due: !on ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
-      studied: studied(saved.filter((y) => y.d === t)), breaks: R.timers ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
-      study: r ? { id: r.sub, task: r.task || null, step: r.step || null, n: subName(r.sub), what: (r.step && stepNamed(r.task, r.step)) || (r.task && taskNamed(r.task)) || null, c: hex(r.sub), on: !!r.on, base: studied(mine), since: r.on ? r.s : r.p } : null,
+      due: !on ? [] : openDue().map((y) => ({ n: y.n, d: dueDay(y), c: dueHex(y) })).filter((y) => y.d).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 3),
+      studied: studied(saved.filter((y) => y.d === t)), ten: ten && ten.end > now ? { text: ten.text || 'One small step', end: ten.end } : null, breaks: R.timers ? BREAKS.filter((n) => !(breakPrefs().off || []).includes(n)) : [],
+      study: r ? { id: r.sub, task: r.task || null, step: r.step || null, n: subName(r.sub), what: (r.step && stepNamed(r.task, r.step)) || (r.task && taskNamed(r.task)) || null, c: hex(r.sub), on: !!r.on, base: studied(mine), today: studied(saved.filter((y) => y.d === t)), since: r.on ? r.s : r.p } : null,
     };
   }
   let shown = '';
@@ -140,6 +142,44 @@
     const s = subjectFor(name); if (!s) { go('study'); return toast(name ? `No subject called ${name}` : 'Pick a subject to start'); }
     go('study'); beginStudy(s.id, at); toast(`Timer started, ${subName(s.id)}`);
   };
+  // Catch and Food from a widget: a pop-up at the top, where the keyboard never covers it. Both use the web app's own parts and text,
+  // so what isn't saved is still in its usual place after closing.
+  let sheet = null;
+  function popUp(id, label, View, input, closed) {
+    if (sheet?.id === id) return document.getElementById(input)?.focus();
+    sheet?.close();
+    const box = sheet = document.createElement('dialog'), was = window.draw, paintIt = () => { if (sheet === box) htmPreact.render(html`<${View} close=${() => box.close()}/>`, box); };
+    box.id = id; box.setAttribute('aria-label', label);
+    box.style.cssText = 'margin:calc(env(safe-area-inset-top) + 12px) auto auto;overflow:auto;max-height:calc(100% - env(safe-area-inset-top) - 24px)';
+    const both = window.draw = () => { was(); queueMicrotask(paintIt); }; // whatever redraws the page redraws this too
+    const end = () => { if (window.draw === both) window.draw = was; if (sheet === box) sheet = null; htmPreact.render(null, box); box.remove(); closed(); };
+    box.addEventListener('close', end, { once: true });
+    document.body.append(box); paintIt(); box.showModal(); document.getElementById(input)?.focus();
+  }
+  function CatchHere({ close }) {
+    const has = S.note.trim(), to = has && caughtAs(S.note), type = () => document.getElementById('ios-catch-text')?.focus(), save = (e) => { e.preventDefault(); if (!S.note.trim()) return type(); close(); catchIt(e); };
+    return html`<form class="stack" onSubmit=${save}><label for="ios-catch-text"><b>Catch it</b></label>
+      <textarea id="ios-catch-text" data-plain rows="4" enterkeyhint="done" autocomplete="off" placeholder="Keys, ideas, to-dos" value=${S.note} onInput=${(e) => typeNote(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) save(e); }}></textarea>
+      ${has && html`<button type="button" class="line full catchsay" aria-expanded=${S.notePick} onClick=${() => set({ notePick: !S.notePick })}><${Icon} n=${to.icon} s="17"/><span role="status">${to.say}</span><${Icon} n=${S.notePick ? 'vup' : 'vdown'} s="16"/></button>
+        ${S.notePick && html`<div class="catchpick" role="group" aria-label="Where it goes" style="padding:0;border:0">${places().map(([k, t, i]) => html`<button type="button" key=${k} aria-pressed=${to.k === k} onClick=${() => { set({ noteTo: k, notePick: false }); type(); }}><${Icon} n=${i} s="17"/><span>${t}</span></button>`)}</div>`}`}
+      <div class="two"><button type="button" class="line" onClick=${close}>Close</button><button class="main">Catch it</button></div></form>`;
+  }
+  function catchHere() {
+    if (![typeof catchIt, typeof caughtAs, typeof typeNote, typeof places].every((x) => x === 'function')) return document.getElementById('catch')?.focus(); // changed on the web: the bar itself
+    popUp('ios-catch', 'Catch it', CatchHere, 'ios-catch-text', () => { if (S.notePick) set({ notePick: false }); });
+  }
+  function FoodHere({ close }) {
+    const d = today(), k = S.eatAt?.d === d ? S.eatAt.k : eatMeal(d), had = onDayFoods(d).filter((f) => mealOf(f) === k).sort((a, b) => a.t - b.t);
+    return html`<div class="stack"><b>Add food</b><${MealPick} d=${d} value=${k} on=${(m) => { set({ eatAt: { d, k: m }, eatM: { k: m, d, t: Date.now() } }); document.getElementById('ios-eat')?.focus(); }}/>
+      <${FoodForm} id="ios-eat" d=${d} m=${k} meal=${mealWord(d, k)}/>${had.length > 0 && html`<small role="status" id="ios-had">Logged: ${had.map(foodName).join(', ')}</small>`}
+      <button type="button" class="line full" onClick=${close}>Close</button></div>`;
+  }
+  function foodHere() {
+    const d = today(), k = eatingAt(d) || eatMeal(d);
+    if (![typeof FoodForm, typeof MealPick, typeof mealWord, typeof onDayFoods, typeof mealOf, typeof foodName].every((x) => x === 'function')) return openEat('eat', d, k);
+    set({ eatAt: { d, k }, eatM: { k, d, t: Date.now() }, ...(S.fe.n ? {} : { fe: FE() }) });
+    popUp('ios-food', 'Add food', FoodHere, 'ios-eat', () => { if (!S.fe.n.trim() && !S.fe.parts.length) set({ eatAt: null }); });
+  }
   const DO = {
     meds: (a, at) => { go('today'); if (a.d && a.d !== L.appDay(at, rollover())) return once(a.d, 'meds', { meds: 'Taken' }, `Daily meds for ${L.short(a.d)}`); once(L.appDay(at, rollover()), 'meds', { meds: 'Taken', mt: at }, 'Daily meds'); },
     vit: (a, at) => { go('today'); if (a.d && a.d !== L.appDay(at, rollover())) return once(a.d, 'vit', { vit: 'Taken' }, `Vitamins for ${L.short(a.d)}`); once(L.appDay(at, rollover()), 'vit', { vit: 'Taken' }, 'Vitamins'); },
@@ -150,12 +190,14 @@
     studyPause: (a, at) => { const r = running(); if (r?.on && r.s <= at) pauseStudy(at); },
     studyResume: (a, at) => { if (!running()?.on && subOf(a.sub)) beginStudy(a.sub, at, a.task || null, a.step || null); },
     studyEnd: (a, at) => { const r = running(); if (!r || (r.on && r.s > at)) return; pauseStudy(at); finishStudy(); },
+    // The check mark is Task done, as in the timer bar, and only for the timer it was tapped on.
+    tenDone: (a, at) => { const t = tenNow(); if (!t || t.end !== +a.end) return; setTimer(null); if (Store.data.notes.get(t.id)) { Store.put('notes', t.id, { done: at }); toast('Done', () => { Store.put('notes', t.id, { done: null }); set({ toast: null }); }); } },
     studyOpen: () => { go('study'); if (!running()) startStudy(''); },
-    food: () => { set({ day: null }); go('today'); setTimeout(() => openEat('eat', today(), eatingAt(today()) || eatMeal(today())), 300); },
+    food: () => { set({ day: null }); go('today'); setTimeout(foodHere, 300); },
     studyFinish: () => { go('study'); running() ? finishStudy() : toast("The timer isn't running"); },
     purchase: (a) => { go('today'); set({ edit: { col: 'spends', ...NEW(), n: a.what || '', a: a.amount || '' }, saved: null, bad: false }); },
     check: () => { set({ day: null }); go('today'); },
-    catch: (a, at) => { const n = String(a.text || '').trim(); if (n) { Store.put('notes', uid(), { n, t: at }); return toast('Caught'); } setTimeout(() => document.getElementById('catch')?.focus(), 300); },
+    catch: (a, at) => { const n = String(a.text || '').trim(); if (n) { Store.put('notes', uid(), { n, t: at }); return toast('Caught'); } setTimeout(catchHere, 300); },
     open: (a) => { if (TABS.some((t) => t[0] === a.tab)) go(a.tab); },
   };
   async function take() { // each one is handed over once

@@ -63,6 +63,7 @@ struct Snapshot: Codable, Equatable {
     struct Due: Codable, Hashable {
         var n: String
         var d: String
+        var c: String?
     }
     struct Study: Codable, Hashable {
         var id: String
@@ -75,8 +76,16 @@ struct Snapshot: Codable, Equatable {
         /// Time counted before `since`. While it runs, `since` is when it last started; on a break, when the break began.
         var base: Double
         var since: Double
+        /// Studied today, counted before `since`.
+        var today: Double?
 
         var start: Date { Date(ms: since - base) }
+    }
+
+    /// The 10-minute timer.
+    struct Ten: Codable, Hashable {
+        var text: String
+        var end: Double
     }
 
     var until: Double
@@ -86,6 +95,7 @@ struct Snapshot: Codable, Equatable {
     var events: [Event]
     var due: [Due]
     var study: Study?
+    var ten: Ten?
     var studied: Double
     var h24: Bool
     /// After how many minutes of a break to say so.
@@ -112,6 +122,7 @@ struct Snapshot: Codable, Equatable {
         x.vit.how = nil; x.vit.at = nil
         x.adhd = nil
         x.studied = 0
+        x.study?.today = 0
         while x.until <= t { x.until += 864e5 }
         return x
     }
@@ -170,11 +181,13 @@ enum Act {
     static func study(_ what: String) async {
         let at = Shared.now
         guard var x = Snapshot.read()?.seen(at: Date()), var s = x.study else { return }
+        if what != "resume" { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["stay"]) } // "That was 5 minutes" is only for a running timer
         switch what {
         case "pause" where s.on:
             Waiting.add("studyPause", at: at)
             x.studied += max(0, at - s.since)
             s.base += max(0, at - s.since)
+            s.today = s.today.map { $0 + max(0, at - s.since) }
             s.since = at
             s.on = false
             x.study = s
@@ -190,8 +203,17 @@ enum Act {
         default: return
         }
         Snapshot.write(x)
-        await Live.show(x.study)
+        await Live.show(x)
         await ring(x.study.flatMap { $0.on ? nil : x.breaks } ?? [], from: at)
+    }
+
+    static func ten() async {
+        guard var x = Snapshot.read()?.seen(at: Date()), let ten = x.ten else { return }
+        Waiting.add("tenDone", ["end": String(Int(ten.end))])
+        x.ten = nil
+        Snapshot.write(x)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ["ten"])
+        await Live.show(x)
     }
 
     /// The break reminders, under the same names bridge.js uses, so they never come twice.
@@ -234,25 +256,72 @@ struct StudyButton: LiveActivityIntent {
     func perform() async throws -> some IntentResult { await Act.study(what); return .result() }
 }
 
-/// The study timer in the Dynamic Island and on the Lock Screen.
+@available(iOS 17.0, *)
+struct TenDone: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Finish the 10-minute timer"
+    static var isDiscoverable = false
+    init() {}
+    func perform() async throws -> some IntentResult { await Act.ten(); return .result() }
+}
+
+// What the Dynamic Island and the Lock Screen can show: the study timer, the 10-minute timer and what is next.
 struct StudyAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable { var study: Snapshot.Study }
 }
 
+struct TenAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable { var ten: Snapshot.Ten }
+}
+
+struct NextAttributes: ActivityAttributes {
+    struct ContentState: Codable, Hashable {
+        var event: Snapshot.Event
+        var when: String
+    }
+}
+
 enum Live {
-    static func show(_ study: Snapshot.Study?) async {
-        let all = Activity<StudyAttributes>.activities
-        guard let study else {
-            for one in all { await one.end(nil, dismissalPolicy: .immediate) }
+    static func show(_ x: Snapshot?) async {
+        await keep(StudyAttributes(), (x?.study).map { .init(study: $0) }, stale: Date(ms: (x?.study?.since ?? 0) + 288e5))
+        let ten = x?.ten.flatMap { $0.end > Shared.now ? $0 : nil }
+        await keep(TenAttributes(), ten.map { .init(ten: $0) }, stale: Date(ms: ten?.end ?? 0))
+        await next(x)
+    }
+
+    /// The next event with a place, from an hour before until 15 minutes in. iOS only lets it start while Orbit is open,
+    /// or from the Show next class action, which looks further ahead. Swiped away, it stays away.
+    static func next(_ x: Snapshot?, ahead: Double = 36e5, again: Bool = false) async {
+        let now = Shared.now, kept = "next-shown"
+        let open = (x?.events ?? []).filter { $0.loc != nil && $0.s + 9e5 > now }
+        let mine = Activity<NextAttributes>.activities.first { $0.activityState == .active || $0.activityState == .stale }?.content.state.event
+        let event = open.first { $0.s - now <= ahead } ?? mine.flatMap { m in open.first { $0.n == m.n && $0.s == m.s } }
+        guard let x, let event else {
+            await keep(NextAttributes(), nil, stale: .now)
             return
         }
-        let state = StudyAttributes.ContentState(study: study)
-        let content = ActivityContent(state: state, staleDate: Date(ms: study.since + 8 * 36e5))
+        let clock = DateFormatter()
+        clock.locale = Locale(identifier: "en_US_POSIX")
+        clock.dateFormat = x.h24 ? "HH:mm" : "h:mm a"
+        let when = "\(clock.string(from: Date(ms: event.s))) to \(clock.string(from: Date(ms: event.e)))", key = "\(event.n) \(event.s)"
+        let fresh = again || UserDefaults.standard.string(forKey: kept) != key
+        if await keep(NextAttributes(), .init(event: event, when: when), stale: Date(ms: event.s), start: fresh) { UserDefaults.standard.set(key, forKey: kept) }
+    }
+
+    /// One of each kind at most. Says whether it shows now.
+    @discardableResult
+    private static func keep<A: ActivityAttributes>(_ attributes: A, _ state: A.ContentState?, stale: Date, start: Bool = true) async -> Bool {
+        let all = Activity<A>.activities
+        guard let state else {
+            for one in all { await one.end(nil, dismissalPolicy: .immediate) }
+            return false
+        }
+        let content = ActivityContent(state: state, staleDate: stale)
         if let mine = all.first(where: { $0.activityState == .active || $0.activityState == .stale }) {
             if mine.content.state != state { await mine.update(content) }
             for one in all where one.id != mine.id { await one.end(nil, dismissalPolicy: .immediate) }
-        } else if ActivityAuthorizationInfo().areActivitiesEnabled {
-            _ = try? Activity.request(attributes: StudyAttributes(), content: content, pushType: nil)
+            return true
         }
+        guard start, ActivityAuthorizationInfo().areActivitiesEnabled else { return false }
+        return (try? Activity.request(attributes: attributes, content: content, pushType: nil)) != nil
     }
 }

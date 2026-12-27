@@ -73,7 +73,8 @@ final class OrbitPage: NSObject, ObservableObject {
             if data != nil && state == nil { return false }
             guard !Waiting.any else { return true }
             Snapshot.write(state)
-            await Live.show(state?.study)
+            await Live.show(state)
+            Stay.shared.check(state?.study)
             return true
         case "test": return await Reminders.shared.test()
         case "about": return Lock.shared.about()

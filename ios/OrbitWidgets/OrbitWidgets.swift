@@ -11,6 +11,8 @@ struct OrbitWidgets: WidgetBundle {
         NextWidget()
         StudyWidget()
         StudyActivity()
+        TenActivity()
+        NextActivity()
     }
 }
 
@@ -146,7 +148,7 @@ struct Source: TimelineProvider {
         let now = Shared.now
         return Snapshot(until: now + 432e5, meds: .init(how: "Taken", at: now - 36e5, due: "12:00"), vit: .init(how: nil, at: nil, due: "12:00"), adhd: nil,
                         events: [.init(n: "Statistics", s: now + 144e4, e: now + 684e4, loc: "B204", c: "#448361")],
-                        due: [.init(n: "Essay draft", d: "2027-01-10")], study: nil, studied: 672e4, h24: true)
+                        due: [.init(n: "Essay draft", d: "2027-01-10", c: "#448361")], study: nil, ten: nil, studied: 672e4, h24: true)
     }()
 
     func placeholder(in context: Context) -> Moment { Moment(date: .now, x: Self.sample) }
@@ -273,12 +275,9 @@ struct NextView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         default:
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 7) {
-                    Dot(color: e.c, size: 14)
-                    Text(e.n).font(mono(13)).lineLimit(1)
-                }
+                Named(e: e, size: 13)
                 Spacer(minLength: 4)
-                if let loc = e.loc { Place(loc: loc, size: 28) }
+                if let loc = e.loc { Place(loc: loc, size: 20) }
                 Spacer(minLength: 4)
                 Text("\(w.time(e.s)) to \(w.time(e.e))").font(mono(14)).lineLimit(1).minimumScaleFactor(0.7)
                 Text(e.s <= m.date.timeIntervalSince1970 * 1000 ? "Now" : w.day(Date(ms: e.s))).font(mono(12, .regular)).foregroundStyle(Color.dim)
@@ -296,6 +295,19 @@ func room(_ loc: String) -> String {
     let like = { (part: String, pattern: String) in part.count <= 24 && part.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
     if let first = parts.first, like(first, #"^\d{1,4}[a-z]?$"#) { return "Room " + first } // further on, a number alone is a postcode
     return parts.first { like($0, #"\b(room|rm|lab|studio|classroom)\b.*\d|^[a-z]{1,4}[- ]?\d{2,4}[a-z]?$|^\d{1,4}[a-z]$"#) } ?? loc
+}
+
+/// The whole name of an event. It goes on to the next line before it gets smaller.
+struct Named: View {
+    let e: Snapshot.Event
+    let size: CGFloat
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Dot(color: e.c).alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+            Text(e.n).font(mono(size)).lineLimit(3).minimumScaleFactor(0.75)
+        }
+        .layoutPriority(1)
+    }
 }
 
 struct Place: View {
@@ -331,11 +343,11 @@ struct StudyView: View {
                 if let s = x.study {
                     HStack(spacing: 7) {
                         Dot(color: s.c, size: 14)
-                        Text(s.n).font(mono(13)).lineLimit(1)
+                        Text(s.n).font(mono(13)).lineLimit(2).minimumScaleFactor(0.75)
                     }
                     Spacer(minLength: 4)
-                    Clock(s: s).font(mono(28)).lineLimit(1).minimumScaleFactor(0.6)
-                    Text(s.on ? s.what ?? "Studying" : "On a break").font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(1)
+                    Clock(s: s).font(mono(26)).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(s.on ? s.what ?? "Studying" : "On a break").font(mono(11, .regular)).foregroundStyle(Color.dim).lineLimit(2).minimumScaleFactor(0.75)
                     Spacer(minLength: 4)
                     HStack(spacing: 8) {
                         Button(intent: StudyButton(s.on ? "pause" : "resume")) { Text(s.on ? "Pause" : "Resume") }.buttonStyle(Press())
@@ -374,7 +386,7 @@ struct TodayWidget: Widget {
             TodayView(m: m).containerBackground(Color.paper, for: .widget).widgetURL(link("open/today"))
         }
         .configurationDisplayName("Today")
-        .description("Meds, your next class and its room, and quick add.")
+        .description("Meds, the study timer, your next class and its room, and quick add.")
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
@@ -415,11 +427,8 @@ struct TodayView: View {
             Rectangle().fill(Color.soft).frame(width: 1)
             VStack(alignment: .leading, spacing: 2) {
                 if let e = w.next {
-                    HStack(spacing: 6) {
-                        Dot(color: e.c)
-                        Text(e.n).font(mono(13)).lineLimit(1)
-                    }
-                    if let loc = e.loc { Place(loc: loc, size: 18) }
+                    Named(e: e, size: 13)
+                    if let loc = e.loc { Place(loc: loc, size: 13) }
                     Text(w.span(e)).font(mono(11, .regular)).foregroundStyle(Color.dim).lineLimit(2).minimumScaleFactor(0.8)
                 } else { Text("Nothing next").font(mono(12, .regular)).foregroundStyle(Color.dim) }
                 Spacer(minLength: 2)
@@ -430,43 +439,92 @@ struct TodayView: View {
         }
     }
 
+    /// ADHD meds are as needed, so after one is logged the plus adds another.
+    private func adhd(_ at: Double?, _ w: Words) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "bolt").font(.system(size: 14)).foregroundStyle(Color.orange).frame(width: 18)
+            Text("ADHD meds").font(mono(13, .medium)).lineLimit(1)
+            Spacer(minLength: 2)
+            if let at {
+                Label(w.time(at), systemImage: "checkmark").labelStyle(Tight()).font(mono(12, .regular)).foregroundStyle(Color.dim)
+                Button(intent: TookIt("adhd")) { Image(systemName: "plus") }.buttonStyle(Press(back: .soft, front: .ink)).frame(width: 40).accessibilityLabel("Log another ADHD dose")
+            } else {
+                Button(intent: TookIt("adhd")) { Text("Taken") }.buttonStyle(Press()).frame(width: 68).accessibilityLabel("Log ADHD meds as taken")
+            }
+        }
+        .frame(minHeight: 38)
+    }
+
+    private func study(_ x: Snapshot, _ w: Words) -> some View {
+        HStack(spacing: 8) {
+            if let s = x.study {
+                Dot(color: s.c, size: 14).frame(width: 18)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(s.n).font(mono(13, .medium)).lineLimit(s.on ? 2 : 1).minimumScaleFactor(0.75)
+                    if !s.on { Text("On a break").font(mono(11, .regular)).foregroundStyle(Color.dim).lineLimit(1) }
+                }
+                Spacer(minLength: 2)
+                Clock(s: s).font(mono(14)).multilineTextAlignment(.trailing).lineLimit(1).minimumScaleFactor(0.8).frame(width: 66, alignment: .trailing).foregroundStyle(s.on ? Color.ink : Color.dim)
+                Button(intent: StudyButton(s.on ? "pause" : "resume")) { Image(systemName: s.on ? "pause.fill" : "play.fill") }.buttonStyle(Press()).frame(width: 40).accessibilityLabel(s.on ? "Pause" : "Resume")
+                Button(intent: StudyButton("finish")) { Image(systemName: "checkmark") }.buttonStyle(Press(back: .soft, front: .ink)).frame(width: 40).accessibilityLabel("Finish")
+            } else {
+                Image(systemName: "book").font(.system(size: 14)).foregroundStyle(Color.blue).frame(width: 18)
+                Text("Study").font(mono(13, .medium))
+                Spacer(minLength: 2)
+                if x.studied >= 6e4 { Text(w.length(x.studied)).font(mono(12, .regular)).foregroundStyle(Color.dim).accessibilityLabel("Studied today: \(w.length(x.studied))") }
+                // Opens Orbit, which starts the subject studied last.
+                Link(destination: link("studyOpen")) { Text("Start").font(mono(13)).foregroundStyle(Color.onRose).frame(width: 68, height: 36).background(Color.rose, in: RoundedRectangle(cornerRadius: 11, style: .continuous)) }.accessibilityLabel("Start the study timer")
+            }
+        }
+        .frame(minHeight: 38)
+    }
+
+    /// Deadlines only get the room that is left, so nothing above them is cut off.
     private func large(_ x: Snapshot, _ w: Words) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        ViewThatFits(in: .vertical) {
+            if x.due.count > 1 { all(x, w, due: 2) }
+            if !x.due.isEmpty { all(x, w, due: 1) }
+            all(x, w, due: 0)
+        }
+    }
+
+    private func all(_ x: Snapshot, _ w: Words, due: Int) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Head(icon: "sun.max", text: "Today", color: .orange)
                 Spacer()
                 Text(m.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day())).font(mono(12, .regular)).foregroundStyle(Color.dim)
             }
-            HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let e = w.next {
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Dot(color: e.c)
-                            Text(e.n).font(mono(14)).lineLimit(1)
-                        }
-                        Text(w.span(e)).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(1).minimumScaleFactor(0.8)
+                    Named(e: e, size: 14)
+                    HStack(spacing: 10) {
+                        Text(w.span(e)).font(mono(12, .regular)).foregroundStyle(Color.dim).lineLimit(1).fixedSize()
+                        Spacer(minLength: 0)
+                        if let loc = e.loc { Place(loc: loc, size: 13) }
                     }
-                    Spacer(minLength: 4)
-                    if let loc = e.loc { Place(loc: loc, size: 20).frame(maxWidth: 130, alignment: .trailing) }
-                } else {
-                    Text("Nothing next in your calendar").font(mono(13, .regular)).foregroundStyle(Color.dim)
-                    Spacer()
-                }
+                } else { Text("Nothing next in your calendar").font(mono(13, .regular)).foregroundStyle(Color.dim) }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
-            .frame(minHeight: 58)
+            .padding(.vertical, 9)
             .background(Color.tint, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             VStack(spacing: 2) {
                 dose("pills", .blue, "Daily meds", "meds", x.meds, w)
                 dose("leaf", .green, "Vitamins", "vit", x.vit, w)
+                adhd(x.adhd, w)
+                study(x, w)
             }
             Spacer(minLength: 0)
-            if !x.due.isEmpty {
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Coming up").font(mono(12, .regular)).foregroundStyle(Color.dim)
-                    ForEach(x.due.prefix(2), id: \.self) { d in
-                        HStack {
-                            Text(d.n).font(mono(13, .medium)).lineLimit(1)
+            if due > 0 {
+                VStack(spacing: 4) {
+                    ForEach(x.due.prefix(due), id: \.self) { d in
+                        HStack(spacing: 8) {
+                            Group {
+                                if let c = d.c { Dot(color: c) } else { Image(systemName: "flag").font(.system(size: 12)).foregroundStyle(Color.dim) } // no subject
+                            }
+                            .frame(width: 18)
+                            Text(d.n).font(mono(12, .medium)).lineLimit(2)
                             Spacer(minLength: 6)
                             Text(w.due(d.d)).font(mono(12, .regular)).foregroundStyle(Color.dim)
                         }
@@ -475,8 +533,7 @@ struct TodayView: View {
                 Spacer(minLength: 0)
             }
             HStack(spacing: 8) {
-                // Logged at once. The others open Orbit, since they need typing.
-                Button(intent: TookIt("adhd")) { Tile(icon: "bolt", color: .orange, text: x.adhd.map { w.time($0) } ?? "ADHD") }.buttonStyle(.plain).accessibilityLabel("Log an ADHD dose")
+                // These open Orbit, since they need typing.
                 Link(destination: link("food")) { Tile(icon: "fork.knife", color: .orange, text: "Food") }
                 Link(destination: link("purchase")) { Tile(icon: "creditcard", color: .green, text: "Buy") }
                 Link(destination: link("catch")) { Tile(icon: "tray.and.arrow.down", color: .pink, text: "Catch") }
@@ -490,11 +547,11 @@ struct Tile: View {
     let color: Color
     let text: String
     var body: some View {
-        VStack(spacing: 5) {
-            Image(systemName: icon).font(.system(size: 17)).foregroundStyle(color).frame(height: 20)
+        HStack(spacing: 6) {
+            Image(systemName: icon).font(.system(size: 15)).foregroundStyle(color)
             Text(text).font(mono(12, .medium)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity, minHeight: 56)
+        .frame(maxWidth: .infinity, minHeight: 40)
         .background(Color.soft, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
     }
 }
@@ -509,14 +566,13 @@ struct StudyActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: StudyAttributes.self) { c in
             let s = c.state.study
-            HStack(spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Subject(s: s)
-                    Clock(s: s).font(mono(34)).foregroundStyle(.white)
-                    Text(s.on ? s.what ?? "Studying" : "On a break").font(mono(13, .regular)).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Doing(s: s)
+                    Spacer(minLength: 8)
+                    SoFar(s: s)
                 }
-                Spacer(minLength: 4)
-                Rounds(s: s)
+                Main(s: s)
             }
             .padding(16)
             .activityBackgroundTint(Color(hex: "#211a1d"))
@@ -525,19 +581,10 @@ struct StudyActivity: Widget {
         } dynamicIsland: { c in
             let s = c.state.study
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) { Subject(s: s).padding(.leading, 6) }
-                DynamicIslandExpandedRegion(.trailing) { if !s.on { Label("Break", systemImage: "cup.and.saucer.fill").labelStyle(Tight()).font(mono(13)).foregroundStyle(Color(hex: "#f0d070")).padding(.trailing, 6) } }
-                DynamicIslandExpandedRegion(.bottom) {
-                    HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Clock(s: s).font(mono(34)).foregroundStyle(.white)
-                            if let what = s.what { Text(what).font(mono(13, .regular)).foregroundStyle(.white.opacity(0.75)).lineLimit(1) }
-                        }
-                        Spacer(minLength: 4)
-                        Rounds(s: s)
-                    }
-                    .padding(.horizontal, 6)
-                }
+                DynamicIslandExpandedRegion(.leading) { Doing(s: s).padding(.leading, 6) }
+                DynamicIslandExpandedRegion(.trailing) { SoFar(s: s).padding(.trailing, 6) }
+                // The names are down here, where they get more width than beside the camera.
+                DynamicIslandExpandedRegion(.bottom) { Main(s: s).padding(.horizontal, 6) }
             } compactLeading: {
                 Mark(s: s).padding(.leading, 4)
             } compactTrailing: {
@@ -550,12 +597,46 @@ struct StudyActivity: Widget {
     }
 }
 
-struct Subject: View {
+/// What the timer is doing, at the top left.
+struct Doing: View {
     let s: Snapshot.Study
     var body: some View {
-        HStack(spacing: 7) {
-            Dot(color: s.c, size: 13, onBlack: true)
-            Text(s.n).font(mono(14)).foregroundStyle(.white).lineLimit(1)
+        if s.on { Text("Studying").font(mono(13)).foregroundStyle(.white).lineLimit(1) } else {
+            Label("On a break", systemImage: "cup.and.saucer").labelStyle(Tight()).font(mono(12)).foregroundStyle(Color(hex: "#f0d070")).lineLimit(1).minimumScaleFactor(0.75)
+        }
+    }
+}
+
+/// All of today's studying. It counts along while the timer runs, and stands still on a break.
+struct SoFar: View {
+    let s: Snapshot.Study
+    var body: some View {
+        if let today = s.today {
+            let from = Date(ms: s.since - today), m = Int(today / 6e4)
+            Group {
+                if s.on { Text("\(Text(timerInterval: from...from.addingTimeInterval(24 * 36e2), countsDown: false)) today") } else { Text("\(m < 60 ? "\(m)m" : "\(m / 60)h \(m % 60)m") today") }
+            }
+            .font(mono(12)).monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.75)
+            .frame(maxWidth: 104, alignment: .trailing)
+        }
+    }
+}
+
+/// The clock with the subject and the task below it, and the buttons.
+struct Main: View {
+    let s: Snapshot.Study
+    var body: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                Clock(s: s).font(mono(32)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 7) {
+                    Dot(color: s.c, size: 12, onBlack: true)
+                    Text(s.n).font(mono(13, .medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(2).minimumScaleFactor(0.75)
+                }
+                if let what = s.what { Text(what).font(mono(12, .regular)).foregroundStyle(.white.opacity(0.7)).lineLimit(2).minimumScaleFactor(0.75) }
+            }
+            Spacer(minLength: 4)
+            Rounds(s: s)
         }
     }
 }
@@ -577,5 +658,117 @@ struct Rounds: View {
         }
         .font(.system(size: 18, weight: .bold))
         .buttonStyle(.plain)
+    }
+}
+
+/// Round, like the study timer's.
+struct Check: View {
+    var body: some View { Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).frame(width: 48, height: 48).background(Color(hex: "#333331"), in: Circle()).foregroundStyle(.white) }
+}
+
+struct TenActivity: Widget {
+    private static let sky = Color(hex: "#9fcfee")
+
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: TenAttributes.self) { c in
+            VStack(alignment: .leading, spacing: 4) {
+                Self.head
+                Self.main(c.state.ten, over: c.isStale)
+            }
+            .padding(16)
+            .activityBackgroundTint(Color(hex: "#211a1d"))
+            .activitySystemActionForegroundColor(.white)
+            .widgetURL(link("open/today"))
+        } dynamicIsland: { c in
+            DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { Self.head.padding(.leading, 6) }
+                DynamicIslandExpandedRegion(.bottom) { Self.main(c.state.ten, over: c.isStale).padding(.horizontal, 6) }
+            } compactLeading: {
+                Image(systemName: "hourglass").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.sky).padding(.leading, 4)
+            } compactTrailing: {
+                if c.isStale { Image(systemName: "checkmark").foregroundStyle(Self.sky) } else { Self.clock(c.state.ten).font(mono(13)).multilineTextAlignment(.trailing).frame(width: 44).foregroundStyle(Self.sky) }
+            } minimal: {
+                Image(systemName: "hourglass").font(.system(size: 13, weight: .semibold)).foregroundStyle(Self.sky)
+            }
+            .widgetURL(link("open/today"))
+        }
+    }
+
+    private static var head: some View {
+        Label("10 minutes", systemImage: "hourglass").labelStyle(Tight()).font(mono(13)).foregroundStyle(sky).lineLimit(1).minimumScaleFactor(0.75)
+    }
+
+    private static func clock(_ t: Snapshot.Ten) -> some View {
+        Text(timerInterval: Date(ms: t.end - 6e5)...Date(ms: t.end), countsDown: true).monospacedDigit()
+    }
+
+    private static func main(_ t: Snapshot.Ten, over: Bool) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                if over { Text("That's 10 minutes. Nice work.").font(mono(17)).foregroundStyle(.white).lineLimit(2).minimumScaleFactor(0.75) } else { clock(t).font(mono(32)).foregroundStyle(.white) }
+                Text(t.text).font(mono(13, .regular)).foregroundStyle(.white.opacity(0.8)).lineLimit(2).minimumScaleFactor(0.75)
+            }
+            Spacer(minLength: 4)
+            Button(intent: TenDone()) { Check() }.buttonStyle(.plain).accessibilityLabel("Task done")
+        }
+    }
+}
+
+struct NextActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: NextAttributes.self) { c in
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Self.head
+                    Spacer(minLength: 8)
+                    Self.left(c.state.event, now: c.isStale)
+                }
+                Self.main(c.state)
+            }
+            .padding(16)
+            .activityBackgroundTint(Color(hex: "#211a1d"))
+            .activitySystemActionForegroundColor(.white)
+            .widgetURL(link("open/calendar"))
+        } dynamicIsland: { c in
+            let e = c.state.event
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) { Self.head.padding(.leading, 6) }
+                DynamicIslandExpandedRegion(.trailing) { Self.left(e, now: c.isStale).padding(.trailing, 6) }
+                DynamicIslandExpandedRegion(.bottom) { Self.main(c.state).padding(.horizontal, 6) }
+            } compactLeading: {
+                Dot(color: e.c, size: 16, onBlack: true).padding(.leading, 4)
+            } compactTrailing: {
+                Text(room(e.loc ?? "")).font(mono(13)).foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.6).frame(maxWidth: 84)
+            } minimal: {
+                Dot(color: e.c, size: 16, onBlack: true)
+            }
+            .widgetURL(link("open/calendar"))
+        }
+    }
+
+    private static var head: some View { Text("Next up").font(mono(13)).foregroundStyle(.white).lineLimit(1) }
+
+    @ViewBuilder private static func left(_ e: Snapshot.Event, now: Bool) -> some View {
+        Group {
+            if now { Text("Now") } else { Text("in \(Text(timerInterval: Date(ms: e.s - 108e5)...Date(ms: e.s), countsDown: true))") }
+        }
+        .font(mono(12)).monospacedDigit().multilineTextAlignment(.trailing).foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.75)
+        .frame(maxWidth: 104, alignment: .trailing)
+    }
+
+    private static func main(_ s: NextAttributes.ContentState) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 7) {
+                Image(systemName: "mappin.and.ellipse").font(.system(size: 20, weight: .semibold))
+                Text(room(s.event.loc ?? "")).font(mono(26)).lineLimit(2).minimumScaleFactor(0.5)
+            }
+            .foregroundStyle(.white)
+            HStack(spacing: 7) {
+                Dot(color: s.event.c, size: 12, onBlack: true)
+                Text(s.event.n).font(mono(13, .medium)).foregroundStyle(.white.opacity(0.9)).lineLimit(2).minimumScaleFactor(0.75)
+            }
+            Text(s.when).font(mono(12, .regular)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

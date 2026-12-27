@@ -1,5 +1,6 @@
 import LocalAuthentication
 import SwiftUI
+import UserNotifications
 
 @main
 struct OrbitApp: App {
@@ -20,6 +21,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
 struct Home: View {
     @ObservedObject private var page = OrbitPage.shared
     @ObservedObject private var lock = Lock.shared
+    @ObservedObject private var stay = Stay.shared
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
@@ -38,16 +40,114 @@ struct Home: View {
             }
             // Also while you switch apps, so the app switcher doesn't show your day.
             if lock.on && (lock.locked || phase != .active) { LockCover(lock: lock) }
+            if let study = stay.study { StayView(stay: stay, study: study) }
         }
         .ignoresSafeArea()
         .onAppear { lock.moved(to: phase) }
-        .onChange(of: phase) { lock.moved(to: $0) }
+        .onChange(of: stay.study == nil) { if $0 { lock.moved(to: phase) } }
+        .onChange(of: phase) {
+            stay.moved(to: $0)
+            lock.moved(to: $0)
+            if $0 != .background { Task { if let x = Snapshot.read()?.seen(at: Date()) { await Live.next(x) } } }
+        }
         .onOpenURL { url in
             // From the widgets. These only open something, since any app can use such a link.
             let what = url.host ?? ""
             if ["studyOpen", "food", "purchase", "check", "catch"].contains(what) { Waiting.add(what) }
             if what == "open" { Waiting.add("open", ["tab": url.lastPathComponent]) }
         }
+    }
+}
+
+/// What shows when a distracting app was opened while the timer runs. iOS can't be told to block an app, so this only asks.
+@MainActor
+final class Stay: ObservableObject {
+    static let shared = Stay()
+    nonisolated static let id = "stay"
+    private nonisolated static let kept = "stay-until"
+    @Published private(set) var study: Snapshot.Study?
+    @Published private(set) var letIn = false
+
+    /// The timer, if it is running and nobody was let in just now. After 8 hours it was probably forgotten.
+    nonisolated static var needed: Snapshot.Study? {
+        guard Shared.now >= UserDefaults.standard.double(forKey: kept), let s = Snapshot.read()?.study, s.on, Shared.now - s.since < 288e5 else { return nil }
+        return s
+    }
+
+    func show() {
+        letIn = false
+        study = Self.needed
+        if study != nil { OrbitPage.shared.cover() }
+    }
+
+    /// The page knows better, for example when the timer was stopped on another device.
+    func check(_ now: Snapshot.Study?) {
+        guard now?.on != true else { return }
+        study = nil
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.id])
+    }
+
+    func moved(to phase: ScenePhase) { if phase == .background { study = nil } }
+
+    func keep() {
+        UserDefaults.standard.removeObject(forKey: Self.kept)
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.id])
+        Waiting.add("open", ["tab": "study"])
+        study = nil
+    }
+
+    func rest() {
+        Task {
+            await Act.study("pause")
+            Waiting.add("open", ["tab": "study"])
+            study = nil
+        }
+    }
+
+    func fiveMinutes() {
+        UserDefaults.standard.set(Shared.now + 3e5, forKey: Self.kept)
+        letIn = true
+        let content = UNMutableNotificationContent()
+        content.title = study?.n ?? "Orbit"
+        content.body = "That was 5 minutes. Your timer is still going."
+        content.sound = .default
+        content.threadIdentifier = Self.id
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 300, repeats: false)))
+    }
+}
+
+struct StayView: View {
+    @ObservedObject var stay: Stay
+    let study: Snapshot.Study
+    private let rose = Color(red: 0.90, green: 0.70, blue: 0.75)
+
+    private var dot: Color {
+        let n = UInt64(study.c.dropFirst(), radix: 16) ?? 0xE6B3C0
+        return Color(red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
+    }
+
+    private func wide(_ text: String, _ back: Color, _ front: Color, _ act: @escaping () -> Void) -> some View {
+        Button(action: act) { Text(text).font(.system(.body, design: .monospaced).weight(.semibold)).foregroundColor(front).frame(maxWidth: .infinity, minHeight: 52).background(back, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Spacer()
+            Circle().fill(dot).frame(width: 36, height: 36).accessibilityHidden(true)
+            Text("You're studying\n\(study.n)").font(.system(.title2, design: .monospaced).weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(timerInterval: study.start...study.start.addingTimeInterval(24 * 36e2), countsDown: false).font(.system(size: 52, weight: .bold, design: .monospaced)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            Text(stay.letIn ? "You have 5 minutes. Swipe right along the bottom edge of the screen to go back." : "That app can wait. Your timer is still going.").font(.system(.subheadline, design: .monospaced)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            wide("Keep studying", rose, .black) { stay.keep() }
+            wide("Take a break", Color(uiColor: .secondarySystemBackground), .primary) { stay.rest() }
+            Button { stay.fiveMinutes() } label: { Text("Let me in for 5 minutes").font(.system(.subheadline, design: .monospaced).weight(.semibold)).foregroundColor(.secondary).frame(maxWidth: .infinity, minHeight: 44) }.opacity(stay.letIn ? 0 : 1).disabled(stay.letIn)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 70)
+        .padding(.bottom, 44)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(uiColor: .systemBackground))
+        .accessibilityAddTraits(.isModal)
     }
 }
 
@@ -90,7 +190,7 @@ final class Lock: ObservableObject {
         } else if phase == .active {
             if on, let left, abs(Date().timeIntervalSince(left)) >= 60 { locked = true; OrbitPage.shared.cover() }
             left = nil
-            if locked, due { due = false; ask() } // once by itself, then with the button
+            if locked, due, Stay.shared.study == nil { due = false; ask() } // once by itself, then with the button
         }
     }
 
