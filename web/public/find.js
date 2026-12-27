@@ -17,11 +17,12 @@ function findIn() {
     ['cal', 'Calendar', 'cal', () => (Link.on() ? shownEvents() : []).map((x) => ({ id: x.cal + x.id + x.s, n: x.n, d: x.all ? x.sd : L.dayIn(x.s, zone()), sub: [span(x), x.loc].filter(Boolean).join(', '), text: [x.n, x.loc], go: () => openEvent(x) }))],
     ['life', 'Life events', 'star', () => rows('events').map((e) => ({ id: e.id, n: e.n, d: e.d, sub: lifeKind(e.k)[0], text: [e.n, e.nt, lifeKind(e.k)[0]], go: () => openLife(e) }))],
     ['journal', 'Anything to remember', 'pencil', () => [...D].filter(([, x]) => x.jr?.trim()).map(([d, x]) => ({ id: d, n: x.jr.trim(), d, sub: '', text: [x.jr], go: leave(() => openDay(d)) }))],
+    ['dance', 'Dance', 'music', () => [...D].map(([d, x]) => [d, danceOf(x)]).filter(([, v]) => Object.values(v).some(Boolean)).map(([d, v]) => { const n = [v.song, v.artist].filter(Boolean).join(', ') || v.coach || v.studio || v.note; return { id: d, n, d, sub: [v.coach, v.studio, v.note].filter((y) => y && y !== n).join(', '), text: Object.values(v), go: leave(() => openDay(d)) }; })],
     ['studies', 'Study sessions', 'watch', () => studyList().map((x) => { const w = workNames(x); return { id: x.id || 'live', n: subName(x.sub), d: x.d, sub: [w.tn, w.sn, studyDur(x.e - x.s)].filter(Boolean).join(', '), text: [subName(x.sub), subOf(x.sub)?.n, w.tn, w.sn], go: x.live ? leave(() => go('study')) : () => editStudy(x) }; })],
     ['sessions', 'Mental health sessions', 'heart', () => sessions().map((x) => ({ id: x.id, n: sessionDay(x.d), d: x.d, sub: '', text: [x.sum, x.ahead, ...(x.steps || []).flatMap((y) => [y.n, y.t])], go: () => mindSet({ read: x.id }) }))],
   ];
 }
-const FINDFEAT = { tasks: 'study', studies: 'study', spends: 'money', foods: 'food', lists: 'lists', dates: 'dates', cal: 'calendar', life: 'life', sessions: 'mind' };
+const FINDFEAT = { tasks: 'study', studies: 'study', spends: 'money', dance: 'workouts', foods: 'food', lists: 'lists', dates: 'dates', cal: 'calendar', life: 'life', sessions: 'mind' };
 // Every word has to be there, in any order.
 const findAll = (q) => { const words = foldWord(q).split(/\s+/).filter(Boolean); return !words.length ? [] : findIn().filter(([k]) => !FINDFEAT[k] || featureOn(FINDFEAT[k])).map(([k, t, i, list]) => ({ k, t, i, hits: list().filter((x) => { const s = foldWord(x.text.filter(Boolean).join(' ')); return words.every((w) => s.includes(w)); }).sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0) })).filter((g) => g.hits.length); };
 // A long note shows the part around the word.

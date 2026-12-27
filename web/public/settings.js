@@ -31,6 +31,7 @@ function Settings() {
     <div class="stack" id="set-look"><b>Appearance</b><${LookSetting}/></div>
     <${TabSetting}/>
     <${ClockSetting}/>
+    <${SoundSetting}/>
     <${LockSetting}/>${!S.at && S.msg && html`<p role="status">${S.msg}</p>`}</section>
   <section><h2>All your devices</h2>
     <div class="stack" id="set-day"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>

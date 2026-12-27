@@ -15,7 +15,7 @@ await nav('Money');await p.waitForSelector('[aria-label=Category] .h-orange');A.
 A.equal(await css('[aria-label=Category] [aria-label=Transport] svg','color'),await css('.item .h-blue svg','color'));await p.click('[aria-label=Category] [aria-label=Fun]');A.equal(await p.evaluate(()=>S.form.c),'Fun');await shot('money',p,1900);await fits('money');
 await p.click('text="Week"');await p.waitForSelector('.bars .h-red');A.equal(await p.locator('.bars i.hue').count(),9);await shot('week',p,1300);
 // The switches
-await nav('Settings');A.equal(await p.locator("#colors input:checked").count(),7);await p.locator('#colors').scrollIntoViewIfNeeded();await shot('set',p,1900);await fits('settings');
+await nav('Settings');A.equal(await p.locator("#colors input:checked").count(),8);await p.locator('#colors').scrollIntoViewIfNeeded();await shot('set',p,1900);await fits('settings');
 await flip('cat');await nav('Money');A.equal(await p.locator('main .hue').count(),0);await flip('cat');await nav('Money');await p.waitForSelector('main .hue');await p.click('text="Day"');
 // Menu
 A.equal(await p.locator('nav .hue').count(),8);await flip('tabs');A.equal(await p.locator('nav .hue').count(),0);await flip('tabs');

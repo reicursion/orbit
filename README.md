@@ -138,7 +138,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 **What's on it**
 
-What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings, and of the cards under each one.
+What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings and cards. Tap a card's name there to put it under another heading, or at the top. A green checkmark beside the title means everything you log each day is filled in.
 
 - **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
 - **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
@@ -377,10 +377,9 @@ A place for your appointments.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
 
-- **Days:** the last 14 days in colored boxes. Tap a box to open that day.
+- **Days:** the last 14 days in colored boxes. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
 - **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
-- **Find:** looks through what you wrote, ate, bought and caught.
 - **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
 
 If you log your period, a line under a day marks it on the charts.
@@ -445,13 +444,14 @@ The row at the top jumps to a part: <kbd>Look</kbd>, <kbd>Day</kbd>, <kbd>Featur
 - Light, dark or automatic appearance, and text size.
 - Which tabs show, their order, and names under their icons.
 - 12-hour or 24-hour times, and the clock's time zone.
+- **Sounds:** short, soft ones when you log something, finish the day, start or pause the study timer, or delete. Set the volume, tap one to hear it, or turn them all off.
 - A passcode of 4 to 8 numbers. It keeps people nearby from looking. Your phone's own lock is still the real protection.
 
 **All your devices**
 
 - When a day and a week start, and which time zone days follow.
 - **What you use:** turn off the parts you don't want, like Money, Food or Period. They disappear from every tab, on all your devices. Nothing is deleted, and turning one on again brings everything back. Each account has its own choices.
-- Colors for each part of the app.
+- Colors for each part of the app, and for the icons.
 - Connections, backup and exports.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -660,7 +660,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-35` to `app-36`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-36` to `app-37`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
