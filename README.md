@@ -199,6 +199,8 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 
 It shows the days left here and on Today. Once the day has passed, it goes away by itself.
 
+With the iPhone app, the large Today widget shows it too.
+
 ### Tasks
 
 A board of columns, like Notion.
@@ -337,6 +339,8 @@ Your averages, usual bedtime and wake time, each night, and your mood after shor
 
 > [!NOTE]
 > The range is a guess from what you logged. Don't use it to avoid or plan a pregnancy.
+
+With the iPhone app, it can [sync with Apple Health](#connect-apple-health-), both ways.
 
 ### Mental
 
