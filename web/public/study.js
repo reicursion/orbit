@@ -78,7 +78,7 @@ function pauseStudy(at = Date.now()) {
 }
 // Names are saved beside the time, so it still says what it was for after a task is gone from the board.
 const taskNamed = (id) => cardOf(id)?.n || Store.data.tasks.get(id)?.n || null, stepNamed = (id, step) => freshStep(id, step)?.n || null, freshStep = (id, step) => (Store.data.tasks.get(id)?.steps || []).find((y) => y.i === step);
-const workNames = (x) => ({ tn: taskNamed(x.task) || x.tn || null, sn: x.step ? stepNamed(x.task, x.step) || x.sn || null : null });
+const workNames = (x) => ({ tn: taskNamed(x.task) || x.tn || (x.from === 'comet' ? deckNamed(x.mod) : null), sn: x.step ? stepNamed(x.task, x.step) || x.sn || null : null });
 // What the clock counts: everything spent on this subtask or task so far, or this sitting when it's only a subject.
 const clockMs = (r) => r.task ? spentOn(r.task, r.step) : sitting(r.g);
 const NORUN = { sub: null, on: false, s: null, p: null, task: null, step: null };
@@ -258,7 +258,7 @@ function StudyRows({ list, day }) {
   const line = (id, cls, name, l, leaf, sub) => { const key = day + id, open = ST.open === key, on = l.some((x) => x.live), body = html`${sub && html`<${Tone} id=${sub}/>`}<span>${name}${on && leaf && html`<small>running</small>`}</span>${studySum(l)}`;
     return html`<div key=${key}>${leaf ? html`<button class=${'item logline ' + cls} aria-expanded=${open} onClick=${() => studySet({ open: open ? null : key })}>${body}</button>` : html`<div class=${'item logline ' + cls}>${body}</div>`}${open && leaf && [...l].sort((a, b) => b.s - a.s).map((x) => x.live ? html`<div class="item when" key="live"><span>${L.clock(x.s)}, running</span></div>` : html`<button class="item when" key=${x.id} aria-label=${`Change ${L.clock(x.s)} to ${L.clock(x.e)}`} onClick=${() => editStudy(x)}><span>${L.clock(x.s)} to ${L.clock(x.e)}</span><small>${studyDur(x.e - x.s)}</small><${Icon} n="pencil" s="14"/></button>`)}</div>`; };
   const name = (l, k) => workNames(l.find((x) => x[k]) || l[0])[k] || (k === 'tn' ? 'Earlier task' : 'Earlier subtask');
-  return group(list, (x) => x.sub).map(([sub, l]) => { const tasks = group(l, (x) => x.task), plain = tasks.length === 1 && !tasks[0][0]; return html`<div class="loggroup" key=${sub}>${line(sub, 'top', subName(sub), l, plain, sub)}${!plain && tasks.map(([t, m]) => { if (!t) return line(sub + '|', 'in1', 'No task', m, true); const steps = group(m, (x) => x.step), flat = steps.length === 1 && !steps[0][0]; return html`${line(t, 'in1', name(m, 'tn'), m, flat)}${!flat && steps.map(([i, n]) => line(t + '|' + i, 'in2', i ? name(n, 'sn') : 'No subtask', n, true))}`; })}</div>`; });
+  return group(list, (x) => x.sub).map(([sub, l]) => { const tasks = group(l, (x) => x.task || (x.from === 'comet' ? 'comet' + (x.mod || '') : '')), plain = tasks.length === 1 && !tasks[0][0]; return html`<div class="loggroup" key=${sub}>${line(sub, 'top', subName(sub), l, plain, sub)}${!plain && tasks.map(([t, m]) => { if (!t) return line(sub + '|', 'in1', 'No task', m, true); const steps = group(m, (x) => x.step), flat = steps.length === 1 && !steps[0][0]; return html`${line(t, 'in1', name(m, 'tn'), m, flat)}${!flat && steps.map(([i, n]) => line(t + '|' + i, 'in2', i ? name(n, 'sn') : 'No subtask', n, true))}`; })}</div>`; });
 }
 const LogHead = ({ day }) => html`<div class="between"><${Name} i="clock">Sessions<//><button class="line" aria-label="Add a session you didn't time" title="Add a session" onClick=${() => editStudy(null, day)}><${Icon} n="plus"/></button></div>`;
 const StudyLog = ({ list, day }) => html`<div id="study-log"><${LogHead} day=${day}/><${StudyRows} list=${list} day=${day}/>${!list.length && html`<p>None yet. Add one with + if you studied without the timer.</p>`}</div>`;
@@ -280,7 +280,7 @@ function Study() {
   if (ST.view === 'Stats') return html`<${StudyStats}/>`;
   const list = studyDay(), r = running(), total = () => studyDur(studied(studyDay()));
   return html`<header class="study"><${StudyViews}><${Arrange} tab="study"/><//><p>${r?.on ? html`<${Ticking} f=${total}/>` : total()} studied today</p></header>
-    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, count: html`<${Countdown} add/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
+    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, decks: html`<${Decks}/>`, count: html`<${Countdown} add/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
 }
 // Each period, the one before it, and how to say it.
 const SPANS = ['Day', 'Week', 'Month', '3 months'];

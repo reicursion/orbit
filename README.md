@@ -199,6 +199,17 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 - **Park it:** a thought pops up? Type it in the box under the timer and keep going. When you stop, send each one to your Bucket or delete it.
 - **Where did you leave off?** When you pause or finish, you can write one line. It shows again the next time you start that subject or task.
 
+### Comet decks
+
+Comet is a separate flashcard app that uses the same account. If you have decks there, the ones for the subject you picked show under the timer.
+
+1. Pick a subject on the Timer view. Each deck shows how many cards it has, how many are ready to review and how many are new.
+2. Tap a deck to open it in Comet, and start the round there. The first time on a device, Comet asks you to sign in.
+
+You don't need to press <kbd>Start</kbd> in Orbit. Comet times you while you study and saves it under that subject, in Sessions and Stats. If Orbit's timer is already running, only Orbit counts, so no time is counted twice.
+
+Orbit only reads your decks. Changing cards happens in Comet.
+
 ### Countdown
 
 1. On the Timer view, press <kbd>+</kbd> next to **Countdown**.
@@ -377,7 +388,7 @@ A place for your appointments.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
 
-- **Days:** the last 14 days in colored boxes. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
+- **Days:** the last 14 days in charts, each in its own color. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
 - **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
 - **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
@@ -431,6 +442,7 @@ Just for fun: your birth chart, a daily horoscope, a tarot card and the moon.
 
 - **Tarot of the day:** tap the card to turn it over. There's one card a day, the same on every device.
 - **Moon:** today's phase.
+- **Need to fix something?** Press <kbd>Change birth details</kbd> behind Profile's gear or in Settings.
 - **On Today too?** Turn on the horoscope or tarot card behind Profile's gear.
 
 Your chart is worked out on your own device, and your birth details aren't sent to any astrology service. The horoscope never makes predictions about money, health or big decisions.
@@ -452,6 +464,7 @@ The row at the top jumps to a part: <kbd>Look</kbd>, <kbd>Day</kbd>, <kbd>Featur
 - When a day and a week start, and which time zone days follow.
 - **What you use:** turn off the parts you don't want, like Money, Food or Period. They disappear from every tab, on all your devices. Nothing is deleted, and turning one on again brings everything back. Each account has its own choices.
 - Colors for each part of the app, and for the icons.
+- <kbd>Change birth details</kbd>, for your [Profile](#profile-).
 - Connections, backup and exports.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
@@ -645,7 +658,7 @@ Good places to start in `web/public/`:
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
 - `food.js`, `health-tab.js`, `period.js`, `mind.js`: the Health tab
-- `countdown.js`, `park.js`: the countdown, and Park it in the timer
+- `countdown.js`, `park.js`, `decks.js`: the countdown, Park it in the timer, and Comet decks
 - `lists.js`, `dates.js`: checklists and important dates
 - `recap.js`: the monthly recap
 - `calm.js`: the overwhelmed screen and Pick one for me
@@ -660,7 +673,7 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-37` to `app-38`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-38` to `app-39`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.

@@ -21,5 +21,5 @@ function Habits({ d, x, now }) {
     ${HB.edit && !HB.edit.i && html`<${HabitForm}/>`}</div>`;
 }
 // Look back: one row of days for each habit.
-const HabitGrids = ({ days, get }) => html`${habits().filter((h) => days.some((d) => habitsOf(get(d)).includes(h.i))).map((h) => html`<${Grid} key=${h.i} title=${h.n} days=${days} cls="cells">${(d) => { const on = habitsOf(get(d)).includes(h.i); return html`<${Cell} key=${d} d=${d} spot="habits" say=${on && h.n} cls=${on ? 'on' : ''}>${on && html`<${Icon} n="check" s="14"/>`}<//>`; }}<//>`)}`;
+const HabitGrids = ({ days, get }) => html`${habits().filter((h) => days.some((d) => habitsOf(get(d)).includes(h.i))).map((h) => html`<${Grid} key=${h.i} i="habit" title=${h.n} days=${days} cls="cells">${(d) => { const on = habitsOf(get(d)).includes(h.i); return html`<${Cell} key=${d} d=${d} spot="habits" say=${on && h.n} cls=${on ? 'on' : ''}>${on && html`<${Icon} n="check" s="14"/>`}<//>`; }}<//>`)}`;
 const habitLine = (r) => habits().map((h) => [h, habitWeek(h.i, r).filter(Boolean).length]).filter(([, n]) => n).map(([h, n]) => `${h.n} ${n}${h.g ? ` of ${h.g}` : ''}`).join(', ');

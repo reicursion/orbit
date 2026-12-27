@@ -12,7 +12,7 @@ const CARDS = {
   sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
   food: { name: 'Health', part: 'Food', split: 4, list: [['fday', 'The day you picked'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
   period: { name: 'Health', part: 'Period', split: 2, list: [['pnow', 'Your cycle'], ['pday', 'The day you picked'], ['ppast', 'Past cycles'], ['psigns', 'Symptoms'], ['paround', 'Before, during and after']] },
-  study: { name: 'Study', split: 2, list: [['clock', 'Timer'], ['count', 'Countdown'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
+  study: { name: 'Study', split: 3, list: [['clock', 'Timer'], ['decks', 'Comet decks'], ['count', 'Countdown'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
   stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['appoint', 'Next appointment'], ['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
   caught: { name: 'Bucket', list: [] },

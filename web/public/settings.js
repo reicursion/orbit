@@ -37,7 +37,7 @@ function Settings() {
     <div class="stack" id="set-day"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>
     <${FeatureSetting}/>
     <${ColorSetting}/>
-    ${featureOn('meds') && html`<${MedsLink}/>`}
+    ${featureOn('meds') && html`<${MedsLink}/>`}${featureOn('profile') && html`<${BirthLink}/>`}
     <div class="setgroup" id="set-links"><b>Connections</b>
       <${SetGo} i="cal" t="Google and Notion" say=${on ? 'Connected' : 'Not set up'} on=${setTab('calendar')}/>
       <${SetGo} i="pulse" t="Apple Health" say=${sent ? `Last sent ${L.short(L.calDay(sent))}` : 'Nothing sent yet'} on=${setTab('food')}/>
