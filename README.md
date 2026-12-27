@@ -407,6 +407,7 @@ It shows the same Orbit and adds what a website can't do:
 - **Reminders** for meds, vitamins, your check-in, the Atome bill, deadlines, classes, breaks and the 10-minute timer. Meds and vitamins can repeat until you log them, and <kbd>Taken</kbd> on the reminder saves it without opening Orbit.
 - **Widgets** for the Home Screen: Today, Daily meds, Next class and Study timer. Daily meds and Next class also fit under the clock on the Lock Screen.
 - **The study timer in the Dynamic Island** and on the Lock Screen, with the subject's color.
+- **A lock** with Face ID, Touch ID or your passcode. It's off until you turn it on.
 - **Apple Health**, read directly.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
@@ -435,9 +436,16 @@ Widgets need iOS 17 or later. Open Orbit once first, so they have something to s
 
 The study timer shows in the Dynamic Island when you start it in the iPhone app. It stays for up to 8 hours.
 
+### Lock it with Face ID
+
+1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Lock**.
+2. Turn on **Ask for Face ID to open Orbit**.
+
+It asks when Orbit opens and after a minute away. Your passcode works too. Reminders still show on the Lock Screen, and <kbd>Taken</kbd> and the widgets work without unlocking.
+
 ### Renew it every 7 days
 
-Apps installed with a free Apple account stop opening after 7 days. Renewing keeps everything, since your data isn't stored in the app.
+Apps installed with a free Apple account stop opening after 7 days. Renewing keeps everything, since your data isn't stored in the app. If you allowed notifications, a **Renew Orbit** reminder comes the day before.
 
 1. Plug the iPhone or iPad into the Mac and unlock it.
 2. Open **Terminal** on the Mac.

@@ -5,7 +5,7 @@ const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobi
 await p.clock.install({time:new Date('2026-12-26T20:00:00+08:00')});
 await p.addInitScript(()=>{Object.defineProperty(navigator,'standalone',{value:true,configurable:true});window.orbitDevice='iPhone';window.Q=[];window.sent=[];window.fail=false;
  const at=Date.parse('2026-12-26T20:00:00+08:00');
- window.webkit={messageHandlers:{orbit:{postMessage:async m=>{sent.push(JSON.parse(JSON.stringify(m)));if(m.do==='take')return Q.splice(0);if(m.do==='status')return 'unknown';if(m.do==='ask')return 'granted';if(m.do==='plan')return {n:m.list.length,at:m.list[0]&&m.list[0].at};if(m.do==='test')return true;if(m.do==='healthAsk'){if(fail)throw new Error("This device doesn't have Apple Health.");return true}
+ window.webkit={messageHandlers:{orbit:{postMessage:async m=>{sent.push(JSON.parse(JSON.stringify(m)));if(m.do==='take')return Q.splice(0);if(m.do==='status')return 'unknown';if(m.do==='ask')return 'granted';if(m.do==='plan')return {n:m.list.length,at:m.list[0]&&m.list[0].at};if(m.do==='test')return true;if(m.do==='about')return {on:false,kind:'Face ID',until:Date.parse('2027-01-03T00:21:00+08:00')};if(m.do==='lock')return {on:m.on,kind:'Face ID',until:Date.parse('2027-01-03T00:21:00+08:00')};if(m.do==='healthAsk'){if(fail)throw new Error("This device doesn't have Apple Health.");return true}
  if(m.do==='health')return{at,sleep:'2026-12-25 06:10 | 2026-12-25 11:00 | Core\n2026-12-26 05:40 | 2026-12-26 11:20 | In Bed\n2026-12-26 06:00 | 2026-12-26 08:00 | Core\n2026-12-26 08:00 | 2026-12-26 08:10 | Awake\n2026-12-26 08:10 | 2026-12-26 11:10 | REM',weight:'2026-12-26 12:00 | 61.24 | kg',workouts:'2026-12-26 02:00 | Dance | 312 kcal\n2026-12-25 17:00 | Strength Training | 150 kcal\n2026-12-25 18:00 | Other'};return true}}}}});
 await p.goto('http://localhost:5000/');await p.addScriptTag({content:bridge}).catch(()=>p.evaluate(bridge));
 await p.click('text=Create an account');await p.fill('#email','ios'+process.pid+'@test.dev');await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');
@@ -38,6 +38,8 @@ await p.selectOption('#rm-place-min','60');c=get(await E(()=>OrbitApp.plan()),'p
 await E(()=>document.getElementById('rm-place').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-place.png'});
 await p.click('#rm-place');A.equal(get(await E(()=>OrbitApp.plan()),'place-').length,0);await E(()=>{[Link.on,Link.view]=was})}
 await p.click('[data-set="ios-remind"] button.item');
+// lock
+A.match(await E(()=>document.getElementById('ios-until').textContent),/Jan 3, 00:21/);await p.click('[data-set="ios-lock"] button.item');await p.click('#ios-lock');await wait(()=>sent.some(m=>m.do==='lock'&&m.on===true)&&/Face ID/.test(document.querySelector('[data-set="ios-lock"] button.item').textContent),'lock');await E(()=>document.getElementById('ios').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-lock.png'});await p.click('[data-set="ios-lock"] button.item');
 // health
 await p.click('[data-set="ios-health"] button.item');await p.click('#ios-health');await wait(()=>Store.data.days.get('2026-12-26')?.sleep&&Store.data.days.get('2026-12-25')?.lift,'health');
 const D=await E(()=>Object.fromEntries(Store.data.days));console.log(JSON.stringify(D));A.equal(D['2026-12-26'].sleep,5);A.equal(D['2026-12-26'].bt,'06:00');A.equal(D['2026-12-26'].wt,61.2);A.equal(D['2026-12-25'].dance,true);A.equal(D['2026-12-25'].kd,312);A.equal(D['2026-12-25'].lift,true);

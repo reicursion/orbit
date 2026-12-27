@@ -263,11 +263,11 @@ struct NextView: View {
     @ViewBuilder private func shown(_ e: Snapshot.Event, _ w: Words) -> some View {
         switch family {
         case .accessoryInline:
-            Text([w.time(e.s), e.loc ?? e.n].joined(separator: " "))
+            Text([w.time(e.s), e.loc.map(room) ?? e.n].joined(separator: " "))
         case .accessoryRectangular:
             VStack(alignment: .leading, spacing: 1) {
                 Text(e.n).font(mono(13)).lineLimit(1)
-                if let loc = e.loc { Label(loc, systemImage: "mappin").font(mono(16, .bold)).lineLimit(1).minimumScaleFactor(0.7) }
+                if let loc = e.loc { Label(room(loc), systemImage: "mappin").font(mono(16, .bold)).lineLimit(1).minimumScaleFactor(0.7) }
                 Text(w.span(e)).font(mono(12, .medium)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -289,13 +289,22 @@ struct NextView: View {
     }
 }
 
+/// From a long address only the part with the room, so that is never what gets cut off.
+func room(_ loc: String) -> String {
+    guard loc.count > 16 else { return loc }
+    let parts = loc.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+    let like = { (part: String, pattern: String) in part.count <= 24 && part.range(of: pattern, options: [.regularExpression, .caseInsensitive]) != nil }
+    if let first = parts.first, like(first, #"^\d{1,4}[a-z]?$"#) { return "Room " + first } // further on, a number alone is a postcode
+    return parts.first { like($0, #"\b(room|rm|lab|studio|classroom)\b.*\d|^[a-z]{1,4}[- ]?\d{2,4}[a-z]?$|^\d{1,4}[a-z]$"#) } ?? loc
+}
+
 struct Place: View {
     let loc: String
     let size: CGFloat
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: "mappin.and.ellipse").font(.system(size: size * 0.7, weight: .semibold))
-            Text(loc).font(mono(size)).lineLimit(2).minimumScaleFactor(0.45)
+            Text(room(loc)).font(mono(size)).lineLimit(2).minimumScaleFactor(0.45)
         }
         .foregroundStyle(Color.ink)
     }

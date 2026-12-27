@@ -164,6 +164,10 @@
     try { for (const a of await send('take')) { any = true; try { DO[a.do]?.(a, +a.at || Date.now()); } catch { toast("That didn't work this time"); } } } catch { /* asked again soon */ } finally { taking = false; if (any) last = shown = ''; [schedule, show].forEach((f) => { try { f(); } catch { /* next time */ } }); }
   }
 
+  // ---- The lock, and until when this app opens
+  const K = { on: false, kind: 'Face ID', until: 0, bad: '' };
+  const about = (what, more) => send(what, more).then((x) => { Object.assign(K, x, { bad: '' }); draw(); }).catch((e) => { K.bad = String(e?.message || e).slice(0, 160); draw(); });
+
   // ---- Settings, in the same style as the rest
   const Turn = ({ id, t, k }) => html`<label class="check1"><input id=${id} type="checkbox" checked=${R[k]} onChange=${(e) => turn({ [k]: e.target.checked })}/><span>${t}</span></label>`;
   const At = ({ t = 'At', k }) => html`<label class="between"><span>${t}</span><input class="date" type="time" value=${R[k]} onChange=${(e) => /^\d\d:\d\d/.test(e.target.value) && change({ [k]: e.target.value.slice(0, 5) })}/></label>`;
@@ -180,11 +184,13 @@
   const HealthDirect = () => html`<label class="check1"><input id="ios-health" type="checkbox" checked=${H.on} onChange=${(e) => turnHealth(e.target.checked)}/><span>Read sleep, workouts and weight</span></label>
     ${H.bad && html`<p role="alert">${H.bad}</p>`}${H.on && html`<button class="line full" disabled=${busy} onClick=${() => health(true)}>${busy ? 'Reading…' : 'Read now'}</button><small>${H.at ? `Last read ${L.short(L.calDay(H.at))}, ${L.clock(H.at)}. ${H.n ? `${H.n} ${H.n === 1 ? 'day' : 'days'} had something.` : `Nothing found. Check Health > your picture > Apps > Orbit.`}` : 'Not read yet.'}</small>`}
     <small>Reads when you open Orbit. It never writes to Apple Health, and anything you typed yourself stays. You don't need the Send to Orbit shortcut any more.</small>`;
+  const LockHere = () => html`<label class="check1"><input id="ios-lock" type="checkbox" checked=${K.on} onChange=${(e) => about('lock', { on: e.target.checked })}/><span>Ask for ${K.kind} to open Orbit</span></label>
+    ${K.bad && html`<p role="alert">${K.bad}</p>`}<small>Asks when Orbit opens and after a minute away.${K.kind === 'Passcode' ? '' : ' Your passcode works too.'} Reminders still show on your Lock Screen, and Taken and the widgets work without unlocking.</small>`;
   try {
     const tab = TABS.find((t) => t[0] === 'settings'), was = tab[3];
     tab[3] = function SettingsHere() {
       const v = was(), n = ['meds', 'vit', 'check', 'atome', 'due', 'place'].filter((k) => R[k]).length;
-      const mine = html`<div class="cols one" id="ios"><section><div class="setgroup"><h2>Orbit on this ${device}</h2><${SetLine} k="ios-remind" i="bell" t="Reminders" say=${n ? `${n} on` : 'Off'}><${Reminders}/><//><${SetLine} k="ios-health" i="pulse" t="Apple Health, direct" say=${H.on ? 'On' : 'Off'}><${HealthDirect}/><//></div></section></div>`;
+      const mine = html`<div class="cols one" id="ios"><section><div class="setgroup"><h2>Orbit on this ${device}</h2><${SetLine} k="ios-remind" i="bell" t="Reminders" say=${n ? `${n} on` : 'Off'}><${Reminders}/><//><${SetLine} k="ios-health" i="pulse" t="Apple Health, direct" say=${H.on ? 'On' : 'Off'}><${HealthDirect}/><//><${SetLine} k="ios-lock" i="eye" t="Lock" say=${K.on ? K.kind : 'Off'}><${LockHere}/><//></div>${K.until > 0 && html`<small id="ios-until">This app opens until ${L.short(L.calDay(K.until))}, ${L.clock(K.until)}. You get a reminder the day before to install it again.</small>`}</section></div>`;
       return Array.isArray(v) ? [v[0], mine, ...v.slice(1)] : [mine, v];
     };
   } catch { /* Settings changed. Reminders keep the choices already made. */ }
@@ -210,6 +216,6 @@
     send('status').then(know).catch(() => {}); take(); beat();
   });
   window.OrbitApp = { poke: take, plan, moment, state };
-  send('status').then(know).catch(() => {});
+  send('status').then(know).catch(() => {}); about('about');
   setInterval(beat, 2000);
 })();

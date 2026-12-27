@@ -17,6 +17,7 @@
 	<key>OrbitGroup</key><string>$(ORBIT_GROUP)</string>
 	<key>OrbitHost</key><string>$(ORBIT_HOST)</string>
 	<key>WKAppBoundDomains</key><array><string>$(ORBIT_HOST)</string></array>
+	<key>NSFaceIDUsageDescription</key><string>Only used if you turn on the lock for Orbit.</string>
 	<key>NSHealthShareUsageDescription</key><string>Orbit fills in your sleep, workouts and weight, so you don't have to type them.</string>
 	<key>NSCameraUsageDescription</key><string>Only used if you choose to take a photo when adding a file.</string>
 	<key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>

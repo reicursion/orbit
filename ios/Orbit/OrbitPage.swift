@@ -38,7 +38,7 @@ final class OrbitPage: NSObject, ObservableObject {
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
         web.isInspectable = true
-        NotificationCenter.default.addObserver(forName: Waiting.added, object: nil, queue: .main) { [weak self] _ in Task { @MainActor in self?.poke() } }
+        NotificationCenter.default.addObserver(forName: Waiting.added, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.poke() } }
         open()
     }
 
@@ -52,6 +52,12 @@ final class OrbitPage: NSObject, ObservableObject {
     func poke() {
         guard UIApplication.shared.applicationState != .background else { return } // the page asks again when it is back
         web.evaluateJavaScript("window.OrbitApp && OrbitApp.poke(); 0", completionHandler: nil)
+    }
+
+    /// Before Orbit locks: nothing stays open on top of the lock, and the keyboard goes away.
+    func cover() {
+        web.endEditing(true)
+        web.window?.rootViewController?.dismiss(animated: false)
     }
 
     private func answer(_ body: [String: Any]) async throws -> Any? {
@@ -70,6 +76,10 @@ final class OrbitPage: NSObject, ObservableObject {
             await Live.show(state?.study)
             return true
         case "test": return await Reminders.shared.test()
+        case "about": return Lock.shared.about()
+        case "lock":
+            try await Lock.shared.turn(body["on"] as? Bool ?? false)
+            return Lock.shared.about()
         case "healthAsk":
             try await Health.shared.ask()
             return true
