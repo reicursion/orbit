@@ -121,6 +121,9 @@ struct Words {
     /// The countdowns still ahead, soonest first.
     var counts: [Snapshot.Count] { (x.counts ?? []).filter { (daysTo($0.d) ?? -1) >= 0 } }
 
+    /// The second countdown is today or tomorrow, so it goes before the deadlines.
+    var twoSoon: Bool { counts.count > 1 && (daysTo(counts[1].d) ?? 9) < 2 }
+
     func left(_ one: Snapshot.Count) -> String {
         guard let n = daysTo(one.d) else { return "" }
         return n == 0 ? "Today" + (one.tm.map { " " + clock($0) } ?? "") : n == 1 ? "Tomorrow" : "\(n) days"
@@ -501,7 +504,7 @@ struct TodayView: View {
             all(x, w, counts: min(c, 2), due: min(d, 3))
             all(x, w, counts: min(c, 2), due: min(d, 2))
             all(x, w, counts: min(c, 2), due: min(d, 1))
-            all(x, w, counts: min(c, 1), due: min(d, 2))
+            all(x, w, counts: w.twoSoon ? 2 : min(c, 1), due: w.twoSoon ? 0 : min(d, 2))
             all(x, w, counts: min(c, 1), due: min(d, 1))
             all(x, w, counts: min(c, 1), due: 0)
         }

@@ -113,7 +113,7 @@ final class Health {
         }
         Self.dates.timeZone = .current
         let new = want.compactMap { day, one -> HKCategorySample? in
-            guard let noon = Self.dates.date(from: day)?.addingTimeInterval(12 * 36e2) else { return nil }
+            guard let noon = Self.dates.date(from: day).map({ min($0.addingTimeInterval(12 * 36e2), Date()) }) else { return nil } // never later than now
             var about: [String: Any] = [HKMetadataKeyTimeZone: TimeZone.current.identifier, HKMetadataKeyWasUserEntered: true]
             guard one.word != "spot" else { return HKCategorySample(type: spotting, value: HKCategoryValue.notApplicable.rawValue, start: noon, end: noon, metadata: about) }
             about[HKMetadataKeyMenstrualCycleStart] = one.first
