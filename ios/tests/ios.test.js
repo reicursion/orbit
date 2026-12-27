@@ -65,6 +65,9 @@ await act({do:'studyPause',at:await E(()=>Date.now()-3e5)+''},()=>running()&&!ru
 await act({do:'studyEnd',at:await E(()=>Date.now())+''},()=>!running(),'ended from outside');A.equal((await st()).study,null);A((await st()).studied>=3e5-2e3);
 await wait(()=>{const l=sent.filter(m=>m.do==='show');return l.length>2&&l.at(-1).state.study===null},'told the widgets');
 await act({do:'food'},()=>S.tab==='today'&&document.activeElement?.closest?.('main')&&S.eatAt,'food');
+// Taken on an old reminder counts for its own day
+A.equal(await E(()=>OrbitApp.plan().list.filter(x=>['meds','vit'].includes(x.kind)).every(x=>x.day&&x.end>x.at)),true);
+await act({do:'meds',d:'2026-12-24',at:await E(()=>Date.now())+''},()=>Store.data.days.get('2026-12-24')?.meds==='Taken','old day');A.equal(await E(()=>Store.data.days.get('2026-12-24').mt),undefined);
 // nothing changed: nothing is sent or worked out
 await p.clock.runFor(4000);const n=await E(()=>sent.length);await p.clock.runFor(20000);const more=await E(n=>sent.slice(n).map(m=>m.do),n);A(more.length<=3,'quiet '+more)}
 await act({do:'purchase',what:'Coffee',amount:'150'},()=>S.edit?.n==='Coffee','purchase');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-buy.png'});await p.click('dialog .main');await p.waitForTimeout(200);A.equal(await E(()=>[...Store.data.spends.values()][0].a),150);

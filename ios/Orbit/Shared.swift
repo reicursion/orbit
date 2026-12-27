@@ -33,6 +33,8 @@ enum Waiting {
         NotificationCenter.default.post(name: added, object: nil)
     }
 
+    static var any: Bool { ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).contains { $0.pathExtension == "json" } }
+
     /// In the order they were asked. Each is handed over once.
     static func takeAll() -> [[String: String]] {
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).filter { $0.pathExtension == "json" }
@@ -121,8 +123,13 @@ extension Date {
 
 /// What the buttons do without opening Orbit. Orbit itself saves it the next time it opens, with the time of the tap.
 enum Act {
-    static func took(_ kinds: Set<String>) async {
+    /// `day` and `end` come with a reminder: the day it was for, and when that day is over.
+    static func took(_ kinds: Set<String>, day: String? = nil, end: Double? = nil) async {
         let at = Shared.now
+        if let day, let end, at >= end { // an old reminder, so today's dose and reminders stay as they are
+            for kind in kinds.sorted() { Waiting.add(kind, ["d": day], at: at) }
+            return
+        }
         for kind in kinds.sorted() { Waiting.add(kind, at: at) }
         let seen = Snapshot.read()?.seen(at: Date())
         if var x = seen {
@@ -146,7 +153,8 @@ enum Act {
                 continue
             }
             content.threadIdentifier = left
-            content.userInfo = ["at": at]
+            content.categoryIdentifier = "dose"
+            content.userInfo["also"] = [String]()
             content.body = "\(left == "meds" ? "Daily meds" : "Vitamins") aren't logged yet. If you took them, tap and hold, then Taken."
             try? await center.add(UNNotificationRequest(identifier: one.identifier, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
         }

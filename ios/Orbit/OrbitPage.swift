@@ -56,7 +56,7 @@ final class OrbitPage: NSObject, ObservableObject {
 
     private func answer(_ body: [String: Any]) async throws -> Any? {
         switch body["do"] as? String {
-        case "take": return Waiting.takeAll()
+        case "take": return UIApplication.shared.applicationState == .background ? [] : Waiting.takeAll() // iOS could pause the page before it has saved them
         case "status": return await Reminders.shared.status()
         case "ask": return await Reminders.shared.ask()
         case "plan":
@@ -65,6 +65,7 @@ final class OrbitPage: NSObject, ObservableObject {
             let data = (body["state"] as? [String: Any]).flatMap { try? JSONSerialization.data(withJSONObject: $0) }
             let state = data.flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }
             if data != nil && state == nil { return false }
+            guard !Waiting.any else { return true }
             Snapshot.write(state)
             await Live.show(state?.study)
             return true

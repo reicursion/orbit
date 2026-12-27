@@ -10,7 +10,7 @@
 
   // ---- Reminders. Kept on this device, so an iPad doesn't repeat what the iPhone already said.
   const R = read('ios-remind', { meds: false, medsAt: '12:00', every: 15, vit: false, vitAt: '12:00', check: false, checkAt: '05:00', atome: false, due: false, place: device !== 'iPad', placeMin: 15, billAt: '13:00', timers: true });
-  let allowed = 'unknown', last = '', set1 = null, tested = '';
+  let taking = false, allowed = 'unknown', last = '', set1 = null, tested = '';
   // The moment a clock shows a time on a date, in the zone Orbit's days follow.
   function moment(date, hm, z) {
     const want = Date.parse(`${date}T${hm}:00Z`), f = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -21,22 +21,24 @@
   // A time before the day starts over belongs to the next calendar date.
   const inDay = (d, hm) => moment(+hm.slice(0, 2) < rollover() ? L.addDays(d, 1) : d, hm, zone());
   function plan(now = Date.now()) {
-    const list = [], more = [], done = [], add = (kind, id, at, body, title = 'Orbit') => { if (at > now - 6e4) list.push({ kind, id, at, title, body }); }; // kept until just after its time, so nothing is taken back while it is about to show
+    const list = [], more = [], done = [], add = (kind, id, at, body, title = 'Orbit', more) => { if (at > now - 6e4) list.push({ kind, id, at, title, body, ...more }); }; // kept until just after its time, so nothing is taken back while it is about to show
     const t = today(), x = Store.data.days.get(t) || {}, days = [...Array(8)].map((_, n) => L.addDays(t, n)), all = allFilled();
     if (x.meds) done.push('meds'); if (x.vit) done.push('vit'); if (all) done.push('check');
     // Until it's logged, for 8 hours at most and never past the next 05:00, so nobody is woken up.
+    // A dose reminder knows its day, so Taken on yesterday's never counts for today.
+    const dayOf = (d) => ({ day: d, end: L.stamp(L.addDays(d, 1), rollover() * 60, zone()) });
     const again = (kind, name, d, hm, at) => {
       const from = +hm.slice(0, 2) < rollover() ? L.addDays(d, 1) : d, end = Math.min(at + 288e5, moment(hm < '05:00' ? from : L.addDays(from, 1), '05:00', zone()));
       if (R.every) for (let n = at + R.every * 6e4; n <= end; n += R.every * 6e4) {
         const same = more.find((m) => m.at === n); // both at once is one reminder, not two
-        if (same) { same.also = [kind]; same.body = "Daily meds and vitamins aren't logged yet. If you took both, tap and hold, then Taken."; }
-        else if (n > now - 6e4) more.push({ kind, id: `again-${kind}-${n}`, at: n, title: 'Orbit', body: `${name} aren't logged yet. If you took them, tap and hold, then Taken.` });
+        if (same) { same.also = [kind]; same.body = "Daily meds and vitamins aren't logged yet. If you took them, tap and hold."; }
+        else if (n > now - 6e4) more.push({ kind, id: `again-${kind}-${n}`, at: n, title: 'Orbit', ...dayOf(d), body: `${name} aren't logged yet. If you took them, tap and hold, then Taken.` });
       }
     };
     days.forEach((d) => {
       const now0 = d === t;
-      if (R.meds && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.'); again('meds', 'Daily meds', d, R.medsAt, at); }
-      if (R.vit && !(now0 && x.vit)) { const at = inDay(d, R.vitAt); add('vit', 'vit-' + d, at, 'Time for your vitamins.'); again('vit', 'Vitamins', d, R.vitAt, at); }
+      if (R.meds && !(now0 && x.meds)) { const at = inDay(d, R.medsAt); add('meds', 'meds-' + d, at, 'Time for your daily meds.', 'Orbit', dayOf(d)); again('meds', 'Daily meds', d, R.medsAt, at); }
+      if (R.vit && !(now0 && x.vit)) { const at = inDay(d, R.vitAt); add('vit', 'vit-' + d, at, 'Time for your vitamins.', 'Orbit', dayOf(d)); again('vit', 'Vitamins', d, R.vitAt, at); }
       if (R.check && !(now0 && all)) add('check', 'check-' + d, inDay(d, R.checkAt), 'How was your day? Your check-in is ready.');
     });
     if (R.atome) [-1, 0].forEach((n) => {
@@ -58,7 +60,7 @@
     return { list: [...first, ...more.sort(near).slice(0, 60 - first.length)].sort(near), done };
   }
   function schedule() {
-    if (!ready()) return;
+    if (!ready() || taking) return; // what was tapped outside comes first
     const p = plan(), k = JSON.stringify(p); if (k === last) return;
     last = k; send('plan', p).then((s) => { set1 = s; draw(); }).catch((e) => { last = ''; set1 = { bad: String(e?.message || e).slice(0, 160) }; });
   }
@@ -81,7 +83,7 @@
   }
   let shown = '';
   function show() {
-    if (!ready() && Store.state !== 'signedout') return;
+    if (taking || !ready() && Store.state !== 'signedout') return;
     const s = ready() ? state() : null, k = JSON.stringify(s); if (k === shown) return;
     shown = k; send('show', { state: s }).catch(() => { shown = ''; });
   }
@@ -139,8 +141,8 @@
     go('study'); beginStudy(s.id, at); toast(`Timer started, ${subName(s.id)}`);
   };
   const DO = {
-    meds: (a, at) => { go('today'); once(L.appDay(at, rollover()), 'meds', { meds: 'Taken', mt: at }, 'Daily meds'); },
-    vit: (a, at) => { go('today'); once(L.appDay(at, rollover()), 'vit', { vit: 'Taken' }, 'Vitamins'); },
+    meds: (a, at) => { go('today'); if (a.d && a.d !== L.appDay(at, rollover())) return once(a.d, 'meds', { meds: 'Taken' }, `Daily meds for ${L.short(a.d)}`); once(L.appDay(at, rollover()), 'meds', { meds: 'Taken', mt: at }, 'Daily meds'); },
+    vit: (a, at) => { go('today'); if (a.d && a.d !== L.appDay(at, rollover())) return once(a.d, 'vit', { vit: 'Taken' }, `Vitamins for ${L.short(a.d)}`); once(L.appDay(at, rollover()), 'vit', { vit: 'Taken' }, 'Vitamins'); },
     adhd: (a, at) => { go('today'); const d = L.appDay(at, rollover()), was = Store.data.days.get(d)?.adhd || []; putDay(d, { adhd: [...was, at] }); toast(`ADHD meds logged, ${L.clock(at)}`, () => { putDay(d, { adhd: was }); set({ toast: null }); }); },
     study: (a, at) => startStudy(a.subject, at),
     studyToggle: (a, at) => { const r = running(); if (r?.on) { go('study'); pauseStudy(at); return toast('Timer paused'); } if (r && !a.subject) { go('study'); resume(r); return toast('Timer going again'); } startStudy(a.subject, at); },
@@ -156,10 +158,10 @@
     catch: (a, at) => { const n = String(a.text || '').trim(); if (n) { Store.put('notes', uid(), { n, t: at }); return toast('Caught'); } setTimeout(() => document.getElementById('catch')?.focus(), 300); },
     open: (a) => { if (TABS.some((t) => t[0] === a.tab)) go(a.tab); },
   };
-  let taking = false;
   async function take() { // each one is handed over once
     if (taking || !ready()) return; taking = true;
-    try { for (const a of await send('take')) { try { DO[a.do]?.(a, +a.at || Date.now()); } catch { toast("That didn't work this time"); } } } catch { /* asked again soon */ } finally { taking = false; }
+    let any = false;
+    try { for (const a of await send('take')) { any = true; try { DO[a.do]?.(a, +a.at || Date.now()); } catch { toast("That didn't work this time"); } } } catch { /* asked again soon */ } finally { taking = false; if (any) last = shown = ''; [schedule, show].forEach((f) => { try { f(); } catch { /* next time */ } }); }
   }
 
   // ---- Settings, in the same style as the rest

@@ -10,7 +10,12 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     func begin() {
         center.delegate = self
         let taken = UNNotificationAction(identifier: "taken", title: "Taken", options: []) // saved without opening Orbit
-        center.setNotificationCategories([UNNotificationCategory(identifier: "dose", actions: [taken], intentIdentifiers: [], options: [])])
+        let both = UNNotificationAction(identifier: "taken", title: "Took both", options: [])
+        let meds = UNNotificationAction(identifier: "meds", title: "Only daily meds", options: [])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: "dose", actions: [taken], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: "doses", actions: [both, meds], intentIdentifiers: [], options: [])
+        ])
     }
 
     func ask() async -> String {
@@ -43,6 +48,7 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
     /// Changes only what is different, so one that is about to show is never taken back. Answers with what iOS has waiting.
     @MainActor
     func replace(with list: [[String: Any]], done: [String]) async -> [String: Any] {
+        guard !Waiting.any else { return await waiting() } // the page takes those in first, then sends a new list
         turn += 1
         let mine = turn
         let shown = await center.deliveredNotifications()
@@ -61,8 +67,9 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
             content.body = item["body"] as? String ?? ""
             content.sound = .default
             content.threadIdentifier = kind
-            content.userInfo = ["at": at, "also": item["also"] as? [String] ?? []]
-            if kind == "meds" || kind == "vit" { content.categoryIdentifier = "dose" }
+            let also = item["also"] as? [String] ?? []
+            content.userInfo = ["at": at, "also": also, "day": item["day"] as? String ?? "", "end": (item["end"] as? NSNumber)?.doubleValue ?? 0]
+            if kind == "meds" || kind == "vit" { content.categoryIdentifier = also.isEmpty ? "dose" : "doses" }
             try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
         }
         return await waiting()
@@ -81,10 +88,13 @@ final class Reminders: NSObject, UNUserNotificationCenterDelegate {
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler completionHandler: @escaping () -> Void) {
         let kind = response.notification.request.content.threadIdentifier
-        if response.actionIdentifier == "taken" {
-            let kinds = Act.about(response.notification.request.content)
+        if ["taken", "meds"].contains(response.actionIdentifier) {
+            let content = response.notification.request.content
+            let kinds = response.actionIdentifier == "meds" ? ["meds"] : Act.about(content)
+            let day = (content.userInfo["day"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let end = content.userInfo["end"] as? Double
             Task {
-                await Act.took(kinds)
+                await Act.took(kinds, day: day, end: end)
                 await MainActor.run { completionHandler() }
             }
             return
