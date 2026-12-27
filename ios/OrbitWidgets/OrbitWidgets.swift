@@ -424,6 +424,7 @@ struct TodayView: View {
                     Spacer(minLength: 0)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Rectangle().fill(Color.soft).frame(width: 1)
             VStack(alignment: .leading, spacing: 2) {
                 if let e = w.next {
