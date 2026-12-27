@@ -47,11 +47,11 @@ const D=await E(()=>Object.fromEntries(Store.data.days));console.log(JSON.string
 await p.waitForTimeout(300);await p.screenshot({path:'/tmp/ios-health.png'});
 // the period, both ways
 {if(!await E(()=>typeof periodStart==='function')){console.log('period: the web part is not there yet, so a stand-in is used');A.equal(await p.locator('#ios-period').count(),0,'hidden without the tracker');await E(()=>{window.periodStart=d=>d==='2026-11-20';draw()})}
-await E(()=>{window.flow=[{d:'2026-12-20',v:'medium'}];putDay('2026-11-20',{pf:'light'});putDay('2026-11-21',{pf:'heavy'});putDay('2026-11-22',{pf:'none'});putDay('2026-12-19',{pf:'light',pfh:'light'});putDay('2026-12-20',{pf:'medium',pfh:'medium'})});
+await E(()=>{window.flow=[{d:'2026-12-20',v:'medium'}];putDay('2026-11-20',{pf:'light'});putDay('2026-11-21',{pf:'heavy'});putDay('2026-11-22',{pf:'none'});putDay('2026-12-19',{pf:'light',pfh:'light'});putDay('2026-12-20',{pf:'medium',pfh:'medium'});putDay('2026-12-18',{pf:'none',pfh:'light'})});
 await p.waitForTimeout(100);await p.click('#ios-period');await wait(()=>sent.some(m=>m.do==='period'),'period sent');
 A(await E(()=>sent.some(m=>m.do==='healthAsk'&&m.period)&&sent.filter(m=>m.do==='health').at(-1).period===true));
 const s=await E(()=>sent.filter(m=>m.do==='period').at(-1));A.deepEqual(s.list,[{d:'2026-11-20',v:'light',first:true},{d:'2026-11-21',v:'heavy',first:false}]);A.equal(s.to,'2026-12-26');A.equal(s.from,'2024-12-27');
-A.equal(await E(()=>Store.data.days.get('2026-12-19').pf),null,'removed in Health');A.equal(await E(()=>Store.data.days.get('2026-12-20').pf),'medium');
+A.equal(await E(()=>Store.data.days.get('2026-12-19').pf),null,'removed in Health');A.deepEqual(await E(()=>{const x=Store.data.days.get('2026-12-18');return[x.pf,x.pfh]}),[null,null],'taken off here, then removed in Health');A.equal(await E(()=>Store.data.days.get('2026-12-20').pf),'medium');
 const n=await E(()=>sent.filter(m=>m.do==='period').length);await p.clock.runFor(130000);A.equal(await E(()=>sent.filter(m=>m.do==='period').length),n,'only when it changed');
 await E(()=>{noWrite=true;putDay('2026-11-23',{pf:'spot'})});await wait(()=>/isn't allowed to save/.test(document.getElementById('ios').textContent),'says so');await E(()=>{noWrite=false;putDay('2026-11-23',{pf:null})});await wait(()=>!/isn't allowed to save/.test(document.getElementById('ios').textContent),'clears');
 await p.screenshot({path:'/tmp/ios-period.png'});}
@@ -90,9 +90,11 @@ await p.clock.runFor(4000);const n=await E(()=>sent.length);await p.clock.runFor
 await act({do:'purchase',what:'Coffee',amount:'150'},()=>S.edit?.n==='Coffee','purchase');await p.waitForTimeout(200);await p.screenshot({path:'/tmp/ios-buy.png'});await p.click('dialog .main');await p.waitForTimeout(200);A.equal(await E(()=>[...Store.data.spends.values()][0].a),150);
 await E(()=>set({edit:null}));pl=await E(()=>OrbitApp.plan());console.log(get(pl,'atome').map(x=>[x.id,new Date(x.at).toISOString(),x.body]));A.equal(get(pl,'atome').length,3);
 await act({do:'catch',text:'buy milk'},()=>[...Store.data.notes.values()].some(n=>n.n==='buy milk'),'catch');
-// countdowns: only what the widget needs, and none without the web part
-{const real=await E(()=>typeof countdowns==='function');if(!real)A.deepEqual(await E(()=>OrbitApp.state().counts),[]);
-A.deepEqual(await E(()=>{const was=window.countdowns;window.countdowns=()=>[{id:'a',n:'Midterms',d:'2027-01-18',tm:'09:00',sub:'s1',left:22,say:'22 days'},{id:'b',n:'Trip',d:'2027-02-01',tm:null,sub:null}];const c=OrbitApp.state().counts;window.countdowns=was;return c.map(x=>[x.n,x.d,x.tm,/^#/.test(x.c||'')])}),[['Midterms','2027-01-18','09:00',true],['Trip','2027-02-01',null,false]])}
+// countdowns: only what the widget needs. A past one is left out
+A.deepEqual(await E(()=>{Store.put('prefs','countdown',{list:[{i:'b',n:'Trip',d:'2027-02-01',tm:null,sub:null},{i:'a',n:'Midterms',d:'2027-01-18',tm:'09:00',sub:'s1'},{i:'c',n:'Gone',d:'2026-12-20',tm:null,sub:null}],t:Date.now()});const c=OrbitApp.state().counts;Store.put('prefs','countdown',{list:[],t:Date.now()});return c.map(x=>[x.n,x.d,x.tm,/^#/.test(x.c||'')])}),[['Midterms','2027-01-18','09:00',true],['Trip','2027-02-01',null,false]]);
+A.deepEqual(await E(()=>OrbitApp.state().counts),[]);
+// a short subject name is the one the widgets get
+A.deepEqual(await E(()=>{const was=Store.data.subjects.get('s1');Store.put('subjects','s1',{...was,sn:'Abpsy'});const a=subName('s1');Store.put('subjects','s1',{...was,sn:null});return[a,subName('s1')]}),['Abpsy','Abnormal Psych']);
 // the 10-minute timer in the Dynamic Island
 {const end=await E(()=>{Store.put('notes','n10',{n:'Fold the laundry',t:Date.now()});startTimer('n10','Fold the laundry');return tenNow().end});A.deepEqual(await E(()=>OrbitApp.state().ten),{text:'Fold the laundry',end});
 await act({do:'tenDone',end:'5'},()=>Q.length===0,'another timer');A.equal(await E(()=>!!tenNow()),true);await act({do:'tenDone',end:end+''},()=>!tenNow()&&Store.data.notes.get('n10').done>0,'ten done');A.equal(await E(()=>OrbitApp.state().ten),null)}

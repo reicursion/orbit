@@ -110,17 +110,23 @@
   const H = read('ios-health', { on: false, full: false, at: 0, n: 0, bad: '', period: false, sent: '', pbad: '' });
   let busy = false;
   const saveH = (p) => { Object.assign(H, p); write('ios-health', H); draw(); };
+  // Older days load only when asked for. The period needs all of them, or missing days would look like empty ones.
+  async function wholeDays() {
+    for (let n = 0; n < 50 && !Store.whole('days'); n++) { Store.need('days'); await new Promise((r) => setTimeout(r, 200)); }
+    return Store.whole('days');
+  }
   async function health(force) {
     if (!H.on || busy || !ready() || !navigator.onLine || (!force && Date.now() - H.at < 10 * 6e4)) return;
     busy = true; draw();
     try {
       const h = await send('health', { days: H.full ? 7 : 90, zone: zone(), period: H.period });
+      if (H.period) await wholeDays();
       const got = readHealth(h, L.calDay(h.at), rollover()), any = Object.keys(got);
       const todo = any.filter((d) => Object.keys(healthPatch(Store.data.days.get(d) || {}, got[d])).length); let n = 0;
       const one = async (d) => { await Store.fresh('days', d); const p = healthPatch(Store.data.days.get(d) || {}, got[d]); if (Object.keys(p).length) { putDay(d, p); n++; } };
       while (todo.length) await Promise.all(todo.splice(0, 10).map(one));
       // Removed in Health since: what came from there goes here too. An empty list can also mean not allowed, so it changes nothing.
-      if (h.flow?.length) { const has = new Set(h.flow.map((f) => f.d)), from = L.addDays(L.calDay(h.at), -728); Store.data.days.forEach((x, d) => { if (x.pfh && x.pfh === x.pf && d >= from && !has.has(d)) putDay(d, { pf: null, pfh: null }); }); }
+      if (h.flow?.length) { const has = new Set(h.flow.map((f) => f.d)), from = L.addDays(L.calDay(h.at), -728); Store.data.days.forEach((x, d) => { if (x.pfh && (x.pf === x.pfh || x.pf === 'none') && d >= from && !has.has(d)) putDay(d, { pf: null, pfh: null }); }); }
       saveH({ full: H.full || any.length > 0, at: Date.now(), n: any.length, bad: '' });
       if (force) toast(any.length ? (n ? `Updated ${n} ${n === 1 ? 'day' : 'days'}` : 'Already up to date') : 'Nothing found in Apple Health');
     } catch (e) { saveH({ bad: String(e?.message || e).slice(0, 160) }); } finally { busy = false; draw(); }
@@ -139,12 +145,13 @@
   }
   async function sendPeriod() {
     if (!H.on || !H.period || !tracks() || sending || busy || !ready()) return;
-    // Only as far back as Orbit has open here, so days it hasn't loaded aren't taken for empty ones.
-    const days = Store.data.days, to = today(), far = L.addDays(to, -729), from = Store.whole('days') ? far : [...days.keys()].reduce((a, d) => d < a ? d : a, to);
+    sending = true;
+    try { if (!await wholeDays()) return; } finally { sending = false; } // tried again within a minute
+    const days = Store.data.days, to = today(), from = L.addDays(to, -729);
     const list = [...days].filter(([d, x]) => d >= from && d <= to && PERIOD.includes(x.pf) && x.pf !== x.pfh).map(([d, x]) => ({ d, v: x.pf, first: !!periodStart(d) })).sort((a, b) => a.d < b.d ? -1 : 1), k = JSON.stringify(list);
     if (k === H.sent) return;
     sending = true;
-    try { await send('period', { list, from: from > far ? from : far, to }); saveH({ sent: k, pbad: '' }); } catch (e) { saveH({ sent: '', pbad: String(e?.message || e).slice(0, 160) }); } finally { sending = false; } // tried again within a minute
+    try { await send('period', { list, from, to }); saveH({ sent: k, pbad: '' }); } catch (e) { saveH({ sent: '', pbad: String(e?.message || e).slice(0, 160) }); } finally { sending = false; } // tried again within a minute
   }
 
   // ---- What Shortcuts, NFC tags and the notification buttons can do
