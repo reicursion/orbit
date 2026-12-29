@@ -1,4 +1,4 @@
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');require('./serve.js');
+const {chromium}=require('./pw.js'),A=require('assert');require('./serve.js');
 (async()=>{const b=await chromium.launch(),errs=[];
 const ctx=(o={})=>b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Manila',...o});
 const page=async(c,init)=>{const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>errs.push(String(e)));if(init)await p.addInitScript(init);return p};

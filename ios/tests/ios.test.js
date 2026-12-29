@@ -1,5 +1,5 @@
-process.env.TZ='Asia/Manila';const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert'),fs=require('fs');require('./serve.js');const errs=[];
-const bridge=fs.readFileSync('/home/claude/ios/Orbit/bridge.js','utf8');
+process.env.TZ='Asia/Manila';const {chromium}=require('../../tests/pw.js'),A=require('assert'),fs=require('fs'),path=require('path');require('../../tests/serve.js');const errs=[];
+const bridge=fs.readFileSync(path.resolve(__dirname,'../Orbit/bridge.js'),'utf8');
 (async()=>{const b=await chromium.launch();
 const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,timezoneId:'Asia/Manila',serviceWorkers:'block'});const p=global.P=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(String(e)));
 await p.clock.install({time:new Date('2026-12-26T20:00:00+08:00')});

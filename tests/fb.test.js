@@ -1,4 +1,4 @@
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');
+const {chromium}=require('./pw.js'),A=require('assert');
 require('./serve.js');
 (async()=>{const b=await chromium.launch();const errs=[];
 const dev=async(w=390,h=844)=>{const c=await b.newContext({viewport:{width:w,height:h},timezoneId:'Asia/Manila',acceptDownloads:true});const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>m.type()==='error'&&errs.push(m.text().slice(0,200)));await p.goto('http://localhost:'+(process.env.PORT||5000)+'/');return{c,p}};

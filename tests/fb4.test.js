@@ -1,4 +1,4 @@
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');require('./serve.js');
+const {chromium}=require('./pw.js'),A=require('assert');require('./serve.js');
 (async()=>{const b=await chromium.launch(),errs=[];const dev=async(w,h)=>{const c=await b.newContext({viewport:{width:w,height:h},timezoneId:'Asia/Manila',acceptDownloads:true});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(String(e)));await p.goto('http://localhost:'+(process.env.PORT||5000)+'/');await p.waitForSelector('#email');return p};
 const p=await dev(390,844);await p.click('text=Create an account');await p.fill('#email','w@test.dev');await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');A.equal(await p.locator('nav button').count(),9);
 const day=()=>p.evaluate(()=>[...Store.data.days.values()].find(x=>x.d===today()));

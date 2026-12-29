@@ -1,5 +1,5 @@
 // Decks from Comet, the flashcard app that shares this account. Orbit only reads them. Comet times the studying and saves it to Study itself.
-const COMET = 'https://hello-comet.web.app/', DK = { list: null };
+const COMET = 'https://hello-comet.web.app/', DK = { list: null, stop: null, who: '' };
 // How many cards a deck has, how many of them are due again, and how many you haven't studied yet.
 function deckCount(deck, day, dayOf) {
   const l = Object.values(deck.cards || {}).filter(Boolean);
@@ -7,8 +7,21 @@ function deckCount(deck, day, dayOf) {
 }
 if (typeof module !== 'undefined') module.exports = { deckCount };
 const deckNamed = (id) => (id && DK.list?.find((d) => d.id === id)?.n) || 'Comet flashcards';
+function watchDecks() {
+  if (Store.state !== 'ready' || !Store.email) { DK.stop?.(); DK.stop = null; DK.who = ''; DK.list = null; return; }
+  if (DK.who === Store.email && DK.stop) return;
+  DK.stop?.(); DK.who = Store.email;
+  DK.stop = Store.follow('cometDecks', (list) => { DK.list = list.filter((d) => !d.arch).sort((a, b) => (a.o || 0) - (b.o || 0)); draw(); });
+}
+function cometDue() {
+  if (!DK.list?.length) return { due: 0, decks: 0 };
+  const t = today(), dayOf = (ms) => L.appDay(ms, rollover());
+  let due = 0, decks = 0;
+  DK.list.forEach((d) => { const n = deckCount(d, t, dayOf).due; if (n > 0) { due += n; decks++; } });
+  return { due, decks };
+}
 function Decks() {
-  useEffect(() => Store.follow('cometDecks', (list) => { DK.list = list.filter((d) => !d.arch).sort((a, b) => (a.o || 0) - (b.o || 0)); draw(); }), []);
+  useEffect(() => { watchDecks(); }, []);
   const sub = pickedSub(); if (!sub || !DK.list?.length) return null;
   const mine = DK.list.filter((d) => d.sub === sub), say = (d) => { const c = deckCount(d, today(), (t) => L.appDay(t, rollover())); return [some(c.n, 'card'), c.due && `${c.due} ready to review`, c.fresh && `${c.fresh} new`].filter(Boolean).join(', '); };
   return html`<div id="decks"><${Name} i="cards">Comet decks<//><small class="under">${subName(sub)}</small>

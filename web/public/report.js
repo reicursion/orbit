@@ -11,6 +11,7 @@ const dueWords = (d) => { const n = daysLeft(d), on = L.say(d, { weekday: 'short
 // The same color as the Timer and the Tasks board, or the one from Notion when the subject isn't here.
 const SubDot = ({ x }) => { const s = deadlineSub(x); return s ? html`<${Tone} id=${s.id}/>` : html`<${Dot} x=${x}/>`; };
 function Brief({ x }) {
+  useEffect(() => { if (featureOn('study')) watchDecks(); }, []);
   const d = today(), now = Date.now(), end = L.stamp(L.addDays(d, 1), rollover() * 60, zone()), on = Link.on(), events = on && featureOn('calendar') ? shownEvents().filter((e) => !briefSkips(e.cal)) : [], out = [];
   const whole = events.filter((e) => e.all && onDay(e, d)), next = events.filter((e) => !e.all && e.e > now && e.s < end).sort((a, b) => a.s - b.s), first = next[0];
   if (L.has(x.sleep)) out.push(['moon', `You slept ${L.dur(x.sleep)}${x.slk === 'Estimate' ? ', about' : ''}.`, () => { S.hv = 'Sleep'; go('health'); }]);
@@ -19,6 +20,8 @@ function Brief({ x }) {
   const due = dueSoon().filter((y) => daysLeft(dueDay(y)) <= 3), urgent = () => set({ urgent: true });
   due.slice(0, 6).forEach((y) => out.push(['flag', html`<${SubDot} x=${y}/>${y.n}<small>${dueWords(dueDay(y))}</small>`, () => paint({ due: y.id })]));
   if (due.length > 6) out.push(['flag', `${some(due.length - 6, 'more deadline')} close by.`, urgent]);
+  const cd = featureOn('study') ? cometDue() : { due: 0, decks: 0 };
+  if (cd.due > 0) out.push(['cards', `${some(cd.due, 'Comet card')} ready to review${cd.decks > 1 ? ` in ${some(cd.decks, 'deck')}` : ''}.`, () => { ST.view = 'Timer'; go('study'); }]);
   const plans = plansOn(d).filter((p) => !p.done).length, todo = dueList(d).length, low = lowMeds(), bill = atomeDue();
   if (plans || todo) out.push(['todo', [plans && some(plans, 'plan'), todo && some(todo, 'to-do')].filter(Boolean).join(' and ') + ' for today.', plans ? null : urgent]);
   if (low.length) out.push(['pill', `${low.map((y) => y.m.n).join(' and ')} ${low.length === 1 ? 'needs' : 'need'} a refill soon.`, urgent]);
@@ -85,10 +88,15 @@ async function copyOut(text, at) {
 }
 const Said = ({ at }) => S.at === at && S.msg && html`<p role="status">${S.msg}</p>`;
 const OpenClaude = () => html`<a class="line" href="https://claude.ai/new" target="_blank" rel="noopener noreferrer">Open Claude</a>`;
+function logPrompt(span, { journal, ses }) {
+  const t = today(), from = L.addDays(t, 1 - span), out = dayLines(from, t, { journal }), list = ses ? sessions().filter((s) => s.d >= from && s.d <= t) : [];
+  if (!out.length) return '';
+  return `Here is my own daily log from ${L.short(from)} to ${L.short(t)}. Please look for patterns in my sleep, mood, food, spending, workouts and studying${journal ? ', and in what I wrote' : ''}, and tell me how I seem to be doing compared with my own usual. Say which days support each point and what is only a guess. Please don't diagnose me or suggest changing medication.\n\n${SCALE_NOTE()}\n\n${out.join('\n')}${list.length ? `\n\nSummaries of my consultation sessions in this period:\n\n${list.map(sessionText).join('\n\n')}` : ''}`;
+}
 function copyForClaude() {
-  const t = today(), from = L.addDays(t, 1 - S.cspan), out = dayLines(from, t, { journal: S.withJr }), ses = S.copySes ? sessions().filter((s) => s.d >= from && s.d <= t) : [];
-  if (!out.length) return set({ at: 'copy', msg: 'There is nothing logged in this period yet.' });
-  copyOut(`Here is my own daily log from ${L.short(from)} to ${L.short(t)}. Please look for patterns in my sleep, mood, food, spending, workouts and studying${S.withJr ? ', and in what I wrote' : ''}, and tell me how I seem to be doing compared with my own usual. Say which days support each point and what is only a guess. Please don't diagnose me or suggest changing medication.\n\n${SCALE_NOTE()}\n\n${out.join('\n')}${ses.length ? `\n\nSummaries of my consultation sessions in this period:\n\n${ses.map(sessionText).join('\n\n')}` : ''}`, 'copy');
+  const prompt = logPrompt(S.cspan, { journal: S.withJr, ses: S.copySes });
+  if (!prompt) return set({ at: 'copy', msg: 'There is nothing logged in this period yet.' });
+  copyOut(prompt, 'copy');
 }
 const outBox = (id, k, t) => html`<label class="check1"><input id=${id} type="checkbox" checked=${S[k]} onChange=${(e) => set({ [k]: e.target.checked })}/><span>${t}</span></label>`, outAs = (at, f) => () => { S.at = at; S.msg = ''; f(); };
 function SplitExport() {
@@ -119,10 +127,11 @@ function richBlocks(text) {
 }
 const Rich = ({ text }) => html`<div class="rich">${richBlocks(text).map((b, n) => b.k === 'h' ? html`<b key=${n}>${b.t}</b>` : b.k === 'l' ? html`<ul key=${n}>${b.l.map((t, m) => html`<li key=${m}><${Bold} t=${t}/></li>`)}</ul>` : html`<p key=${n}><${Bold} t=${b.t}/></p>`)}</div>`;
 const answers = () => rows('answers').sort(byTime);
-function copyMind() {
-  const all = sessions().filter((s) => s.d <= today()).slice(0, 10); if (!all.length) return set({ at: 'mind', msg: 'Add a session first, so there is something to look at.' });
+function mindPrompt() {
+  const all = sessions().filter((s) => s.d <= today()).slice(0, 10);
+  if (!all.length) return '';
   const t = today(), oldest = L.addDays(all[all.length - 1].d, -14), limit = L.addDays(t, -120), from = oldest < limit ? limit : oldest, lines = dayLines(from, t, { journal: S.aiJr, plain: true });
-  copyOut(`These are summaries of my own consultation sessions, newest first, and my daily check-ins from ${L.short(from)} to ${L.short(t)}. I live with bipolar 1 and ADHD, and I have a care team. Please read everything together and write a short, warm, plain analysis with these headings:
+  return `These are summaries of my own consultation sessions, newest first, and my daily check-ins from ${L.short(from)} to ${L.short(t)}. I live with bipolar 1 and ADHD, and I have a care team. Please read everything together and write a short, warm, plain analysis with these headings:
 
 ## Themes coming up
 What keeps returning across the sessions, and what seems to be changing. Go by meaning, not by repeated words.
@@ -145,16 +154,37 @@ ${all.map(sessionText).join('\n\n')}
 
 DAILY CHECK-INS
 
-${lines.join('\n') || 'None logged in this time.'}`, 'mind');
+${lines.join('\n') || 'None logged in this time.'}`;
+}
+function copyMind() {
+  const prompt = mindPrompt();
+  if (!prompt) return set({ at: 'mind', msg: 'Add a session first, so there is something to look at.' });
+  copyOut(prompt, 'mind');
+}
+async function runMindAI() {
+  if (AI.mindBusy) return;
+  const prompt = mindPrompt();
+  if (!prompt) { Object.assign(AI, { mindErr: 'Add a session first, so there is something to look at.' }); return draw(); }
+  Object.assign(AI, { mindBusy: true, mindText: '', mindErr: '' }); draw();
+  try {
+    const full = await askGemini(prompt, (partial) => { AI.mindText = partial; draw(); });
+    Store.put('answers', uid(), { a: full, by: 'Gemini', t: Date.now() });
+    Object.assign(AI, { mindBusy: false, mindText: '', mindErr: '' });
+    set({ aiAll: false, aiOld: false, at: '', msg: '' });
+  } catch (e) {
+    Object.assign(AI, { mindBusy: false, mindText: '', mindErr: aiErrorMessage(e) });
+    draw();
+  }
 }
 function FromClaude() {
   const list = answers(), last = list[0], text = S.aiText.trim(), on = (a) => L.say(L.calDay(a.t), { month: 'short', day: 'numeric', year: 'numeric' });
   const save = (e) => { e.preventDefault(); if (!text) return; Store.put('answers', uid(), { a: text, t: Date.now() }); set({ aiText: '', aiAll: false, at: '', msg: '' }); };
   const drop = (x) => { const { id, ...doc } = x; Store.remove('answers', id); toast('Deleted', () => { Store.put('answers', id, doc); set({ toast: null }); }); }, long = last && last.a.length > 900;
-  const steps = html`<ol class="steps"><li><b>Copy</b><p>Your sessions and the check-ins around them, with instructions for Claude.</p><label class="check1"><input id="ai-journal" type="checkbox" checked=${S.aiJr} onChange=${(e) => set({ aiJr: e.target.checked })}/><span>Include my journal</span></label><button type="button" class="line full" onClick=${copyMind}><${Icon} n="note" s="18"/>Copy for the analysis</button><${Said} at="mind"/></li>
+  const geminiBox = html`<div class="stack"><button type="button" class="main" disabled=${AI.mindBusy} onClick=${runMindAI}>${AI.mindBusy ? 'Analyzing with Gemini…' : 'Analyze with Gemini'}</button>${AI.mindErr && html`<p role="alert">${AI.mindErr}</p>`}${AI.mindBusy && AI.mindText && html`<div class="richbox"><${Rich} text=${AI.mindText}/></div>`}</div>`;
+  const steps = html`${geminiBox}<ol class="steps"><li><b>Copy</b><p>Your sessions and the check-ins around them, with instructions for Claude.</p><label class="check1"><input id="ai-journal" type="checkbox" checked=${S.aiJr} onChange=${(e) => set({ aiJr: e.target.checked })}/><span>Include my journal</span></label><button type="button" class="line full" onClick=${copyMind}><${Icon} n="note" s="18"/>Copy for the analysis</button><${Said} at="mind"/></li>
     <li><b>Paste it into Claude</b><p>Nothing leaves Orbit until you paste it there.</p><${OpenClaude}/></li>
     <li><b>Paste the answer here</b><form class="stack" onSubmit=${save}><textarea id="ai-text" data-plain rows="3" aria-label="Claude's answer" placeholder="Paste Claude's answer" value=${S.aiText} onInput=${(e) => set({ aiText: e.target.value })}/><button class="main" disabled=${!text}>Keep it</button></form></li></ol>`;
-  return html`<div class="stack" id="claude"><${Name} i="chat">Claude's analysis<//>
-    ${last ? html`<small>From ${on(last)}</small><div class=${long && !S.aiAll ? 'richbox short' : 'richbox'}><${Rich} text=${last.a}/></div>${long && html`<button class="link" onClick=${() => set({ aiAll: !S.aiAll })}>${S.aiAll ? 'Show less' : 'Read all of it'}</button>`}<small>Written by AI from what you logged, so it can be wrong. It's something to talk over with your care team.</small><div class="two"><button class="line" aria-expanded=${S.aiOld === 'new'} onClick=${() => set({ aiOld: S.aiOld === 'new' ? false : 'new' })}>New analysis</button><button class="line" onClick=${() => drop(last)}>Delete</button></div>${S.aiOld === 'new' && steps}` : html`<p>Themes from your sessions, how things look between them, and gentle suggestions. It goes through your own Claude app, so it's free.</p>${steps}`}
-    ${list.length > 1 && html`<div>${list.slice(1, 13).map((x) => html`<details key=${x.id}><summary>${on(x)}</summary><${Rich} text=${x.a}/><button class="link" onClick=${() => drop(x)}>Delete</button></details>`)}</div>`}</div>`;
+  return html`<div class="stack" id="claude"><${Name} i="chat">AI analysis<//>
+    ${last ? html`<small>From ${on(last)}${last.by ? `, by ${last.by}` : ''}</small><div class=${long && !S.aiAll ? 'richbox short' : 'richbox'}><${Rich} text=${last.a}/></div>${long && html`<button class="link" onClick=${() => set({ aiAll: !S.aiAll })}>${S.aiAll ? 'Show less' : 'Read all of it'}</button>`}<small>Written by AI from what you logged, so it can be wrong. It's something to talk over with your care team.</small><div class="two"><button class="line" aria-expanded=${S.aiOld === 'new'} onClick=${() => set({ aiOld: S.aiOld === 'new' ? false : 'new' })}>New analysis</button><button class="line" onClick=${() => drop(last)}>Delete</button></div>${S.aiOld === 'new' && steps}` : html`<p>Themes from your sessions, how things look between them, and gentle suggestions. Run it right here with Gemini, or copy it into your own Claude app.</p>${steps}`}
+    ${list.length > 1 && html`<div>${list.slice(1, 13).map((x) => html`<details key=${x.id}><summary>${on(x)}${x.by ? ` · ${x.by}` : ''}</summary><${Rich} text=${x.a}/><button class="link" onClick=${() => drop(x)}>Delete</button></details>`)}</div>`}</div>`;
 }
