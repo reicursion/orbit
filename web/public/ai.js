@@ -22,7 +22,7 @@ async function getGeminiModel() {
     });
     aiAppChecked = true;
   }
-  const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
+  const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
   aiModel = aiMod.getGenerativeModel(ai, {
     model: AI_MODEL,
     generationConfig: { temperature: 0.6, maxOutputTokens: 2048 },
