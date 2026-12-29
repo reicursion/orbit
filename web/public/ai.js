@@ -1,15 +1,27 @@
 // Optional in-app Gemini analysis via Firebase AI Logic (Gemini Developer API).
 // Nothing is loaded or sent until you press "Analyze with Gemini".
 const AI_MODEL = 'gemini-3.8-flash';
+const AI_RECAPTCHA = '6LeXPFIuAAAAADO28yXDgi5ataXr8-ZmbdHF8aH8';
 const AI = { busy: false, text: '', err: '', span: 0, mindBusy: false, mindText: '', mindErr: '' };
-let aiModel = null;
+let aiModel = null, aiAppChecked = false;
 
 async function getGeminiModel() {
   if (aiModel) return aiModel;
   const cfg = Store.config();
   if (!cfg?.apiKey || !cfg?.projectId) throw new Error('setup');
-  const [appMod, aiMod] = await Promise.all([import('/lib/firebase-app.js'), import('/lib/firebase-ai.js')]);
+  const [appMod, acMod, aiMod] = await Promise.all([
+    import('/lib/firebase-app.js'),
+    import('/lib/firebase-app-check.js'),
+    import('/lib/firebase-ai.js'),
+  ]);
   const app = appMod.getApps().find((a) => a.name === 'orbit-ai') || appMod.initializeApp(cfg, 'orbit-ai');
+  if (AI_RECAPTCHA && !aiAppChecked) {
+    acMod.initializeAppCheck(app, {
+      provider: new acMod.ReCaptchaV3Provider(AI_RECAPTCHA),
+      isTokenAutoRefreshEnabled: true,
+    });
+    aiAppChecked = true;
+  }
   const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() });
   aiModel = aiMod.getGenerativeModel(ai, {
     model: AI_MODEL,
