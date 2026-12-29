@@ -1,5 +1,5 @@
 // Opens from the saved copy, and shows a newer version at a quiet moment without mixing files
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert'),http=require('http');require('./serve.js');const P=+(process.env.PORT||5000);
+const {chromium}=require('./pw.js'),A=require('assert'),http=require('http');require('./serve.js');const P=+(process.env.PORT||5000);
 let ver=0,slow=0,asked=[];
 const px=http.createServer((q,r)=>{const u=q.url.split('?')[0];asked.push(u);setTimeout(()=>http.get({port:P,path:q.url},s=>{const b=[];s.on('data',x=>b.push(x));s.on('end',()=>{let t=Buffer.concat(b);
 if(ver&&u==='/sw.js')t=Buffer.from(t.toString().replace(/app-\d+/,'app-9'+ver));if(ver&&(u==='/logic.js'||u==='/app.js'))t=Buffer.from(t+`\nwindow.V${u==='/app.js'?'app':'logic'}=${ver};`);

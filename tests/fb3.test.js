@@ -1,4 +1,4 @@
-const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');require('./serve.js');
+const {chromium}=require('./pw.js'),A=require('assert');require('./serve.js');
 (async()=>{const b=await chromium.launch(),errs=[];const dev=async(tz,w)=>{const c=await b.newContext({viewport:{width:w,height:900},timezoneId:tz});const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));await p.clock.install({time:new Date('2026-12-20T02:00:00+08:00')});await p.goto('http://localhost:'+(process.env.PORT||5000)+'/');await p.waitForSelector('#email');return p};
 const nav=(p,n)=>p.click(`nav [aria-label="${n}"]`);
 const lap=await dev('America/New_York',1280),ph=await dev('Asia/Manila',390);

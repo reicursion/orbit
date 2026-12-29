@@ -5,4 +5,19 @@ cd "$(dirname "$0")"
 for f in ../web/public/*.js; do node --check "$f"; done
 TWICE="$(cd ../web/public && grep -ohE "^(const|let|function|async function) +[A-Za-z0-9_]+" *.js | awk '{print $NF}' | sort | uniq -d)"
 [ -z "$TWICE" ] || { echo "Used twice: $TWICE"; exit 1; }
+node -e '
+const fs = require("fs"), path = require("path"), pub = path.resolve("../web/public");
+const sw = fs.readFileSync(path.join(pub, "sw.js"), "utf8"), html = fs.readFileSync(path.join(pub, "index.html"), "utf8");
+if (!/const NAME = \x27app-\d+\x27/.test(sw)) { console.error("sw.js missing app-N NAME"); process.exit(1); }
+const m = sw.match(/FILES = \[([^\]]+)\]/); if (!m) { console.error("sw.js missing FILES"); process.exit(1); }
+const files = [...m[1].matchAll(/\x27([^\x27]+)\x27/g)].map((x) => x[1]), set = new Set(files);
+const missingOnDisk = files.filter((u) => u !== "/" && !fs.existsSync(path.join(pub, u.slice(1))));
+const scripts = [...html.matchAll(/<script\b[^>]*\bsrc="(\/[^"]+)"/g)].map((x) => x[1]);
+const missingInSw = scripts.filter((u) => !set.has(u));
+if (missingOnDisk.length || missingInSw.length) {
+  if (missingOnDisk.length) console.error("In sw.js FILES but missing on disk:", missingOnDisk);
+  if (missingInSw.length) console.error("In index.html but missing from sw.js FILES:", missingInSw);
+  process.exit(1);
+}
+'
 for t in *.test.js; do case "$t" in fb*|ui*|shots*|newer*) continue;; esac; echo "$t"; node "$t" Asia/Manila; done

@@ -1,0 +1,30 @@
+name: PR Checks
+on:
+  pull_request:
+    paths: ['web/**', 'tests/**', '.github/workflows/pr-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash tests/quick.sh
+      - name: Check sw.js version bump when web/public changes
+        run: |
+          BASE="origin/${GITHUB_BASE_REF:-main}"
+          if git diff --name-only "$BASE"...HEAD -- web/public/ | grep -q .; then
+            OLD="$(git show "$BASE":web/public/sw.js | grep -o "app-[0-9]*" | head -1 || true)"
+            NEW="$(grep -o "app-[0-9]*" web/public/sw.js | head -1 || true)"
+            if [ -n "$OLD" ] && [ "$OLD" = "$NEW" ]; then
+              echo "::error::web/public/ changed without bumping NAME in web/public/sw.js (still $NEW)."
+              exit 1
+            fi
+            echo "sw.js cache version bumped: $OLD -> $NEW"
+          fi

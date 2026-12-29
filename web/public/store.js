@@ -67,12 +67,13 @@
     }
   }
 
+  const CORE = ['days', 'meds', 'plans', 'prefs', 'foods', 'spends', 'notes']; // needed to show Today right away; the rest stream in behind
   function open(user) {
     stops.forEach((f) => f()); stops = []; reset(); unsent.clear();
     Store.email = user.email; Store.state = 'opening';
     base = db.collection('users').doc(user.uid);
     Pair.use(db, user.uid, changed);
-    const waiting = new Set(Object.keys(COLS)), slow = setTimeout(() => { Store.slow = true; changed(); }, 10000);
+    const waiting = new Set(CORE), slow = setTimeout(() => { Store.slow = true; changed(); }, 10000);
     for (const col in COLS) stops.push(base.collection(col).orderBy(COLS[col], 'desc').limit(PAGE).onSnapshot((s) => {
       // Something that left the newest page was either pushed out by newer items (keep it) or deleted (drop it).
       const end = s.size === PAGE ? s.docs[PAGE - 1].data()[COLS[col]] : null;
@@ -84,7 +85,7 @@
       // This copy can be a moment older than your last tap, so what isn't confirmed yet goes back on top.
       relay(col);
       waiting.delete(col);
-      if (!waiting.size) { clearTimeout(slow); Store.slow = false; Store.state = 'ready'; }
+      if (!waiting.size && Store.state === 'opening') { clearTimeout(slow); Store.slow = false; Store.state = 'ready'; }
       touch(col);
     }, () => { clearTimeout(slow); if (auth.currentUser) Store.state = 'lost'; changed(); }));
     changed();

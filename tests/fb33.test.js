@@ -1,5 +1,5 @@
 // Update 31: 12-hour times, bullets, hiding Money's views, cigarettes, Profile, and splits shared between two accounts
-process.env.TZ='Asia/Manila';const {chromium}=require('/opt/node22/lib/node_modules/playwright'),A=require('assert');require('./serve.js');const U='http://localhost:'+(process.env.PORT||5000)+'/',errs=[];let PG;
+process.env.TZ='Asia/Manila';const {chromium}=require('./pw.js'),A=require('assert');require('./serve.js');const U='http://localhost:'+(process.env.PORT||5000)+'/',errs=[];let PG;
 (async()=>{const b=await chromium.launch(),open=async o=>{const c=await b.newContext({viewport:{width:390,height:844},timezoneId:'Asia/Manila',serviceWorkers:'block',...o});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(String(e)));p.on('console',m=>/Content Security/.test(m.text())&&errs.push(m.text()));await p.goto(U);return p};
 const join=async(p,mail,make=true)=>{if(make)await p.click('text=Create an account');await p.fill('#email',mail);await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav')};
 const p=PG=await open({colorScheme:'dark',hasTouch:true});await join(p,'one33@test.dev');

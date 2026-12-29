@@ -1,30 +1,86 @@
 rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{uid}/{path=**}
+//   Private per-user collections (days, spends, prefs, etc.).
+//   users/{uid}/prefs/pair:
+//     - code: string | null (12-char pairing code, or null when unlinked)
+//     - with: string | null (linked partner UID once known, or null)
+//     - t: int (client timestamp ms)
+//
+// Collection: codes/{code} (12-char document ID)
+//   One-time pairing code linking two accounts.
+//   Fields:
+//     - by: string (required, immutable, creator UID)
+//     - used: string | null (null on create; set once to partner UID on claim)
+//     - until: int (required, immutable, expiry epoch ms, < create time + 48h)
+//
+// Collection: shares/{owner}/items/{id}
+//   Read-only copies of owner's split purchases, readable by owner and linked partner.
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAuthenticated() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function isOwner(uid) { return isAuthenticated() && me() == uid; }
+
+    function isValidCode(data) {
+      return data.keys().hasAll(['by', 'used', 'until'])
+        && data.keys().hasOnly(['by', 'used', 'until'])
+        && data.by is string && data.by.size() > 0 && data.by.size() <= 128
+        && (data.used == null || (data.used is string && data.used.size() > 0 && data.used.size() <= 128))
+        && data.until is int && data.until > 0;
+    }
+
+    // Fast path: 1 get() via owner's cached partner UID (`with`).
+    // Fallback: 2 get()s via `codes/{code}` when `with` is not saved yet (e.g. right after partner joins).
+    function linked(owner) {
+      let pair = get(/databases/$(database)/documents/users/$(owner)/prefs/pair);
+      return pair != null && linkedFromPair(owner, pair.data);
+    }
+    function linkedFromPair(owner, data) {
+      let partner = data.get('with', null);
+      let code = data.get('code', null);
+      return partner == me()
+        || (partner == null && code is string && code.matches('^[^/]{12}$') && linkedByCode(owner, code));
+    }
+    function linkedByCode(owner, code) {
+      let link = get(/databases/$(database)/documents/codes/$(code));
+      return link != null && link.data.get('used', null) != null
+        && ((link.data.get('by', null) == owner && link.data.used == me())
+            || (link.data.used == owner && link.data.get('by', null) == me()));
+    }
+
     // Each signed-in person can reach only their own data. Everything else is refused, except the shared splits below.
     match /users/{uid}/{path=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if isOwner(uid);
     }
 
     // Shared splits. A code links two accounts: one makes it, the other uses it once before it expires.
-    function me() { return request.auth.uid; }
     match /codes/{code} {
-      allow get: if request.auth != null && (resource == null || resource.data.used == null || me() in [resource.data.by, resource.data.used]);
-      allow create: if request.auth != null && code.size() == 12 && request.resource.data.keys().hasOnly(['by', 'used', 'until'])
+      allow get: if isAuthenticated() && (resource == null || resource.data.used == null || me() in [resource.data.by, resource.data.used]);
+      allow create: if isAuthenticated() && code.size() == 12 && isValidCode(request.resource.data)
         && request.resource.data.by == me() && request.resource.data.used == null
-        && request.resource.data.until is int && request.resource.data.until < request.time.toMillis() + 172800000;
-      allow update: if request.auth != null && resource.data.used == null && resource.data.by != me() && resource.data.until > request.time.toMillis()
+        && request.resource.data.until < request.time.toMillis() + 172800000;
+      allow update: if isAuthenticated() && isValidCode(request.resource.data)
+        && resource.data.used == null && resource.data.by != me() && resource.data.until > request.time.toMillis()
         && request.resource.data.used == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
-      allow delete: if request.auth != null && me() in [resource.data.by, resource.data.used];
+      allow delete: if isAuthenticated() && me() in [resource.data.by, resource.data.used];
     }
+
     // The copies of someone's split purchases. Only the owner can write them. The person linked by the owner's code can look.
     match /shares/{owner}/items/{id} {
-      allow write: if request.auth != null && me() == owner;
-      allow read: if request.auth != null && (me() == owner || linked(owner));
+      allow write: if isOwner(owner);
+      allow read: if isAuthenticated() && (me() == owner || linked(owner));
     }
-    function linked(owner) {
-      let link = get(/databases/$(database)/documents/codes/$(get(/databases/$(database)/documents/users/$(owner)/prefs/pair).data.code)).data;
-      return link.used != null && ((link.by == owner && link.used == me()) || (link.used == owner && link.by == me()));
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -107,6 +107,7 @@ Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo
 Hiding a card or a tab never deletes what's in it.
 
 - **On a phone, swipe sideways** to go to the next view in Study, Money, Health, Look back or Bucket. The Calendar doesn't use swipes.
+- **On a computer:** press <kbd>/</kbd> to jump to the Catch it box, <kbd>1</kbd>–<kbd>9</kbd> to switch tabs, and <kbd>Ctrl+K</kbd> or <kbd>Cmd+K</kbd> to search.
 - **Want names under the icons?** Turn on **Names under the icons** in Settings, under Tabs.
 
 ## Catch it: the one-line box <img src="docs/readme/icon-catch.svg" width="26" alt="">
@@ -140,7 +141,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings and cards. Tap a card's name there to put it under another heading, or at the top. A green checkmark beside the title means everything you log each day is filled in.
 
-- **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
+- **Daily briefing:** what's next, what's due, Comet cards ready to review, how you slept, and [important dates](#important-dates) a week before.
 - **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
 - **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
 - **A pinned checklist**, if you put [one](#checklists) here.
@@ -688,7 +689,7 @@ Changes outside `web/`, like this file, don't trigger an update.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 
-The browser tests in `tests/` need the Firebase emulators, and the paths in `run.sh` and `all.sh` are for the machine they were written on.
+The browser tests in `tests/` need Playwright and the Firebase emulators, and can be run from the repo with `bash tests/run.sh`.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 

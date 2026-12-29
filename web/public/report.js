@@ -11,6 +11,7 @@ const dueWords = (d) => { const n = daysLeft(d), on = L.say(d, { weekday: 'short
 // The same color as the Timer and the Tasks board, or the one from Notion when the subject isn't here.
 const SubDot = ({ x }) => { const s = deadlineSub(x); return s ? html`<${Tone} id=${s.id}/>` : html`<${Dot} x=${x}/>`; };
 function Brief({ x }) {
+  useEffect(() => { if (featureOn('study')) watchDecks(); }, []);
   const d = today(), now = Date.now(), end = L.stamp(L.addDays(d, 1), rollover() * 60, zone()), on = Link.on(), events = on && featureOn('calendar') ? shownEvents().filter((e) => !briefSkips(e.cal)) : [], out = [];
   const whole = events.filter((e) => e.all && onDay(e, d)), next = events.filter((e) => !e.all && e.e > now && e.s < end).sort((a, b) => a.s - b.s), first = next[0];
   if (L.has(x.sleep)) out.push(['moon', `You slept ${L.dur(x.sleep)}${x.slk === 'Estimate' ? ', about' : ''}.`, () => { S.hv = 'Sleep'; go('health'); }]);
@@ -19,6 +20,8 @@ function Brief({ x }) {
   const due = dueSoon().filter((y) => daysLeft(dueDay(y)) <= 3), urgent = () => set({ urgent: true });
   due.slice(0, 6).forEach((y) => out.push(['flag', html`<${SubDot} x=${y}/>${y.n}<small>${dueWords(dueDay(y))}</small>`, () => paint({ due: y.id })]));
   if (due.length > 6) out.push(['flag', `${some(due.length - 6, 'more deadline')} close by.`, urgent]);
+  const cd = featureOn('study') ? cometDue() : { due: 0, decks: 0 };
+  if (cd.due > 0) out.push(['cards', `${some(cd.due, 'Comet card')} ready to review${cd.decks > 1 ? ` in ${some(cd.decks, 'deck')}` : ''}.`, () => { ST.view = 'Timer'; go('study'); }]);
   const plans = plansOn(d).filter((p) => !p.done).length, todo = dueList(d).length, low = lowMeds(), bill = atomeDue();
   if (plans || todo) out.push(['todo', [plans && some(plans, 'plan'), todo && some(todo, 'to-do')].filter(Boolean).join(' and ') + ' for today.', plans ? null : urgent]);
   if (low.length) out.push(['pill', `${low.map((y) => y.m.n).join(' and ')} ${low.length === 1 ? 'needs' : 'need'} a refill soon.`, urgent]);

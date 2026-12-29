@@ -35,3 +35,10 @@ function SearchAll() {
       ${!groups.length && html`<p>${q.trim() ? 'Nothing matches that.' : 'Finds your Bucket, tasks, purchases, food, notes, sessions and events.'}</p>`}</section></div>${!S.arrange && html`<${Toast}/>`}</dialog>`;
 }
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || Store.state !== 'ready' || S.locked || (document.querySelector('dialog[open]') && S.search === null)) return; e.preventDefault(); if (S.search === null) openSearch(); else document.getElementById('search-all')?.focus(); });
+addEventListener('keydown', (e) => {
+  if (Store.state !== 'ready' || S.locked || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return;
+  const el = document.activeElement, tag = el?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+  if (e.key === '/') { e.preventDefault(); document.getElementById('catch')?.focus(); }
+  else if (e.key >= '1' && e.key <= '9') { const tab = shownTabs()[+e.key - 1]; if (tab) { e.preventDefault(); go(tab[0]); } }
+});
