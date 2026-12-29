@@ -22,10 +22,13 @@ function aiErrorMessage(err) {
   if (!navigator.onLine) return 'You seem to be offline. Connect to the internet and try again.';
   const msg = String(err?.message || err || '');
   if (msg === 'setup') return 'Orbit could not read the Firebase setup file. Reload and try again.';
-  if (/403|PERMISSION_DENIED|not enabled|API_KEY|firebasevertexai|app-not-found/i.test(msg)) {
+  if (/App Check|401\b|UNAUTHENTICATED/i.test(msg)) {
+    return 'Firebase App Check blocked this request. Unenforce App Check for Firebase AI Logic in the Firebase Console, or configure a reCAPTCHA site key.';
+  }
+  if (/403\b|PERMISSION_DENIED|not enabled|API_KEY_SERVICE_BLOCKED|app-not-found/i.test(msg)) {
     return 'Gemini is not enabled for this Firebase project yet. Enable Firebase AI Logic (Gemini Developer API) in the Firebase Console, then try again.';
   }
-  if (/429|RESOURCE_EXHAUSTED|quota/i.test(msg)) return 'Gemini hit its free rate limit. Wait a minute and try again.';
+  if (/429\b|RESOURCE_EXHAUSTED|quota/i.test(msg)) return 'Gemini hit its free rate limit. Wait a minute and try again.';
   return 'Could not reach Gemini right now. Try again in a moment, or use Copy for Claude.';
 }
 
