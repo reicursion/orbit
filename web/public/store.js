@@ -108,9 +108,6 @@
       if (!r.ok) throw 0;
       const { authDomain, ...setup } = await r.json(), app = firebase.initializeApp(setup), local = location.hostname === 'localhost';
       cfg = setup;
-      if (!local && typeof AI_RECAPTCHA !== 'undefined' && AI_RECAPTCHA && firebase.appCheck) {
-        try { firebase.appCheck().activate(AI_RECAPTCHA, true); } catch {}
-      }
       auth = app.auth(); db = app.firestore();
       // On iPhones Firebase otherwise waits for Google's pop-up sign-in file on every start. Orbit only uses email and password.
       auth._delegate._popupRedirectResolver = null;

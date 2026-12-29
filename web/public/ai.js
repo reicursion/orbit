@@ -17,7 +17,7 @@ async function getGeminiModel() {
   const app = appMod.getApps().find((a) => a.name === 'orbit-ai') || appMod.initializeApp(cfg, 'orbit-ai');
   if (AI_RECAPTCHA && !aiAppChecked) {
     acMod.initializeAppCheck(app, {
-      provider: new acMod.ReCaptchaV3Provider(AI_RECAPTCHA),
+      provider: new acMod.ReCaptchaEnterpriseProvider(AI_RECAPTCHA),
       isTokenAutoRefreshEnabled: true,
     });
     aiAppChecked = true;
