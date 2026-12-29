@@ -31,6 +31,7 @@ async function getGeminiModel() {
 }
 
 function aiErrorMessage(err) {
+  console.error('[Orbit AI]', err);
   if (!navigator.onLine) return 'You seem to be offline. Connect to the internet and try again.';
   const msg = String(err?.message || err || '');
   if (msg === 'setup') return 'Orbit could not read the Firebase setup file. Reload and try again.';
@@ -41,7 +42,8 @@ function aiErrorMessage(err) {
     return 'Gemini is not enabled for this Firebase project yet. Enable Firebase AI Logic (Gemini Developer API) in the Firebase Console, then try again.';
   }
   if (/429\b|RESOURCE_EXHAUSTED|quota/i.test(msg)) return 'Gemini hit its free rate limit. Wait a minute and try again.';
-  return 'Could not reach Gemini right now. Try again in a moment, or use Copy for Claude.';
+  const detail = [err?.code, msg.replace(/https?:\/\/\S+/g, '').trim()].filter(Boolean).join(': ').slice(0, 140);
+  return `Could not reach Gemini right now${detail ? ` (${detail})` : ''}. Try again in a moment, or use Copy for Claude.`;
 }
 
 async function askGemini(prompt, onChunk) {
