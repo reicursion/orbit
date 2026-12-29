@@ -381,7 +381,7 @@ A place for your appointments.
 - **Next steps** from your latest session stay on top.
 - **Questions to ask** next time are kept in a list, on the appointment card when you have one.
 - **Between sessions** compares how things were from one appointment to the next.
-- **Claude's analysis** is optional. You copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you do that.
+- **AI analysis** is optional. Press <kbd>Analyze with Gemini</kbd> to run it right inside Orbit (via Firebase AI Logic), or copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you tap the button or paste it.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -391,7 +391,7 @@ A place for your appointments.
 
 - **Days:** the last 14 days in charts, each in its own color. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
-- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
+- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>.
 - **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
 
 If you log your period, a line under a day marks it on the charts.
@@ -668,6 +668,7 @@ Good places to start in `web/public/`:
 - `profile.js`, `astro.js`, `tarot.js`: the Profile tab
 - `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
+- `ai.js`: optional in-app Gemini analysis via Firebase AI Logic
 - `helper.txt`: the script that runs in your Google account
 - `sw.js`: opens the app from the copy on your device, also offline, and saves new versions
 
@@ -686,6 +687,7 @@ Changes outside `web/`, like this file, don't trigger an update.
 **These don't update by themselves:**
 
 - The database rules, when `web/firestore.rules` changes. Paste them in the Firebase console and press Publish, or run `web/setup.sh` in Google Cloud Shell, which also covers the sign-in settings.
+- **Firebase AI Logic** (for <kbd>Analyze with Gemini</kbd>): enable the Gemini Developer API once in the Firebase console (or run `npx -y firebase-tools@latest init ailogic`), and turn on App Check to protect your quota.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 

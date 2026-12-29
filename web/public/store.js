@@ -3,11 +3,11 @@
 (function () {
   const COLS = { days: 'd', spends: 't', foods: 't', notes: 't', bills: 't', meds: 't', sessions: 't', plans: 't', studies: 't', subjects: 't', tasks: 't', flows: 't', answers: 't', events: 't', meals: 't', tries: 't', prefs: 't' }; // collection: its sort field
   const PAGE = 500; // newest items kept live; older ones are fetched only when you look back that far
-  let auth, db, base, changed = () => {}, stops = [], kept = false;
+  let auth, db, base, cfg = null, changed = () => {}, stops = [], kept = false;
   const live = {}, older = {}, asked = {}, failed = [];
   let pending = 0;
   const unsent = new Set(); // changes made here that the server hasn't confirmed yet, oldest first
-  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, exists: async (col, id) => (await base.collection(col).doc(id).get({ source: 'server' })).exists, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, follow, busy: () => pending > 0, kept: () => kept };
+  const Store = { state: 'opening', stage: 'start', slow: false, error: null, data: {}, email: '', start, put, remove, retry, need, config: () => cfg, exists: async (col, id) => (await base.collection(col).doc(id).get({ source: 'server' })).exists, whole: (col) => live[col].size < PAGE || older[col].size > 0, fresh, all, swap, signIn, signUp, forgot, signOut, follow, busy: () => pending > 0, kept: () => kept };
   window.Store = Store;
   const reset = () => { for (const c in COLS) { live[c] = new Map(); older[c] = new Map(); asked[c] = false; Store.data[c] = new Map(); } };
   reset();
@@ -107,6 +107,7 @@
       if (!r?.ok || !/json/.test(r.headers.get('content-type') || '')) r = await fetch('/config.json');
       if (!r.ok) throw 0;
       const { authDomain, ...setup } = await r.json(), app = firebase.initializeApp(setup), local = location.hostname === 'localhost';
+      cfg = setup;
       auth = app.auth(); db = app.firestore();
       // On iPhones Firebase otherwise waits for Google's pop-up sign-in file on every start. Orbit only uses email and password.
       auth._delegate._popupRedirectResolver = null;

@@ -413,6 +413,7 @@ function Analysis() {
     <div><${Name} i="wallet">Spending<//>${spend.n ? html`<p>${L.peso(spend.total)} on ${spend.n} ${spend.n === 1 ? 'purchase' : 'purchases'}, ${Math.round(100 * spend.impulse / spend.total)}% of it impulse. Most went to ${spend.cats[0].name.toLowerCase()}.${spend.heavy ? ` ${spend.heavy.day}s cost the most, about ${L.peso(spend.heavy.a)} each.` : ''}${spend.hours ? ` ${spend.hours.n} of ${spend.hours.of} impulse buys were logged between ${hourName(spend.hours.from)} and ${hourName(spend.hours.to)}${awayClock() ? ', ' + zoneName(zone()) : ''}.` : ''}</p>${spend.bought.length > 0 && html`<${Tags} list=${spend.bought.map((x) => [x.name, `${x.n} times, ${L.peso(x.a)}`])}/>`}` : html`<p>No purchases in this period.</p>`}</div>
     <div><${Name} i="gym">Workouts<//>${work.days ? html`<p>${work.days} ${work.days === 1 ? 'day' : 'days'}${span > 7 ? `, about ${(work.days / work.week).toFixed(1)} a week` : ''}.</p>${work.kinds.length > 0 && html`<${Tags} list=${work.kinds.map((k) => [k.name, k.n])}/>`}` : html`<p>None logged in this period.</p>`}</div>
     <div><${Name} i="note">What you wrote about<//>${journal.top.length ? html`<p>Words that came up on more than one day.</p><${Tags} list=${journal.top}/>` : html`<p>${journal.n ? 'No repeated words yet.' : 'Nothing written in this period.'}</p>`}</div>
+    <${GeminiLookBack} span=${span}/>
   </section></div>`;
 }
 // A passcode for this device. It hides the app from people nearby; it does not encrypt what is stored.
