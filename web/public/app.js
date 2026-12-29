@@ -608,7 +608,7 @@ function App() {
   if (Store.state === 'ready') Link.use(Store.data.prefs.get('link'));
   const due = Store.state === 'ready' ? urgentCount() : 0;
   const View = PAGES.find((t) => t[0] === S.tab)[3], st = Store.state;
-  const wait = { opening: Store.slow ? "Your data is taking a while to load. Still trying." : 'Opening your data…', offline: "Can't reach the app's setup. Check your internet, then open it again.", lost: 'The connection to your data ended. Close the app and open it again.' }[st];
+  const wait = { opening: Store.slow ? "Your data is taking a while to load. Still trying." : 'Opening your data…', offline: "Can't reach the app's setup. Check your internet, then open it again.", lost: `The connection to your data ended. Close the app and open it again.${Store.lostReason ? ` (${Store.lostReason})` : ''}` }[st];
   if (S.locked && st !== 'signedout') return html`<${Lock}/>`;
   if (st === 'signedout') return html`<main id="main"><${Login}/></main>`;
   return html`<main id="main" data-tab=${S.tab}>${wait ? html`<div class="wait" role="status">${wait}</div>` : html`<${View}/>`}</main>
