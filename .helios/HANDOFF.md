@@ -11,6 +11,7 @@
 - Moved Ask Orbit into Analysis behind a lower-right launcher.
 - Updated README documentation and refreshed the Look back screenshots with synthetic data.
 - Committed as `d19d25e` (`feat: streamline Bucket, spending, and Look back`) and pushed to `origin/main`.
+- Confirmed GitHub Actions `Update Orbit` run 22 completed successfully for the feature commit.
 - Stopped the local `tests/serve.js` process on port 5000; verified the port is no longer listening.
 
 ## Key Decisions Made
@@ -27,10 +28,9 @@
 - `web/public/app.js`, `web/public/ask.js`, `web/public/cards.js`, `web/public/food.js`, `web/public/index.html`, `web/public/logic.js`, `web/public/markdown.js`, `web/public/report.js`, `web/public/sw.js`
 
 ## Open Questions / Blockers
-- The `Update Orbit` workflow for the feature push is still running; deployment is not yet confirmed.
 - Focused Markdown and spending tests passed. Broader local checks remain blocked by missing repository fixtures: `tests/kit/public/ask.js`, `tests/kit/public/helper.txt`, and `tests/mock.js`.
 - The localhost server is stopped. No local browser session was available to close separately.
 
 ## Exact Next Step for Incoming Agent
-1. Check the latest `Update Orbit` workflow run for the `main` push and confirm whether deployment completed.
-2. Verify the deployed Bucket, Day, Look back, spending comparison, and Analysis launcher flows; restore the missing test fixtures before rerunning the broader suite.
+1. Ask the user to verify the deployed Bucket, Day, Look back, spending comparison, and Analysis launcher flows.
+2. Restore the missing test fixtures before rerunning the broader local suite.

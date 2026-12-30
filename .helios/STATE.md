@@ -3,7 +3,7 @@
 - **Project**: `reicursion/orbit`
 - **Purpose**: Personal all-in-one life management app (web, iOS, and edge components)
 - **Tech Stack**: `web/` (zero-build Preact + vanilla JS + Firebase Hosting/Auth/Firestore + optional lazy-loaded Firebase AI Logic), `ios/` (Swift), `edge/` (Edge new-tab extension), `tests/`, GitHub Actions workflows
-- **Current Milestone**: Bucket Markdown notes, improved Look back layouts, automatic daily spending comparisons, and Analysis-only Ask Orbit are pushed to `main`; the `app-61` deployment is pending in GitHub Actions.
+- **Current Milestone**: Bucket Markdown notes, improved Look back layouts, automatic daily spending comparisons, and Analysis-only Ask Orbit are deployed from `main` on `app-61`.
 
 ## Commands
 - **Quick checks (no browser)**: `bash tests/quick.sh` (syntax check, duplicate identifier check, `sw.js` ↔ `index.html` ↔ disk manifest check, and unit tests)
