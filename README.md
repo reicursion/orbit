@@ -27,6 +27,7 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 - [Your first day](#your-first-day-)
 - [Finding your way around](#finding-your-way-around-)
 - [Catch it: the one-line box](#catch-it-the-one-line-box-)
+- [Writing and formatting](#writing-and-formatting)
 
 </details>
 <details><summary><b>Every tab</b></summary>
@@ -407,7 +408,13 @@ Three views at the top: **Bucket**, **Checklists** and **Dates**.
 
 Everything from the Catch it box lands in **Bucket**, already sorted: **To do**, **To buy**, **Where things are**, **Ideas**, questions for your next appointment, and **Notes**.
 
-- Tap something to move it, change it or give it a date.
+### Writing and formatting
+
+1. Type Markdown in any multiline text box: `**bold**`, `*italic*`, `- list items`, `1. numbered items` or `# headings`. It formats inline as you type; the Markdown markers show on the line you're editing.
+2. Select text and press <kbd>Ctrl+B</kbd> or <kbd>Cmd+B</kbd> for bold, and <kbd>Ctrl+I</kbd> or <kbd>Cmd+I</kbd> for italic. With no selection, Orbit puts the Markdown markers at the cursor.
+3. In **Bucket**, use the **Notes** switch beside Search to show or hide saved note text under every item.
+
+- Tap a Bucket item to move it, change it, give it a date or add notes.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
 
 - **Can't decide?** Press <kbd>Pick one for me</kbd>. Orbit picks a to-do, a plan or a task that's due soon, starting with what's due. <kbd>Another one</kbd> picks again.

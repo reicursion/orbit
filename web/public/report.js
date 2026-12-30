@@ -114,18 +114,64 @@ function ClaudeExport() {
 const SaveCopy = () => html`<div class="stack"><button class="line full" onClick=${outAs('save', backup)}><${Icon} n="save" s="18"/>Save a copy</button><small>Everything you've logged, in one file.</small><${Said} at="save"/></div>`;
 const Exports = () => html`<div class="stack exports" id="exports"><${SplitExport}/><${ReportExport}/><${ClaudeExport}/></div>`;
 
-// Claude's own words, brought back by hand. Shown as text only: headings, lists and bold.
-const Bold = ({ t }) => t.split(/(\*\*[^*]+\*\*)/).map((s, n) => /^\*\*[^*]+\*\*$/.test(s) ? html`<strong key=${n}>${s.slice(2, -2)}</strong>` : s.replace(/(^|\s)\*([^*\s][^*]*)\*(?=\W|$)/g, '$1$2'));
+// Markdown entered by the user or returned by Claude is rendered as text and safe elements, never as raw HTML.
+const MD_MARK = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|`([^`]+)`|\*([^*\n]+)\*|_([^_\n]+)_/g;
+function mdParts(text, links = true) {
+  const value = String(text ?? ''), out = []; let at = 0;
+  for (const m of value.matchAll(MD_MARK)) {
+    if (m.index > at) out.push(value.slice(at, m.index));
+    if (m[1]) out.push(links ? html`<a href=${m[2]} rel="noopener noreferrer">${mdParts(m[1])}</a>` : html`<span title=${m[2]}>${mdParts(m[1], false)}</span>`);
+    else if (m[3] || m[4]) out.push(html`<strong>${m[3] || m[4]}</strong>`);
+    else if (m[5]) out.push(html`<del>${m[5]}</del>`);
+    else if (m[6]) out.push(html`<code>${m[6]}</code>`);
+    else out.push(html`<em>${m[7] || m[8]}</em>`);
+    at = m.index + m[0].length;
+  }
+  if (at < value.length) out.push(value.slice(at));
+  return out;
+}
+const InlineMarkdown = ({ t, links = true }) => html`<span class="md-inline">${mdParts(t, links)}</span>`;
 function richBlocks(text) {
   const out = [];
   String(text).replace(/\r/g, '').split('\n').forEach((raw) => {
     const l = raw.trim(), last = out[out.length - 1]; if (!l || /^[-*_]{3,}$/.test(l)) { if (last) last.end = true; return; }
-    const head = l.match(/^#{1,6}\s+(.*)$/) || l.match(/^\*\*([^*]+)\*\*:?$/), item = l.match(/^(?:[-*•‣]|\d{1,2}[.)])\s+(.*)$/);
-    if (head) out.push({ k: 'h', t: head[1].replace(/\*\*/g, '') }); else if (item) { if (last?.k === 'l') { last.l.push(item[1]); last.end = false; } else out.push({ k: 'l', l: [item[1]] }); } else if (last?.k === 'p' && !last.end) last.t += ' ' + l; else out.push({ k: 'p', t: l });
+    const head = l.match(/^#{1,6}\s+(.*)$/), item = l.match(/^(?:[-*•‣]|\d{1,2}[.)])\s+(.*)$/);
+    if (head) out.push({ k: 'h', t: head[1].replace(/\*\*/g, '') }); else if (item) { const ordered = /^\d/.test(item[0]); if (last?.k === 'l' && last.ordered === ordered) { last.l.push(item[1]); last.end = false; } else out.push({ k: 'l', l: [item[1]], ordered }); } else if (last?.k === 'p' && !last.end) last.t += ' ' + l; else out.push({ k: 'p', t: l });
   });
   return out;
 }
-const Rich = ({ text }) => html`<div class="rich">${richBlocks(text).map((b, n) => b.k === 'h' ? html`<b key=${n}>${b.t}</b>` : b.k === 'l' ? html`<ul key=${n}>${b.l.map((t, m) => html`<li key=${m}><${Bold} t=${t}/></li>`)}</ul>` : html`<p key=${n}><${Bold} t=${b.t}/></p>`)}</div>`;
+function richInline(text) {
+  const out = [];
+  richBlocks(text).forEach((b, n) => {
+    if (n) out.push(html`<br/>`);
+    if (b.k === 'h') out.push(html`<strong><${InlineMarkdown} t=${b.t} links=${false}/></strong>`);
+    else if (b.k === 'l') b.l.forEach((t, i) => { if (i) out.push(html`<br/>`); out.push(`${b.ordered ? `${i + 1}.` : '•'} `, html`<${InlineMarkdown} t=${t} links=${false}/>`); });
+    else { out.push(html`<${InlineMarkdown} t=${b.t} links=${false}/>`); }
+  });
+  return html`<span class="rich-inline">${out}</span>`;
+}
+const Rich = ({ text, inline = false }) => inline ? richInline(text) : html`<div class="rich">${richBlocks(text).map((b, n) => b.k === 'h' ? html`<h3 key=${n}><${InlineMarkdown} t=${b.t}/></h3>` : b.k === 'l' ? b.ordered ? html`<ol key=${n}>${b.l.map((t, m) => html`<li key=${m}><${InlineMarkdown} t=${t}/></li>`)}</ol>` : html`<ul key=${n}>${b.l.map((t, m) => html`<li key=${m}><${InlineMarkdown} t=${t}/></li>`)}</ul>` : html`<p key=${n}><${InlineMarkdown} t=${b.t}/></p>`)}</div>`;
+const htmlEscape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function markdownInlineHtml(text) {
+  const value = String(text ?? ''); let out = '', at = 0;
+  for (const m of value.matchAll(MD_MARK)) {
+    out += htmlEscape(value.slice(at, m.index));
+    if (m[1]) out += `<a href="${htmlEscape(m[2])}" rel="noopener noreferrer">${markdownInlineHtml(m[1])}</a>`;
+    else if (m[3] || m[4]) out += `<strong>${htmlEscape(m[3] || m[4])}</strong>`;
+    else if (m[5]) out += `<del>${htmlEscape(m[5])}</del>`;
+    else if (m[6]) out += `<code>${htmlEscape(m[6])}</code>`;
+    else out += `<em>${htmlEscape(m[7] || m[8])}</em>`;
+    at = m.index + m[0].length;
+  }
+  return out + htmlEscape(value.slice(at));
+}
+function markdownHtml(text) {
+  return richBlocks(text).map((b) => {
+    if (b.k === 'h') return `<h3>${markdownInlineHtml(b.t)}</h3>`;
+    if (b.k === 'l') { const tag = b.ordered ? 'ol' : 'ul'; return `<${tag}>${b.l.map((t) => `<li>${markdownInlineHtml(t)}</li>`).join('')}</${tag}>`; }
+    return `<p>${markdownInlineHtml(b.t)}</p>`;
+  }).join('');
+}
 const answers = () => rows('answers').sort(byTime);
 function mindPrompt() {
   const all = sessions().filter((s) => s.d <= today()).slice(0, 10);
@@ -183,7 +229,7 @@ function FromClaude() {
   const geminiBox = html`<div class="stack"><button type="button" class="main" disabled=${AI.mindBusy} onClick=${runMindAI}>${AI.mindBusy ? 'Analyzing with Gemini…' : 'Analyze with Gemini'}</button>${AI.mindErr && html`<p role="alert">${AI.mindErr}</p>`}${AI.mindBusy && AI.mindText && html`<div class="richbox"><${Rich} text=${AI.mindText}/></div>`}</div>`;
   const steps = html`${geminiBox}<ol class="steps"><li><b>Copy</b><p>Your sessions and the check-ins around them, with instructions for Claude.</p><label class="check1"><input id="ai-journal" type="checkbox" checked=${S.aiJr} onChange=${(e) => set({ aiJr: e.target.checked })}/><span>Include my journal</span></label><button type="button" class="line full" onClick=${copyMind}><${Icon} n="note" s="18"/>Copy for the analysis</button><${Said} at="mind"/></li>
     <li><b>Paste it into Claude</b><p>Nothing leaves Orbit until you paste it there.</p><${OpenClaude}/></li>
-    <li><b>Paste the answer here</b><form class="stack" onSubmit=${save}><textarea id="ai-text" data-plain rows="3" aria-label="Claude's answer" placeholder="Paste Claude's answer" value=${S.aiText} onInput=${(e) => set({ aiText: e.target.value })}/><button class="main" disabled=${!text}>Keep it</button></form></li></ol>`;
+    <li><b>Paste the answer here</b><form class="stack" onSubmit=${save}><${MarkdownEditor} id="ai-text" data-plain rows="3" aria-label="Claude's answer" placeholder="Paste Claude's answer" value=${S.aiText} onInput=${(e) => set({ aiText: e.target.value })}/><button class="main" disabled=${!text}>Keep it</button></form></li></ol>`;
   return html`<div class="stack" id="claude"><${Name} i="chat">AI analysis<//>
     ${last ? html`<small>From ${on(last)}${last.by ? `, by ${last.by}` : ''}</small><div class=${long && !S.aiAll ? 'richbox short' : 'richbox'}><${Rich} text=${last.a}/></div>${long && html`<button class="link" onClick=${() => set({ aiAll: !S.aiAll })}>${S.aiAll ? 'Show less' : 'Read all of it'}</button>`}<small>Written by AI from what you logged, so it can be wrong. It's something to talk over with your care team.</small><div class="two"><button class="line" aria-expanded=${S.aiOld === 'new'} onClick=${() => set({ aiOld: S.aiOld === 'new' ? false : 'new' })}>New analysis</button><button class="line" onClick=${() => drop(last)}>Delete</button></div>${S.aiOld === 'new' && steps}` : html`<p>Themes from your sessions, how things look between them, and gentle suggestions. Run it right here with Gemini, or copy it into your own Claude app.</p>${steps}`}
     ${list.length > 1 && html`<div>${list.slice(1, 13).map((x) => html`<details key=${x.id}><summary>${on(x)}${x.by ? ` · ${x.by}` : ''}</summary><${Rich} text=${x.a}/><button class="link" onClick=${() => drop(x)}>Delete</button></details>`)}</div>`}</div>`;

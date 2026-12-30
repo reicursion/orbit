@@ -66,7 +66,7 @@ const sessionDay = (d) => L.say(d, { weekday: 'short', month: 'short', day: 'num
 // Sessions saved before steps had details hold them as separate lines, so they are paired here.
 const stepsOf = (s) => s.steps?.some((x) => x.t) ? s.steps : pairSteps(s.steps || []);
 const tickStep = (s, n) => Store.put('sessions', s.id, { steps: stepsOf(Store.data.sessions.get(s.id)).map((x, i) => i === n ? { ...x, done: !x.done } : x) });
-const Step = ({ s, n }) => { const x = stepsOf(s)[n]; return html`<div class=${'todo step1' + (x.done ? ' done' : '')}><button class="tick" role="checkbox" aria-checked=${!!x.done} aria-label=${x.n} onClick=${() => tickStep(s, n)}><i><${Icon} n="check" s="16"/></i></button><div class="item"><div><span>${x.n}</span>${x.t && html`<p>${x.t}</p>`}</div></div></div>`; };
+const Step = ({ s, n }) => { const x = stepsOf(s)[n]; return html`<div class=${'todo step1' + (x.done ? ' done' : '')}><button class="tick" role="checkbox" aria-checked=${!!x.done} aria-label=${x.n} onClick=${() => tickStep(s, n)}><i><${Icon} n="check" s="16"/></i></button><div class="item"><div><span><${Rich} text=${x.n} inline/></span>${x.t && html`<p><${Rich} text=${x.t} inline/></p>`}</div></div></div>`; };
 const newSession = () => mindSet({ edit: { paste: '', d: L.calDay(Date.now()), sum: '', ahead: '', steps: '' } });
 function NextSteps() {
   const s = sessions().find((x) => x.steps?.length);
@@ -83,7 +83,7 @@ function SessionList() {
   const peek = (s) => { const t = (q && body(s).find((x) => x.toLowerCase().includes(q))) || body(s)[0] || '', at = q ? Math.max(0, t.toLowerCase().indexOf(q) - 40) : 0; return (at ? '…' : '') + t.slice(at, at + 110).replace(/\s+/g, ' ') + (t.length > at + 110 ? '…' : ''); };
   return html`<div class="stack"><div class="between"><${Name} i="note">Sessions<//><button class="line" onClick=${newSession}><${Icon} n="plus" s="18"/>Session</button></div>
     ${all.length > 2 && html`<input id="find-session" type="search" aria-label="Search your sessions" placeholder="Search, sleep" value=${MH.q} onInput=${(e) => mindSet({ q: e.target.value })}/>`}
-    <div>${hit.map((s) => html`<button class="item" key=${s.id} onClick=${() => mindSet({ read: s.id })}><span>${sessionDay(s.d)}<small>${peek(s)}</small></span></button>`)}${!all.length ? html`<p>Paste a session summary from your consultation app and it stays here to look back on.</p>` : !hit.length && html`<p>Nothing matches that.</p>`}</div></div>`;
+    <div>${hit.map((s) => html`<button class="item" key=${s.id} onClick=${() => mindSet({ read: s.id })}><span>${sessionDay(s.d)}<small><${Rich} text=${peek(s)} inline/></small></span></button>`)}${!all.length ? html`<p>Paste a session summary from your consultation app and it stays here to look back on.</p>` : !hit.length && html`<p>Nothing matches that.</p>`}</div></div>`;
 }
 // Plain on purpose: how long it has been, with no word on whether that is long.
 function SinceSession() {
@@ -100,7 +100,7 @@ function SessionDialog() {
   if (!s) return null;
   const drop = () => { const { id, ...doc } = s; Store.remove('sessions', id); mindSet({ read: null }); toast('Deleted', () => { Store.put('sessions', id, doc); set({ toast: null }); }); };
   return html`<dialog class="roomy" ref=${ref} aria-label="Session" onClose=${() => mindSet({ read: null })}><div class="stack session"><h2>${sessionDay(s.d)}</h2>
-    ${s.sum && html`<div><b>Session summary</b><p>${s.sum}</p></div>`}${s.ahead && html`<div><b>Looking ahead</b><p>${s.ahead}</p></div>`}${s.steps?.length > 0 && html`<div><b>Next steps</b>${stepsOf(s).map((x, n) => html`<${Step} key=${n} s=${s} n=${n}/>`)}</div>`}
+    ${s.sum && html`<div><b>Session summary</b><${Rich} text=${s.sum}/></div>`}${s.ahead && html`<div><b>Looking ahead</b><${Rich} text=${s.ahead}/></div>`}${s.steps?.length > 0 && html`<div><b>Next steps</b>${stepsOf(s).map((x, n) => html`<${Step} key=${n} s=${s} n=${n}/>` )}</div>`}
     <button class="main" onClick=${() => ref.current.close()}>Close</button><div class="two"><button class="line" onClick=${() => mindSet({ read: null, edit: { id: s.id, d: s.d, sum: s.sum || '', ahead: s.ahead || '', steps: stepsBox(stepsOf(s)) } })}>Edit</button><button class="line" onClick=${drop}>Delete</button></div></div></dialog>`;
 }
 function SessionForm() {
@@ -114,9 +114,9 @@ function SessionForm() {
     if (!e.sum.trim() && !e.ahead.trim() && !steps.length) return on({ bad: 'Paste the session, or fill in at least one box.' });
     Store.put('sessions', e.id || uid(), { d: e.d, sum: e.sum.trim(), ahead: e.ahead.trim(), steps, ...(old ? {} : { t: Date.now() }) }); mindSet({ edit: null });
   };
-  const area = (k, t, r) => html`<div><label for=${'ses-' + k}><b>${t}</b></label><textarea id=${'ses-' + k} rows=${r} value=${e[k]} onInput=${(v) => on({ [k]: v.target.value })}/></div>`;
+  const area = (k, t, r) => html`<div><label for=${'ses-' + k}><b>${t}</b></label><${MarkdownEditor} id=${'ses-' + k} rows=${r} value=${e[k]} onInput=${(v) => on({ [k]: v.target.value })}/></div>`;
   return html`<dialog class="roomy" ref=${ref} aria-label=${e.id ? 'Edit session' : 'New session'} onClose=${() => mindSet({ edit: null })}><form class="stack" onSubmit=${save}>
-    ${!e.id && html`<div><label for="ses-paste"><b>Paste the whole session</b></label><textarea id="ses-paste" data-plain rows="3" placeholder="Date, Session summary, Looking ahead, Next steps" value=${e.paste} onInput=${(v) => paste(v.target.value)}/><small role="status">${e.split ? `Sorted into the boxes below. Check them${e.noDate ? ', and pick the date, because I couldn\'t find it' : ''}.` : e.paste.trim() ? "I couldn't find the headings, so fill in the boxes yourself." : 'Orbit sorts it into the boxes below.'}</small></div>`}
+    ${!e.id && html`<div><label for="ses-paste"><b>Paste the whole session</b></label><${MarkdownEditor} id="ses-paste" data-plain rows="3" placeholder="Date, Session summary, Looking ahead, Next steps" value=${e.paste} onInput=${(v) => paste(v.target.value)}/><small role="status">${e.split ? `Sorted into the boxes below. Check them${e.noDate ? ', and pick the date, because I couldn\'t find it' : ''}.` : e.paste.trim() ? "I couldn't find the headings, so fill in the boxes yourself." : 'Orbit sorts it into the boxes below.'}</small></div>`}
     <label class="between"><b>Date</b><input id="ses-d" class="date" type="date" value=${e.d} onInput=${(v) => on({ d: v.target.value, noDate: false })}/></label>
     ${area('sum', 'Session summary', 5)}${area('ahead', 'Looking ahead', 3)}${area('steps', 'Next steps', 5)}<small>One per line. To add details, write them under the step and leave an empty line before the next one.</small>
     ${e.bad && html`<p role="alert">${e.bad}</p>`}<button class="main">Save</button><button type="button" class="line" onClick=${() => ref.current.close()}>Cancel</button></form></dialog>`;

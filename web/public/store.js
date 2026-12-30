@@ -111,7 +111,7 @@
       auth = app.auth(); db = app.firestore();
       // On iPhones Firebase otherwise waits for Google's pop-up sign-in file on every start. Orbit only uses email and password.
       auth._delegate._popupRedirectResolver = null;
-      if (local) { auth.useEmulator('http://localhost:9099', { disableWarnings: true }); db.useEmulator('localhost', 8080); }
+      if (local) { auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); db.useEmulator('127.0.0.1', 8080); }
       // iPhone storage can occasionally freeze. If it does, open once without the offline copy instead of waiting forever.
       Store.stage = 'device storage';
       const plain = flag('plain'); flag('plain', null);

@@ -77,7 +77,13 @@ function Auto({ value, save, check, area, onEnter, ...rest }) {
   };
   useEffect(() => () => commit(false), []);
   const props = { ...rest, value: draft ?? (value ?? ''), onBlur: () => commit(true), onInput: (e) => { latest.current.draft = e.target.value; setDraft(e.target.value); clearTimeout(timer.current); if (area) timer.current = setTimeout(() => commit(false), 900); } };
-  return area ? html`<textarea ...${props}/>` : html`<input ...${props} onKeyDown=${(e) => { if (e.key === 'Enter') onEnter ? onEnter(e.target) : e.target.blur(); }}/>`;
+  return area ? html`<${MarkdownEditor} ...${props}/>` : html`<input ...${props} onKeyDown=${(e) => { if (e.key === 'Enter') onEnter ? onEnter(e.target) : e.target.blur(); }}/>`;
+}
+function MarkdownEditor({ value, onInput, onBlur, ...props }) {
+  const [activeLine, setActiveLine] = useState(null), text = String(value ?? '').replace(/\r/g, ''), lines = text.split('\n');
+  const updateLine = (e) => setActiveLine(e.currentTarget.value.slice(0, e.currentTarget.selectionStart).split('\n').length - 1);
+  return html`<div class="markdown-editor"><div class="markdown-render" aria-hidden="true">${lines.map((line, i) => html`<span key=${i} class=${'md-line' + (i === activeLine ? ' active' : '')}>${i === activeLine ? line || '\u00a0' : line ? html`<${Rich} text=${line} inline/>` : '\u00a0'}</span>${i < lines.length - 1 && html`<br/>`}`)}</div>
+    <textarea ...${props} value=${value ?? ''} onInput=${(e) => { updateLine(e); onInput?.(e); }} onSelect=${updateLine} onKeyUp=${updateLine} onMouseUp=${updateLine} onFocus=${updateLine} onBlur=${(e) => { setActiveLine(null); onBlur?.(e); }}/></div>`;
 }
 
 function DayBar({ title, note, low, more, left }) {
@@ -213,7 +219,7 @@ function holdCard(k, el) { // keeps what you tapped in place while the card abov
 function Fold({ k, say, d, x, now, children }) {
   const shut = !!say && LEFT.hold !== k, name = FOLDNAME[k] || CARDS.today.list.find((c) => c[0] === k)[1], open = (e) => { const box = e.currentTarget.closest('.foldin'); e.stopPropagation(); holdCard(k, box); };
   const more = { adhd: ['Took ADHD meds', () => putDay(d, { adhd: [...(x.adhd || []), now ? Date.now() : 0] })], food: ['Add food', (e) => { open(e); setTimeout(() => document.getElementById('eat')?.focus({ preventScroll: true }), 30); }], spent: ['Add purchase', () => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })] }[k];
-  return html`<div class="foldin" data-card=${k} onClickCapture=${shut ? null : (e) => holdCard(k, e.currentTarget)} onKeyUp=${shut ? null : (e) => { if (e.key === 'Tab') holdCard(k, e.currentTarget); }}>${shut ? html`<div class="todo foldline"><button class="item" aria-expanded="false" onClick=${open}><${Name} i=${FOLDS[k]} h=${hue('meds', k)}>${name}<//><small>${k === 'levels' ? html`<span class="hush">${say}</span><span class="foldlevels" aria-hidden="true">${['en', 'fa', 'ir', 'ax'].map((l) => html`<span key=${l}><${Icon} n=${RATED[l]} s="16"/>${x[l]}</span>`)}</span>` : say}</small></button>${more && html`<button class="line" aria-label=${more[0]} title=${more[0]} onClick=${more[1]}><${Icon} n="plus"/></button>`}</div>` : children}</div>`;
+  return html`<div class="foldin" data-card=${k} onClickCapture=${shut ? null : (e) => holdCard(k, e.currentTarget)} onKeyUp=${shut ? null : (e) => { if (e.key === 'Tab') holdCard(k, e.currentTarget); }}>${shut ? html`<div class="todo foldline"><button class="item" aria-expanded="false" onClick=${open}><${Name} i=${FOLDS[k]} h=${hue('meds', k)}>${name}<//><small>${k === 'levels' ? html`<span class="hush">${say}</span><span class="foldlevels" aria-hidden="true">${['en', 'fa', 'ir', 'ax'].map((l) => html`<span key=${l}><${Icon} n=${RATED[l]} s="16"/>${x[l]}</span>`)}</span>` : k === 'journal' ? html`<${Rich} text=${say} inline/>` : say}</small></button>${more && html`<button class="line" aria-label=${more[0]} title=${more[0]} onClick=${more[1]}><${Icon} n="plus"/></button>`}</div>` : children}</div>`;
 }
 // Opening a past day from a chart, scrolled to what you tapped, and the way back to where you were.
 const SPOT = { sleep: '#sleep-h', mood: '[aria-label="Mood"]', en: '[aria-label="Energy"]', fa: '[aria-label="Fatigue"]', ir: '[aria-label="Irritability"]', ax: '[aria-label="Anxiety"]', meds: '[aria-label="Daily meds"]', spending: '[aria-label="Spending"]', weight: '#weight', smoke: '#smoke', period: '#period', habits: '#habits', life: '#life-day' };
@@ -540,15 +546,16 @@ function report() {
 
 const GROUPS = [['todo', 'To do', 'todo'], ['buy', 'To buy', 'buy'], ['where', 'Where things are', 'pin'], ['idea', 'Ideas', 'idea'], ['ask', 'Ask my psychiatrist', 'ask'], ['note', 'Notes', 'note']];
 const groupOf = (k) => GROUPS.find((g) => g[0] === k);
+const showBucketNotes = () => Store.data.prefs.get('main')?.showBucketNotes !== false;
 // "Tomorrow" counts from the day it was written, or last reworded.
 const sortNote = (n) => Sorter.note(n, L.appDay(n.b || n.t, rollover()));
 const sorted = (n) => ({ ...n, is: sortNote(n) });
 const dueText = (is) => { const t = today(); return !is.due ? '' : (is.due === t ? 'Today' : is.due === L.addDays(t, 1) ? 'Tomorrow' : (is.due < t ? 'From ' : '') + L.say(is.due, { weekday: 'short', month: 'short', day: 'numeric' })) + (is.time ? ', ' + is.time : ''); };
 const tickNote = (n) => { const done = n.is.done ? null : Date.now(); Store.put('notes', n.id, { done }); if (done) toast('Done', () => { Store.put('notes', n.id, { done: null }); set({ toast: null }); }); };
-const noteEdit = ({ is, ...doc }) => ({ col: 'notes', ...doc, g: is.kind, was: is.kind, due: is.due || '', wasDue: is.due || '', old: doc.n, st: doc.st || '', wasSt: doc.st || '' });
+const noteEdit = ({ is, ...doc }) => ({ col: 'notes', ...doc, g: is.kind, was: is.kind, due: is.due || '', wasDue: is.due || '', old: doc.n, st: doc.st || '', wasSt: doc.st || '', detail: doc.detail || '', wasDetail: doc.detail || '' });
 function Note(n) {
   const { is } = n, act = ['todo', 'buy', 'ask'].includes(is.kind), open = () => set({ edit: noteEdit(n) });
-  const row = html`<button class="item" onClick=${open}><span>${n.n}${act && (is.due || is.urgent) ? html`<small class=${is.done ? '' : 'due'}>${[is.urgent && 'Urgent', dueText(is)].filter(Boolean).join(', ')}</small>` : html`<small>${L.when(n.t, today(), rollover())}</small>`}${n.st && !is.done && html`<small>First step: ${n.st}</small>`}</span></button>`;
+  const row = html`<button class="item" onClick=${open}><span><${Rich} text=${n.n} inline/>${act && (is.due || is.urgent) ? html`<small class=${is.done ? '' : 'due'}>${[is.urgent && 'Urgent', dueText(is)].filter(Boolean).join(', ')}</small>` : html`<small>${L.when(n.t, today(), rollover())}</small>`}${n.st && !is.done && html`<small>First step: ${n.st}</small>`}${showBucketNotes() && n.detail && html`<small class="bucket-detail"><${Rich} text=${n.detail} inline/></small>`}</span></button>`;
   return act ? html`<div class=${'todo' + (is.done ? ' done' : '')} key=${n.id}><button class="tick" role="checkbox" aria-checked=${is.done} aria-label=${n.n} onClick=${() => tickNote(n)}><i><${Icon} n="check" s="16"/></i></button>${row}</div>` : html`<div key=${n.id}>${row}</div>`;
 }
 // What is due by today, in Urgent.
@@ -560,10 +567,10 @@ function Due({ t }) {
 const BUCKETVIEWS = ['Bucket', 'Checklists', 'Dates'];
 function CaughtTab() { return html`<header><div class="between"><h1>Bucket</h1><${Arrange} tab="caught"/></div>${viewsOn(BUCKETVIEWS).length > 1 && html`<div class="views5"><${Pick} top icons label="Bucket view" clear=${false} opts=${viewsOn(BUCKETVIEWS)} value=${S.cv} onPick=${(cv) => set({ cv })}/></div>`}${S.cv === 'Bucket' && html`<p>Sorted for you. Tap anything to move it or change it.</p>`}</header><div class="cols one">${S.cv === 'Checklists' ? html`<${Checklists}/>` : S.cv === 'Dates' ? html`<${DatesPage}/>` : html`<${Caught} all/>`}</div>`; }
 function Caught({ all: every }) {
-  const q = S.q.trim().toLowerCase(), now = today(), all = rows('notes').sort(byTime).map(sorted), hit = all.filter((n) => n.n.toLowerCase().includes(q));
+  const q = S.q.trim().toLowerCase(), now = today(), all = rows('notes').sort(byTime).map(sorted), hit = all.filter((n) => n.n.toLowerCase().includes(q) || n.detail?.toLowerCase().includes(q));
   const done = hit.filter((n) => n.is.done).sort((a, b) => b.done - a.done), shown = GROUPS.filter((g) => q || every || g[0] !== 'ask').map(([k, t, i]) => ({ k, t, i, list: hit.filter((n) => n.is.kind === k && !n.is.done && (q || every || !(n.is.due && n.is.due <= now))) })).filter((g) => g.list.length);
   shown.forEach((g) => { if (g.k === 'todo' || g.k === 'buy') g.list.sort((a, b) => Sorter.order({ ...a.is, t: a.t }, { ...b.is, t: b.t })); });
-  return html`<section id="notes">${!every && html`<div><h2>Bucket</h2><p>Sorted for you. Tap anything to move it or change it.</p></div>`}<input id="search" type="search" aria-label="Search your Bucket" placeholder="Search, keys" value=${S.q} onInput=${(e) => set({ q: e.target.value })}/>
+  return html`<section id="notes">${!every && html`<div><h2>Bucket</h2><p>Sorted for you. Tap anything to move it or change it.</p></div>`}<div class="bucket-search"><input id="search" type="search" aria-label="Search your Bucket" placeholder="Search, keys" value=${S.q} onInput=${(e) => set({ q: e.target.value })}/>${every && html`<label class="check1" title="Show note contents"><input id="bucket-note-contents" type="checkbox" role="switch" aria-label="Show note contents" checked=${showBucketNotes()} onChange=${(e) => Store.put('prefs', 'main', { showBucketNotes: e.target.checked, t: Date.now() })}/><span>Notes</span></label>`}</div>
     ${shown.map((g) => html`<div class="group" key=${g.k} data-group=${g.k}><h3 class=${hue('bucket', g.k).trim() || null}><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.list.length}</small></h3>${g.k === 'todo' && !q && html`<${PickOne}/>`}${g.list.slice(0, 200).map(Note)}</div>`)}
     ${done.length > 0 && html`<div class="group" data-group="done"><button class="line full" aria-expanded=${S.moreDone} onClick=${() => set({ moreDone: !S.moreDone })}><${Icon} n="check" s="18"/>${S.moreDone ? 'Hide done' : 'Show done, ' + done.length}</button>${S.moreDone && done.slice(0, 100).map(Note)}</div>`}
     ${!hit.length && html`<p>${all.length ? 'Nothing matches that.' : 'Type a thought in the “Catch it” box and it lands here, already sorted. Try “call mom tomorrow” or “buy shampoo”.'}</p>`}</section>`;
@@ -588,13 +595,15 @@ function Editor() {
       if (x.g !== x.was) patch.g = x.g;
       if (x.due !== x.wasDue) patch.du = x.due;
       if (x.st.trim() !== x.wasSt) patch.st = x.st.trim() || null;
+      if (x.detail.trim() !== x.wasDetail) patch.detail = x.detail.trim() || null;
     }
     Store.put(e.col, e.id, patch); set({ edit: null });
     return n;
   };
   const original = () => { const x = Store.data[e.col].get(e.id); return x ? { id: e.id, ...x } : null; };
   return html`<dialog ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class="stack" onSubmit=${save}>
-    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>In your Bucket</b></label><textarea id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
+    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
+      ${e.col === 'notes' && html`<label for="edit-notes"><b>Notes</b></label><${MarkdownEditor} id="edit-notes" rows="3" value=${e.detail} onInput=${(ev) => set({ edit: { ...e, detail: ev.target.value } })}/>`}
       ${e.col === 'notes' && html`<div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:3">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
         ${(e.g === 'todo' || e.g === 'buy') && html`<label class="between"><span>Due</span><input id="edit-due" class="date" type="date" value=${e.due} onInput=${(ev) => set({ edit: { ...e, due: ev.target.value } })}/></label>`}
         ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}`}`}
@@ -622,7 +631,20 @@ function App() {
   ${S.edit && html`<${S.edit.col === 'foods' ? FoodDialog : Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
 }
 let queued = false;
-function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); pushSplits(); }); }
+function fitTextarea(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+function fitTextareas() { document.querySelectorAll('textarea').forEach(fitTextarea); }
+addEventListener('input', (e) => { if (e.target instanceof HTMLTextAreaElement) fitTextarea(e.target); });
+function markdownShortcut(e) {
+  const el = e.target, key = e.key.toLowerCase(), marker = key === 'b' ? '**' : key === 'i' ? '*' : null;
+  if (!(el instanceof HTMLTextAreaElement) || el.hasAttribute('data-no-markdown') || !(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || !marker) return;
+  e.preventDefault();
+  const start = el.selectionStart, end = el.selectionEnd, selected = el.value.slice(start, end), wrapped = selected.startsWith(marker) && selected.endsWith(marker) && selected.length >= marker.length * 2, value = wrapped ? selected.slice(marker.length, -marker.length) : marker + selected + marker;
+  el.setRangeText(value, start, end, 'select');
+  el.setSelectionRange(start + (wrapped ? 0 : marker.length), start + (wrapped ? value.length : marker.length + selected.length));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+addEventListener('keydown', markdownShortcut);
+function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fitTextareas(); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); pushSplits(); }); }
 
 document.getElementById('app').textContent = ''; // the plain "Opening…" that shows until this file runs
 Link.start(draw); Store.start(draw); draw();
