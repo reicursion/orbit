@@ -6,8 +6,6 @@ const nav=async(n,q=p)=>{if(await q.isVisible('.tabset'))await q.click('[aria-la
 
 // Plans
 await p.fill('#plan','Finish the case study');await p.press('#plan','Enter');await p.fill('#plan','Buy a noteboook');await p.press('#plan','Enter');await p.fill('#plan','Oops');await p.press('#plan','Enter');await p.click('[aria-label="Remove Oops"]');await p.click('#tomorrow >> text=Buy a noteboook');await p.fill('[aria-label="Change this plan"]','Buy a notebook');await p.press('[aria-label="Change this plan"]','Enter');await p.waitForSelector('#tomorrow >> text="Buy a notebook"');A(!await p.isVisible('#plans'));A.equal(await p.locator('#tomorrow .todo').count(),2);await p.locator('#tomorrow').scrollIntoViewIfNeeded();await shot(1);await fits('plans');
-// Spending words
-await p.click('[aria-label="Spending"] >> [aria-label="More"]');await p.waitForFunction(()=>Store.data.days.get(today()).sp==='More');
 await p.clock.setSystemTime(new Date('2026-12-29T08:30:00+08:00'));await p.evaluate(()=>draw());await p.waitForTimeout(100);A(!await p.isVisible('#plans'));A((await p.textContent('#tomorrow')).includes('Tuesday'));
 await p.clock.setSystemTime(new Date('2026-12-29T11:30:00+08:00'));await p.evaluate(()=>draw());await p.waitForSelector('#plans >> text=Finish the case study');A.equal(await p.locator('#tomorrow .todo').count(),0);await p.click('#plans [aria-label="Buy a notebook"]');await p.waitForSelector('#plans .done >> text=Buy a notebook');await shot(2);
 await p.click('[aria-label="Move Finish the case study to tomorrow"]');await p.waitForSelector('#tomorrow >> text=Finish the case study');await p.click('.toast >> text=Undo');await p.waitForSelector('#plans >> text=Finish the case study');

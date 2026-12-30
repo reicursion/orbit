@@ -153,12 +153,12 @@ What's happening now is at the top. The rest is under three headings: **Body**, 
 - **What I ate** and **Spent today.**
 - **Mood**, from -4 to +4. Tap one number for the whole day, or a second number if your mood changed.
 - **Energy, fatigue, irritability and anxiety**, each from 0 to 5. The help button on each scale explains the numbers.
-- **Spending level**, compared with a normal day for you.
+- **Spending** compares the day with the median of the previous 30 calendar days, including no-purchase days as zero. Within 20% counts as usual.
 - **Workout:** weights, cardio, dance or yoga.
 - **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
 - **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
 - **Period:** tap <kbd>Spotting</kbd>, <kbd>Light</kbd>, <kbd>Medium</kbd> or <kbd>Heavy</kbd>, and any symptoms. Leave it alone on other days, or hide it. More under [Health](#period).
-- **Anything to remember:** a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
+- Under **Day**, **Anything to remember** is a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
 
 **Handy things**
 
@@ -388,12 +388,11 @@ A place for your appointments.
 
 ## Look back <img src="docs/readme/icon-back.svg" width="26" alt="">
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days in charts and Analysis with the Ask Orbit chat button, with made-up entries"></picture></p>
 
-- **Days:** the last 14 days in charts, each in its own color. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
+- **Days:** the last 14 days in charts, each in its own color. Use the weekday/date strip at the top or tap a box to open a day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
-- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>.
-- **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
+- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>. Press <kbd>Ask Orbit</kbd> at the lower right to ask for counts and averages from your log.
 
 If you log your period, a line under a day marks it on the charts.
 
@@ -410,11 +409,12 @@ Everything from the Catch it box lands in **Bucket**, already sorted: **To do**,
 
 ### Writing and formatting
 
-1. Type Markdown in any multiline text box: `**bold**`, `*italic*`, `- list items`, `1. numbered items` or `# headings`. It formats inline as you type; the Markdown markers show on the line you're editing.
+1. Type Markdown in any multiline text box: `**bold**`, `*italic*`, `~~strikethrough~~`, `==highlight==`, `- list items`, `- [ ] tasks`, `> quotes`, fenced code or `# headings`. Headings use `#` through `######`. Formatting appears inline; markers show on the line you're editing.
 2. Select text and press <kbd>Ctrl+B</kbd> or <kbd>Cmd+B</kbd> for bold, and <kbd>Ctrl+I</kbd> or <kbd>Cmd+I</kbd> for italic. With no selection, Orbit puts the Markdown markers at the cursor.
-3. In **Bucket**, use the **Notes** switch beside Search to show or hide saved note text under every item.
+3. In **Bucket**, use the **Notes** switch to show or hide saved note text under every item.
 
 - Tap a Bucket item to move it, change it, give it a date or add notes.
+- On phones and touch-first devices, the edit form stays in one column, with Notes directly below the item title; wider desktop screens place Notes beside the other fields.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
 
 - **Can't decide?** Press <kbd>Pick one for me</kbd>. Orbit picks a to-do, a plan or a task that's due soon, starting with what's due. <kbd>Another one</kbd> picks again.

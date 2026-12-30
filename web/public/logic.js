@@ -57,16 +57,23 @@
   const number = (s) => { const t = String(s).replace(/[₱,\s]/g, ''); return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Math.round(parseFloat(t) * 100) / 100 : NaN; };
   const middle = (v) => { const a = [...v].sort((x, y) => x - y), n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; };
   const has = (v) => v !== null && v !== undefined;
+  function spendingComparison(today, purchases) {
+    const byDay = new Map();
+    for (const p of purchases) if (p.d && Number.isFinite(p.a)) byDay.set(p.d, (byDay.get(p.d) || 0) + p.a);
+    const current = byDay.get(today) || 0, typical = middle([...Array(30)].map((_, n) => byDay.get(addDays(today, -n - 1)) || 0));
+    return { current, typical, level: current < typical * 0.8 ? 'Less' : current > typical * 1.2 ? 'More' : 'Usual' };
+  }
 
   // Compares the latest three days in a row with the four weeks before them.
-  function patterns(days, today) {
+  function patterns(days, today, spending = {}) {
     const three = (key) => {
-      const last = [today, addDays(today, -1)].find((d) => has(days[d]?.[key]));
+      const value = (d) => key === 'sp' && has(spending[d]) ? spending[d] : days[d]?.[key];
+      const last = [today, addDays(today, -1)].find((d) => has(value(d)));
       if (!last) return null;
-      const got = [0, 1, 2].map((n) => days[addDays(last, -n)]?.[key]);
+      const got = [0, 1, 2].map((n) => value(addDays(last, -n)));
       if (!got.every(has)) return null;
       const before = [];
-      for (let n = 3; n < 31; n++) { const v = days[addDays(last, -n)]?.[key]; if (has(v)) before.push(v); }
+      for (let n = 3; n < 31; n++) { const v = value(addDays(last, -n)); if (has(v)) before.push(v); }
       return { got, before, last };
     };
     const found = [], sl = three('sleep'), ir = three('ir'), sp = three('sp');
@@ -100,6 +107,6 @@
   const moodUp = (v) => has(v) ? Math.sign(v) * [0, 1, 3, 4][Math.abs(v)] || 0 : v, levelUp = (v) => has(v) ? [0, 2, 3, 5][v] : v;
   const today5 = (x) => { if (!x) return x; const out = { ...x }; for (const k in SCALES) if (SCALES[k] in x) out[k] = x[SCALES[k]]; else if (k in x) out[k] = (k === 'hi' || k === 'lo' ? moodUp : levelUp)(x[k]); return out; };
   const keep5 = (patch) => Object.fromEntries(Object.entries(patch).map(([k, v]) => [SCALES[k] || k, v]));
-  const api = { setWeek, wday, weekNames, today5, keep5, dayIn, tm, setTwelve, twelve: () => twelve, tell: (ts, z, brief) => tm(hm(ts, z), brief), hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, patterns };
+  const api = { setWeek, wday, weekNames, today5, keep5, dayIn, tm, setTwelve, twelve: () => twelve, tell: (ts, z, brief) => tm(hm(ts, z), brief), hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, spendingComparison, patterns };
   if (typeof module !== 'undefined') module.exports = api; else root.L = api;
 })(typeof window !== 'undefined' ? window : globalThis);

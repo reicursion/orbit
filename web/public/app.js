@@ -19,7 +19,7 @@ const otherZones = (Intl.supportedValuesOf?.('timeZone') || []).filter((z) => !Z
 const awayClock = () => { const o = { hour: 'numeric', minute: '2-digit', day: 'numeric' }, n = Date.now(), read = (z) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: z }).format(n); return read(clockZone()) !== read(zone()); };
 const today = () => L.appDay(Date.now(), rollover());
 const viewDay = () => S.day && S.day < today() ? S.day : today();
-const reach = () => { if (S.day) { Store.need('days'); Store.need('foods'); } if (S.back) Store.need('days'); if (S.tab === 'health' && (S.hv !== 'Food' || S.fw || S.fs || S.eatD || S.fq || S.fmore > 10)) { Store.need('foods'); Store.need('days'); } if (S.tab === 'settings' || ['money', 'back', 'mind'].includes(S.arrange)) ['days', 'foods', 'spends', 'studies'].forEach(Store.need); if (S.tab === 'health' && S.hv === 'Mental' && Store.data.sessions.size) Store.need('spends'); if (S.off || S.more > 10 || S.mv === 'Plan') { Store.need('spends'); Store.need('bills'); } if (S.q || S.urgent || S.tab === 'caught') Store.need('notes'); if (S.tab === 'study' && ST.view !== 'Timer') { Store.need('studies'); Store.need('days'); } if (S.tab === 'back' && S.view !== 'Days') ['days', 'foods', 'spends', 'studies'].forEach(Store.need); };
+const reach = () => { if (S.day) { Store.need('days'); Store.need('foods'); } if (S.back) Store.need('days'); if (S.tab === 'health' && (S.hv !== 'Food' || S.fw || S.fs || S.eatD || S.fq || S.fmore > 10)) { Store.need('foods'); Store.need('days'); } if (S.tab === 'settings' || ['money', 'back', 'mind'].includes(S.arrange)) ['days', 'foods', 'spends', 'studies'].forEach(Store.need); if (S.tab === 'health' && S.hv === 'Mental' && Store.data.sessions.size) Store.need('spends'); if (S.off || S.more > 10 || S.mv === 'Plan') { Store.need('spends'); Store.need('bills'); } if (S.q || S.urgent || S.tab === 'caught') Store.need('notes'); if (S.tab === 'study' && ST.view !== 'Timer') { Store.need('studies'); Store.need('days'); } if (S.tab === 'back') Store.need('spends'); if (S.tab === 'back' && S.view !== 'Days') ['days', 'foods', 'studies'].forEach(Store.need); };
 const daysObj = () => Object.fromEntries([...Store.data.days].map(([d, x]) => [d, L.today5(x)]));
 // SeaBank is MariBank now. What was saved under the old name shows under the new one.
 // Buys that were waiting a day, before that feature was removed, are things to buy in the Bucket.
@@ -80,10 +80,13 @@ function Auto({ value, save, check, area, onEnter, ...rest }) {
   return area ? html`<${MarkdownEditor} ...${props}/>` : html`<input ...${props} onKeyDown=${(e) => { if (e.key === 'Enter') onEnter ? onEnter(e.target) : e.target.blur(); }}/>`;
 }
 function MarkdownEditor({ value, onInput, onBlur, ...props }) {
-  const [activeLine, setActiveLine] = useState(null), text = String(value ?? '').replace(/\r/g, ''), lines = text.split('\n');
-  const updateLine = (e) => setActiveLine(e.currentTarget.value.slice(0, e.currentTarget.selectionStart).split('\n').length - 1);
-  return html`<div class="markdown-editor"><div class="markdown-render" aria-hidden="true">${lines.map((line, i) => html`<span key=${i} class=${'md-line' + (i === activeLine ? ' active' : '')}>${i === activeLine ? line || '\u00a0' : line ? html`<${Rich} text=${line} inline/>` : '\u00a0'}</span>${i < lines.length - 1 && html`<br/>`}`)}</div>
-    <textarea ...${props} value=${value ?? ''} onInput=${(e) => { updateLine(e); onInput?.(e); }} onSelect=${updateLine} onKeyUp=${updateLine} onMouseUp=${updateLine} onFocus=${updateLine} onBlur=${(e) => { setActiveLine(null); onBlur?.(e); }}/></div>`;
+  const [active, setActive] = useState(null), text = String(value ?? '').replace(/\r/g, ''), sourceLines = text.split('\n'), lines = MarkdownCore.previewLines(text);
+  const updateLines = (e) => {
+    const el = e.currentTarget, start = Math.min(el.selectionStart, el.selectionEnd), end = Math.max(el.selectionStart, el.selectionEnd);
+    setActive({ start: el.value.slice(0, start).split('\n').length - 1, end: el.value.slice(0, end).split('\n').length - 1 });
+  };
+  return html`<div class="markdown-editor"><div class="markdown-render" aria-hidden="true">${lines.map((line, i) => { const raw = sourceLines[i] || '\u00a0', editing = active && i >= active.start && i <= active.end; return html`<span key=${i} class=${`md-line${editing ? ' active' : ''}`}><span class="md-measure">${raw}</span><span class="md-content">${editing ? raw : previewLine(line)}</span></span>`; })}</div>
+    <textarea ...${props} value=${value ?? ''} onInput=${(e) => { updateLines(e); onInput?.(e); }} onSelect=${updateLines} onKeyUp=${updateLines} onMouseUp=${updateLines} onFocus=${updateLines} onBlur=${(e) => { setActive(null); onBlur?.(e); }}/></div>`;
 }
 
 function DayBar({ title, note, low, more, left }) {
@@ -153,7 +156,7 @@ function AtomeDue() {
 // Whether everything on Today is filled in. Only what you'd log every day counts, and nothing you hid.
 function allFilled() {
   const d = today(), x = L.today5(Store.data.days.get(d)) || {}, off = cardsOff('today'), has = (...k) => k.every((n) => L.has(x[n]));
-  const daily = { sleep: () => has('sleep'), meds: () => has('meds'), mood: () => has('hi', 'lo'), ...(x.low ? {} : { vit: () => has('vit'), food: () => rows('foods').some((f) => f.d === d && !f.dk), levels: () => has('en', 'fa', 'ir', 'ax'), spending: () => has('sp') }) };
+  const daily = { sleep: () => has('sleep'), meds: () => has('meds'), mood: () => has('hi', 'lo'), ...(x.low ? {} : { vit: () => has('vit'), food: () => rows('foods').some((f) => f.d === d && !f.dk), levels: () => has('en', 'fa', 'ir', 'ax') }) };
   const shown = Object.keys(daily).filter((k) => !off.has(k));
   return shown.length > 0 && shown.every((k) => daily[k]());
 }
@@ -167,14 +170,14 @@ function sayDone() {
 function Today() {
   const d = viewDay(), x = L.today5(Store.data.days.get(d)) || {}, now = d === today();
   const foods = rows('foods').filter((f) => f.d === d).sort((a, b) => a.t - b.t);
-  const w = L.week(today(), 0), wk = spent().filter((s) => L.inside(s.d, w)), b = L.bill(L.calDay(Date.now()), 0);
-  const bought = spent().filter((s) => s.d === d).sort(byTime);
+  const purchases = spent(), w = L.week(today(), 0), wk = purchases.filter((s) => L.inside(s.d, w)), b = L.bill(L.calDay(Date.now()), 0);
+  const bought = purchases.filter((s) => s.d === d).sort(byTime), spending = L.spendingComparison(d, purchases);
   const lowButton = html`<button class="lowkey" aria-pressed=${!!x.low} aria-label="Low-energy day" title=${x.low ? 'Show everything' : 'Low-energy day'} onClick=${() => putDay(d, { low: x.low ? null : true })}><${Icon} n="battery" s="20"/></button>`;
   const left = onlyLeft();
   const only = html`<label class="check1 leftbar" title="Only what's left"><input id="only-left" type="checkbox" role="switch" aria-label="Only what's left" checked=${left} onChange=${(e) => { LEFT.hold = null; Store.put('prefs', 'main', { left: e.target.checked || null, t: Date.now() }); }}/><${Icon} n="filter"/><span>Only what's left</span></label>`;
   const bar = html`<${DayBar} title=${now ? 'Today' : 'Past day'} left=${only} low=${html`${now && html`<${CalmButton}/>`}${lowButton}`} more=${html`<${Arrange} tab="today"/>`}/><${TodayDays} d=${d}/>`;
   if (LEFT.d !== d) Object.assign(LEFT, { d, hold: null });
-  const folded = foldText(d, x, foods, bought), fold = (k, card) => !left || !(k in FOLDS) || !card ? card : html`<${Fold} key=${k + d} k=${k} say=${folded[k]} d=${d} x=${x} now=${now}>${card}<//>`;
+  const folded = foldText(d, x, foods, bought, spending.level), fold = (k, card) => !left || !(k in FOLDS) || !card ? card : html`<${Fold} key=${k + d} k=${k} say=${folded[k]} d=${d} x=${x} now=${now}>${card}<//>`;
   if (x.low && S.full !== d) {
     const off = cardsOff('today');
     const due = now ? dueList(d).length + (atomeDue() ? 1 : 0) + lowMeds().length + openDue().filter((y) => dueDay(y) && daysLeft(dueDay(y)) <= 0).length : 0;
@@ -193,7 +196,7 @@ function Today() {
       <button class="line" aria-label="Add purchase" title="Add purchase" onClick=${() => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })}><${Icon} n="plus"/></button></div>
       ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat }}/>`)}</div>
     <button class="card wide greencard h-green" onClick=${() => { go('money'); set({ mv: 'Week' }); }}><small>Spent this week</small><strong>${L.peso(L.sum(wk))}</strong><small>${L.peso(L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b))))} on this Atome bill</small></button>`,
-    ...checkCards(d, x, now), horo: now && html`<${Horoscope} short/>`, tarot: now && html`<${Tarot}/>`,
+    ...checkCards(d, x, now, spending), horo: now && html`<${Horoscope} short/>`, tarot: now && html`<${Tarot}/>` ,
   };
   for (const k in cards) cards[k] = fold(k, cards[k]);
   return html`${bar}${now && cardsOff('today').has('brief') && resetDue() && html`<div class="cols one"><section><${ResetCard}/></section></div>`}<${Cards} tab="today" cards=${cards} second="check"/><${Saved} d=${d}/>`;
@@ -201,14 +204,15 @@ function Today() {
 // "Only what's left": a card with its answer folds to one line, once you've moved on to another one.
 const LEFT = { d: null, hold: null }, onlyLeft = () => !!Store.data.prefs.get('main')?.left;
 const FOLDS = { plans: 'todo', sleep: 'moon', meds: 'pill', vit: 'leaf', adhd: 'bolt', weight: 'scale', food: 'food', spent: 'wallet', mood: 'smile', levels: 'pulse', spending: 'wallet', workout: 'gym', habits: 'habit', smoke: 'cig', period: 'drop', journal: 'pencil' };
+const spendingWords = { Less: 'Lower than usual', Usual: 'About usual', More: 'Higher than usual' };
 const moodText = (x) => { const a = x.lo ?? x.hi, b = x.hi ?? x.lo; return a === b ? signed(a) : `${signed(Math.min(a, b))} to ${signed(Math.max(a, b))}`; };
-function foldText(d, x, foods, bought) { // what each filled card says, and nothing for one that still needs you
+function foldText(d, x, foods, bought, spending) { // what each filled card says, and nothing for one that still needs you
   const plans = plansOn(d), kc = eaten(foods), adhd = x.adhd || [], jr = x.jr?.trim();
   return {
     plans: plans.length && plans.every((p) => p.done) ? `${some(plans.length, 'plan')} done` : null, sleep: L.has(x.sleep) ? L.dur(x.sleep) : null, meds: x.meds, vit: x.vit,
     adhd: adhd.length ? `${some(adhd.length, 'dose')}${adhd.some(Boolean) ? ', ' + adhd.filter(Boolean).map(L.clock).join(', ') : ''}` : null, weight: L.has(x.wt) ? x.wt + ' kg' : null,
     food: foods.some((f) => !f.dk) ? [some(foods.filter((f) => !f.dk).length, 'food'), foods.some((f) => f.dk) && some(foods.filter((f) => f.dk).length, 'drink')].filter(Boolean).join(', ') + (kc ? `, ${kcal(kc)} kcal` : '') : null, spent: bought.length ? L.peso(L.sum(bought)) : null, mood: L.has(x.hi) || L.has(x.lo) ? moodText(x) : null,
-    levels: ['en', 'fa', 'ir', 'ax'].every((k) => L.has(x[k])) ? ['en', 'fa', 'ir', 'ax'].map((k) => `${GUIDE[k].t.toLowerCase()} ${x[k]}`).join(', ') : null, spending: x.sp, workout: workText(x, true) || null, habits: habits().length && !HB.edit && habits().every((h) => habitsOf(x).includes(h.i)) ? `${some(habits().length, 'habit')} done` : null, smoke: smokes(x) === null ? null : String(smokes(x)), period: [flowText(x), symptomText(x)].filter(Boolean).join(', ') || null, journal: jr ? (jr.length > 60 ? jr.slice(0, 60) + '…' : jr) : null,
+    levels: ['en', 'fa', 'ir', 'ax'].every((k) => L.has(x[k])) ? ['en', 'fa', 'ir', 'ax'].map((k) => `${GUIDE[k].t.toLowerCase()} ${x[k]}`).join(', ') : null, spending: spendingWords[spending], workout: workText(x, true) || null, habits: habits().length && !HB.edit && habits().every((h) => habitsOf(x).includes(h.i)) ? `${some(habits().length, 'habit')} done` : null, smoke: smokes(x) === null ? null : String(smokes(x)), period: [flowText(x), symptomText(x)].filter(Boolean).join(', ') || null, journal: jr ? (jr.length > 60 ? jr.slice(0, 60) + '…' : jr) : null,
   };
 }
 const FOLDNAME = { levels: 'Levels', spending: 'Spending level', spent: 'Spent', food: 'Food', plans: 'Plans', journal: 'Note' };
@@ -222,7 +226,7 @@ function Fold({ k, say, d, x, now, children }) {
   return html`<div class="foldin" data-card=${k} onClickCapture=${shut ? null : (e) => holdCard(k, e.currentTarget)} onKeyUp=${shut ? null : (e) => { if (e.key === 'Tab') holdCard(k, e.currentTarget); }}>${shut ? html`<div class="todo foldline"><button class="item" aria-expanded="false" onClick=${open}><${Name} i=${FOLDS[k]} h=${hue('meds', k)}>${name}<//><small>${k === 'levels' ? html`<span class="hush">${say}</span><span class="foldlevels" aria-hidden="true">${['en', 'fa', 'ir', 'ax'].map((l) => html`<span key=${l}><${Icon} n=${RATED[l]} s="16"/>${x[l]}</span>`)}</span>` : k === 'journal' ? html`<${Rich} text=${say} inline/>` : say}</small></button>${more && html`<button class="line" aria-label=${more[0]} title=${more[0]} onClick=${more[1]}><${Icon} n="plus"/></button>`}</div>` : children}</div>`;
 }
 // Opening a past day from a chart, scrolled to what you tapped, and the way back to where you were.
-const SPOT = { sleep: '#sleep-h', mood: '[aria-label="Mood"]', en: '[aria-label="Energy"]', fa: '[aria-label="Fatigue"]', ir: '[aria-label="Irritability"]', ax: '[aria-label="Anxiety"]', meds: '[aria-label="Daily meds"]', spending: '[aria-label="Spending"]', weight: '#weight', smoke: '#smoke', period: '#period', habits: '#habits', life: '#life-day' };
+const SPOT = { sleep: '#sleep-h', mood: '[aria-label="Mood"]', en: '[aria-label="Energy"]', fa: '[aria-label="Fatigue"]', ir: '[aria-label="Irritability"]', ax: '[aria-label="Anxiety"]', meds: '[aria-label="Daily meds"]', spending: '#spending-comparison', weight: '#weight', smoke: '#smoke', period: '#period', habits: '#habits', life: '#life-day' };
 const CARDOF = { en: 'levels', fa: 'levels', ir: 'levels', ax: 'levels', life: 'journal' };
 const openDay = (d, spot) => {
   const main = document.getElementById('main'), from = S.tab === 'today' ? S.from : { tab: S.tab, name: { back: 'Look back', health: { Sleep: 'Sleep', Workouts: 'Workouts', Food: 'Food', Mental: 'Mental health' }[S.hv] }[S.tab] || TABS.find((t) => t[0] === S.tab)?.[1] || 'where you were', y: main.scrollTop, keep: { view: S.view, back: S.back, wr: S.wr, hv: S.hv, so: S.so, fw: S.fw } };
@@ -284,12 +288,13 @@ function Smoke({ d, x, now }) {
   return html`<div id="smoke"><div class="between"><div><${Name} i="cig">Cigarettes<//><small>${n === null ? 'Not logged' : n === 0 ? 'None' : last ? `Last at ${L.clock(last)}` : now ? 'Today' : 'That day'}</small></div>
     <div class="step"><button aria-label="Take one off" title="Take one off" disabled=${n === null} onClick=${() => put(n ? x.smk.slice(0, -1) : null)}><${Icon} n="minus"/></button><output aria-label="Cigarettes" role="status">${n ?? '–'}</output><button aria-label="Add a cigarette" title="Add one" onClick=${() => put([...(x.smk || []), now ? Date.now() : 0])}><${Icon} n="plus"/></button></div></div>${n === null && html`<button class="link quiet" onClick=${() => put([])}>None ${now ? 'today' : 'that day'}</button>`}</div>`;
 }
-function checkCards(d, x, now) {
+function checkCards(d, x, now, spending) {
   const scale = (k) => html`<div key=${k}><div class="line6"><span class="between"><span class="name"><${Rated} k=${k}/>${GUIDE[k].t}</span><${Help} k=${k}/></span><div class="pick levels" role="group" aria-label=${GUIDE[k].t} style="--n:6">${LEVELS.map((n) => html`<button type="button" key=${n} ...${level(k, n)} aria-pressed=${x[k] === n} onClick=${() => putDay(d, { [k]: x[k] === n ? null : n })}>${n}</button>`)}</div></div><${Means} k=${k} v=${x[k]}/></div>`;
+  const spendHelp = 'Median of the previous 30 calendar days, including days with no purchases. Usual means within 20%.';
   return {
     mood: html`<div><h2>${now ? 'How was your day?' : 'How was that day?'}</h2><p>Tap what fits. Skip anything you like.</p></div><${Moods} d=${d} x=${x}/>`,
     levels: html`${['en', 'fa', 'ir', 'ax'].map(scale)}`,
-    spending: html`<div><${Name} i="wallet">Spending<//><small>Compared with a normal day for you</small><${Pick} label="Spending" opts=${['Less', 'Usual', 'More']} value=${x.sp} onPick=${(v) => putDay(d, { sp: v })}/></div>`,
+    spending: html`<div><${Name} i="wallet">Spending<//><small>Compared with the previous 30 days</small><div id="spending-comparison" class="pick spending-auto" role="group" aria-label=${`Spending comparison: ${spendingWords[spending.level]}`} title=${spendHelp} style="--n:3">${['Less', 'Usual', 'More'].map((k) => html`<span key=${k} role="img" aria-label=${spendingWords[k]} aria-current=${spending.level === k ? 'true' : null} title=${spendingWords[k]}><${Icon} n=${ICON[k]}/></span>`)}</div><small>${L.peso(spending.current)} ${now ? 'today' : 'that day'} · median ${L.peso(spending.typical)}. Usual is within 20%.</small></div>`,
     workout: html`<div><${Name} i="gym">Workout<//><div class="pick work" role="group" aria-label="Workout" style="--n:4">${WORK.map(([k, t, i]) => html`<button key=${k} class=${hue('work', k).trim() || null} aria-pressed=${!!x[k]} onClick=${() => putDay(d, { [k]: x[k] ? null : true })}><${Icon} n=${i}/><span>${t}</span></button>`)}</div>
       <${Burned} d=${d} x=${x}/>${x.dance && html`<${DanceDetails} d=${d} x=${x}/>`}</div>`,
     habits: html`<${Habits} key=${d} d=${d} x=${x} now=${now}/>`, smoke: html`<${Smoke} d=${d} x=${x} now=${now}/>`, period: html`<${PeriodCard} d=${d} x=${x}/>`,
@@ -365,17 +370,18 @@ const Grid = ({ title, days, cls, k, i, part = 'icons', pk = i, children }) => h
 const Cell = ({ d, spot, say, cls = '', style, children }) => { const text = `${L.short(d)}: ${say || 'nothing logged'}`; return html`<button type="button" class=${`cell ${cls}${lifeMark(d)}${periodMark(d)}`} style=${style} title=${text} aria-label=${text + '. Open this day'} onClick=${() => openDay(d, spot)}>${children}</button>`; };
 // The longer you slept, the stronger the lavender.
 const sleepShade = (h) => `--v:${Math.round(Math.min(1, Math.max(0.12, (h - 2.5) / 6.5)) * 100)}%`;
-const Views = () => html`<div class="views5"><${Pick} top icons label="View" clear=${false} opts=${['Days', 'Week', 'Analysis', 'Ask']} value=${S.view === 'Recap' ? 'Week' : S.view} onPick=${(view) => set({ view, back: 0, wr: 0, msg: '' })}/></div>`;
+const Views = () => html`<div class="views5"><${Pick} top icons label="View" clear=${false} opts=${['Days', 'Week', 'Analysis']} value=${S.view === 'Recap' ? 'Week' : S.view === 'Ask' ? 'Days' : S.view} onPick=${(view) => set({ view, back: 0, wr: 0, msg: '' })}/></div>`;
 function Back() {
   if (S.view === 'Analysis') return html`<${Analysis}/>`;
   if (S.view === 'Week') return html`<${WeekReport}/>`;
   if (S.view === 'Recap') return html`<${Recap}/>`;
-  if (S.view === 'Ask') return html`<${AskOrbit}/>`;
-  const t = today(), end = L.addDays(t, S.back * 14), list = [...Array(14)].map((_, n) => L.addDays(end, n - 13)), D = daysObj(), get = (d) => D[d] || {};
-  const p = L.patterns(D, t), usual = p.usual, wts = list.map((d) => get(d).wt).filter(L.has), lo = Math.min(...wts), hi = Math.max(...wts);
-  const any = list.some((d) => D[d]), w = p.found, join = { sleep: `Sleep was at least an hour under your usual ${L.dur(usual)}`, irritability: 'Irritability was higher than your usual', spending: 'You marked spending as more than usual' };
+  const t = today(), end = L.addDays(t, S.back * 14), list = [...Array(14)].map((_, n) => L.addDays(end, n - 13)), D = daysObj(), get = (d) => D[d] || {}, purchases = spent();
+  const spendingDates = new Set([...list, ...[...Array(31)].map((_, n) => L.addDays(t, -n))]);
+  const spendingLevels = Object.fromEntries([...spendingDates].map((d) => [d, L.spendingComparison(d, purchases).level]));
+  const purchaseDays = new Set(purchases.map((p) => p.d)), p = L.patterns(D, t, spendingLevels), usual = p.usual, wts = list.map((d) => get(d).wt).filter(L.has), lo = Math.min(...wts), hi = Math.max(...wts);
+  const any = list.some((d) => D[d] || purchaseDays.has(d)), w = p.found, join = { sleep: `Sleep was at least an hour under your usual ${L.dur(usual)}`, irritability: 'Irritability was higher than your usual', spending: 'Spending was higher than the 30-day median' };
   const head = w[0] === 'sleep' ? 'Three shorter nights in a row' : w[0] === 'irritability' ? 'Irritability has been up' : 'Spending has been up';
-  return html`<header><${Views}/><div class="between"><h1>${S.back ? 'Earlier days' : 'Your last 14 days'}</h1><div class="arrows"><button id="pick-month" aria-label="Open a day on the month" title="Open a day on the month" aria-haspopup="dialog" onClick=${() => { Store.need('days'); set({ jump: Math.min(0, monthsTo(end)) }); }}><${Icon} n="cal"/></button><button aria-label="Earlier" title="Earlier" onClick=${() => set({ back: S.back - 1 })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!S.back} onClick=${() => set({ back: S.back + 1 })}><${Icon} n="right"/></button><${Arrange} tab="back"/></div></div><p>${L.short(list[0])} to ${L.short(end)}</p></header>
+  return html`<header><${Views}/><div class="between"><h1>${S.back ? 'Earlier days' : 'Your last 14 days'}</h1><div class="arrows"><button id="pick-month" aria-label="Open a day on the month" title="Open a day on the month" aria-haspopup="dialog" onClick=${() => { Store.need('days'); set({ jump: Math.min(0, monthsTo(end)) }); }}><${Icon} n="cal"/></button><button aria-label="Earlier" title="Earlier" onClick=${() => set({ back: S.back - 1 })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!S.back} onClick=${() => set({ back: S.back + 1 })}><${Icon} n="right"/></button><${Arrange} tab="back"/></div></div><p>${L.short(list[0])} to ${L.short(end)}</p><div class="todaydays"><${DayRow} at=${S.back ? null : t} end=${end} has=${new Set(list.filter((d) => D[d] || purchaseDays.has(d)))} what="has something logged" on=${openDay} label="Choose a day to open"/></div></header>
   ${!any ? html`<div class="cols one"><section><p>Nothing logged in these days yet. Your check-ins will fill this in.</p></section></div>` : html`<${Cards} tab="back" cards=${{
     life: html`<${LifeRow} days=${list}/>`,
     mood: html`<${Grid} k="mood" title="Mood, lowest to highest each day" days=${list} cls="moodg">${(d) => { const x = get(d), a = x.lo ?? x.hi, b = x.hi ?? x.lo; if (!L.has(a)) return html`<${Cell} key=${d} d=${d} spot="mood"/>`; const l = Math.min(a, b), h = Math.max(a, b); return html`<${Cell} key=${d} d=${d} spot="mood" say=${'mood ' + (l === h ? signed(l) : `${signed(l)} to ${signed(h)}`)}><u style=${`top:${50 - h * 10 - 6}px;height:${12 + (h - l) * 10}px;background:linear-gradient(to top,var(--m${l + 4}),var(--m${h + 4}))`}></u><//>`; }}<//>`,
@@ -383,14 +389,13 @@ function Back() {
     ${list.some((d) => get(d).slk === 'Estimate' && L.has(get(d).sleep)) && html`<small>A dashed outline means the sleep was an estimate.</small>`}`,
     ...Object.fromEntries([['energy', 'en'], ['fatigue', 'fa'], ['ir', 'ir'], ['anxiety', 'ax']].map(([card, k]) => [card, html`<${Grid} k=${k} title=${GUIDE[k].t + ', 0 to 5'} days=${list} cls="cells">${(d) => { const v = get(d)[k]; return html`<${Cell} key=${d} d=${d} spot=${k} say=${L.has(v) && `${GUIDE[k].t.toLowerCase()} ${v}`} ...${L.has(v) ? { cls: level(k, v).class, style: level(k, v).style } : {}}>${v ?? ''}<//>`; }}<//>`])),
     meds: html`<${Grid} i="pill" part="meds" pk="meds" title="Daily meds" days=${list} cls="cells">${(d) => { const v = get(d).meds; return html`<${Cell} key=${d} d=${d} spot="meds" say=${v && 'daily meds ' + v.toLowerCase()} cls=${v ? 'on' + (v === 'Skipped' ? ' off' : '') : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
-    spending: html`<${Grid} i="wallet" title="Spending" days=${list} cls="cells">${(d) => { const v = get(d).sp; return html`<${Cell} key=${d} d=${d} spot="spending" say=${v && 'spending ' + v.toLowerCase()} cls=${v === 'More' ? 'hot' : v ? 'on' : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
+    spending: html`<${Grid} i="wallet" title="Spending compared with the previous 30 days" days=${list} cls="cells">${(d) => { const v = spendingLevels[d]; return html`<${Cell} key=${d} d=${d} spot="spending" say=${'spending ' + spendingWords[v].toLowerCase()} cls=${v === 'More' ? 'hot' : v === 'Less' ? 'off' : 'on'}><${Icon} n=${ICON[v]} s="14"/><//>`; }}<//>`,
     weight: wts.length > 0 && html`<${Grid} i="scale" title=${`Weight, ${lo === hi ? lo : lo + ' to ' + hi} kg`} days=${list} cls="weightg">${(d) => { const v = get(d).wt; return html`<${Cell} key=${d} d=${d} spot="weight" say=${L.has(v) && v + ' kg'}>${L.has(v) && html`<u style=${`top:${hi === lo ? 24 : 8 + (hi - v) / (hi - lo) * 34}px`}></u>`}<//>`; }}<//>`,
     habits: html`<${HabitGrids} days=${list} get=${get}/>`,
     smoke: list.some((d) => smokes(get(d)) !== null) && (() => { const most = Math.max(1, ...list.map((d) => smokes(get(d)) || 0)); return html`<${Grid} i="cig" title="Cigarettes each day" days=${list} cls="sleepg smokeg">${(d) => { const v = smokes(get(d)); return html`<${Cell} key=${d} d=${d} spot="smoke" say=${v !== null && some(v, 'cigarette')}>${v !== null && html`<u style=${`height:${20 + v / most * 72}px`}>${v}</u>`}<//>`; }}<//>`; })(),
     period: html`<${PeriodGrid} days=${list} get=${get}/>`,
     tip: html`${!S.back && html`<div class="tip">${w.length ? html`<b>${head}</b><p>${w.map((k) => join[k] + '. ').join('')}It may be worth a look with your care team.</p>` : p.ready ? html`<b>Close to your usual</b><p>No three-day change in sleep, irritability or spending. Your usual sleep is about ${L.dur(usual)}. How you feel matters more than this chart.</p>` : html`<b>Learning your usual</b><p>After about eight days of logging, this will point out when sleep, irritability or spending shifts for a few days.</p>`}</div>`}`,
-  }}/>`}
-  <div class="cols tail"><div><${Name} i="cal">Open a day<//><div class="grid dates">${list.map((d) => html`<button key=${d} aria-label=${'Open ' + L.short(d)} title=${'Open ' + L.short(d)} onClick=${() => openDay(d)}>${L.parse(d).getDate()}</button>`)}</div></div></div>`;
+  }}/>`}`;
 }
 const AVG = { sleep: L.dur, nextSleep: L.dur, spent: (v) => L.peso(Math.round(v)), mood: (v) => signed(Math.round(v * 10) / 10 || 0) }, avg = (k, v) => k === 'active' ? String(v) : (AVG[k] || ((n) => n.toFixed(1)))(v);
 function sumUp(facts, span) {
@@ -420,7 +425,12 @@ function Analysis() {
     <div><${Name} i="gym">Workouts<//>${work.days ? html`<p>${work.days} ${work.days === 1 ? 'day' : 'days'}${span > 7 ? `, about ${(work.days / work.week).toFixed(1)} a week` : ''}.</p>${work.kinds.length > 0 && html`<${Tags} list=${work.kinds.map((k) => [k.name, k.n])}/>`}` : html`<p>None logged in this period.</p>`}</div>
     <div><${Name} i="note">What you wrote about<//>${journal.top.length ? html`<p>Words that came up on more than one day.</p><${Tags} list=${journal.top}/>` : html`<p>${journal.n ? 'No repeated words yet.' : 'Nothing written in this period.'}</p>`}</div>
     <${GeminiLookBack} span=${span}/>
-  </section></div>`;
+  </section></div><${AskWidget}/>`;
+}
+function AskWidget() {
+  const [open, setOpen] = useState(false), input = useRef(null);
+  useEffect(() => { if (open) input.current?.focus(); }, [open]);
+  return html`<div class="ask-widget">${open && html`<section class="ask-panel" role="dialog" aria-labelledby="ask-panel-title"><div class="ask-panel-head"><b id="ask-panel-title">Ask Orbit</b><button type="button" aria-label="Close Ask Orbit" onClick=${() => setOpen(false)}>Close</button></div><div class="ask-panel-body"><${AskOrbit} inputRef=${input}/></div></section>`}<button type="button" class="ask-launch" aria-label=${open ? 'Close Ask Orbit' : 'Ask Orbit'} aria-expanded=${open} onClick=${() => setOpen(!open)}><${Icon} n="chat"/>${open ? 'Close' : 'Ask Orbit'}</button></div>`;
 }
 // A passcode for this device. It hides the app from people nearby; it does not encrypt what is stored.
 const keep = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -535,10 +545,10 @@ async function backup() {
 const asks = () => rows('notes').map(sorted).filter((n) => n.is.kind === 'ask' && !n.is.done).sort((a, b) => a.t - b.t);
 const safe = (v) => String(v).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 function report() {
-  const t = today(), D = daysObj(), cell = (v) => L.has(v) ? String(v) : '', list = [...Array(30)].map((_, n) => L.addDays(t, -n)).filter((d) => D[d]).reverse();
+  const t = today(), D = daysObj(), purchases = spent(), cell = (v) => L.has(v) ? String(v) : '', list = [...Array(30)].map((_, n) => L.addDays(t, -n)).filter((d) => D[d]).reverse();
   if (!list.length) return set({ msg: 'There is nothing logged in the last 30 days yet.' });
   const cols = ['Date', 'Sleep', 'Lowest mood', 'Highest mood', 'Energy', 'Fatigue', 'Irritability', 'Anxiety', 'Daily meds', 'ADHD meds', 'Spending', 'Workout', 'Weight, kg', ...(S.withSmoke ? ['Cigarettes'] : []), ...(S.withFlow ? ['Period'] : [])];
-  const life = S.withLife, line = (d) => { const x = D[d], on = life ? lifeOn(d).map((e) => e.n) : []; return [L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (on.length ? ` (${on.join(', ')})` : ''), L.has(x.sleep) ? L.dur(x.sleep) + (x.slk ? ' (' + x.slk.toLowerCase() + ')' : '') : '', L.has(x.lo) ? signed(x.lo) : '', L.has(x.hi) ? signed(x.hi) : '', x.en, x.fa, x.ir, x.ax, x.meds, x.adhd?.length ? x.adhd.length + (x.adhd.length > 1 ? ' doses' : ' dose') : '', x.sp, workText(x, true), x.wt, ...(S.withSmoke ? [smokes(x)] : []), ...(S.withFlow ? [[flowText(x), symptomText(x)].filter(Boolean).join(', ')] : [])]; };
+  const life = S.withLife, line = (d) => { const x = D[d], on = life ? lifeOn(d).map((e) => e.n) : []; return [L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }) + (on.length ? ` (${on.join(', ')})` : ''), L.has(x.sleep) ? L.dur(x.sleep) + (x.slk ? ' (' + x.slk.toLowerCase() + ')' : '') : '', L.has(x.lo) ? signed(x.lo) : '', L.has(x.hi) ? signed(x.hi) : '', x.en, x.fa, x.ir, x.ax, x.meds, x.adhd?.length ? x.adhd.length + (x.adhd.length > 1 ? ' doses' : ' dose') : '', spendingWords[L.spendingComparison(d, purchases).level], workText(x, true), x.wt, ...(S.withSmoke ? [smokes(x)] : []), ...(S.withFlow ? [[flowText(x), symptomText(x)].filter(Boolean).join(', ')] : [])]; };
   const sl = list.map((d) => D[d].sleep).filter(L.has);
   const page = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>30-day check-in summary</title><style>body{font:13px/1.45 system-ui,sans-serif;margin:24px;color:#222}h1{font-size:20px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:5px 6px;text-align:left;vertical-align:top}@page{size:landscape;margin:12mm}</style><h1>Check-in summary, ${L.short(list[0])} to ${L.short(list[list.length - 1])}</h1><p>${list.length} days logged by me. Mood runs from -4 (extremely low) to +4 (extremely high). Energy, fatigue, irritability and anxiety run from 0 to 5; for energy, 3 is usual.${list.some((d) => { const y = Store.data.days.get(d); return ['hi', 'lo', 'en', 'fa', 'ir', 'ax'].some((k) => L.has(y[k]) && !(k + '2' in y)); }) ? ' Some days were first logged on a shorter scale and converted.' : ''} Blank means not logged.${sl.length ? ` Middle value for sleep: ${L.dur(L.middle(sl))} over ${sl.length} nights.` : ''} My day runs past midnight, until ${hourName(rollover())}, ${zoneName(zone())}.</p><table><tr>${cols.map((c) => `<th>${c}</th>`).join('')}</tr>${list.map((d) => `<tr>${line(d).map((v) => `<td>${safe(cell(v))}</td>`).join('')}</tr>`).join('')}</table>${life ? lifeReport(L.addDays(t, -29), t, S.withLifeNotes) : ''}${S.withMeds && medList().length ? `<h2>What I take</h2><ul>${medList().map((m) => `<li>${safe(`${m.n}${m.dose ? ' ' + m.dose : ''}, ${m.per} each time, ${m.kind === 'adhd' ? 'as needed' : 'daily'}`)}</li>`).join('')}</ul>` : ''}${S.withAsk && asks().length ? `<h2>What I want to ask or mention</h2><ul>${asks().map((n) => `<li>${safe(n.n)}</li>`).join('')}</ul>` : ''}${S.withSes ? sessions().filter((x) => x.d > L.addDays(t, -30)).map((x) => `<h2>Session, ${L.short(x.d)}</h2>${[['Session summary', x.sum], ['Looking ahead', x.ahead]].filter((y) => y[1]).map(([h, v]) => `<h3>${h}</h3><p style="white-space:pre-line">${safe(v)}</p>`).join('')}${x.steps?.length ? `<h3>Next steps</h3><ul>${stepsOf(x).map((y) => `<li>${safe(stepText(y))}${y.done ? ' (done)' : ''}</li>`).join('')}</ul>` : ''}`).join('') : ''}</html>`;
   saveFile('check-in-summary-' + t + '.html', page);
@@ -565,12 +575,12 @@ function Due({ t }) {
   return list.length > 0 && html`<div><${Name} i="todo">For today<//>${list.map(Note)}</div>`;
 }
 const BUCKETVIEWS = ['Bucket', 'Checklists', 'Dates'];
-function CaughtTab() { return html`<header><div class="between"><h1>Bucket</h1><${Arrange} tab="caught"/></div>${viewsOn(BUCKETVIEWS).length > 1 && html`<div class="views5"><${Pick} top icons label="Bucket view" clear=${false} opts=${viewsOn(BUCKETVIEWS)} value=${S.cv} onPick=${(cv) => set({ cv })}/></div>`}${S.cv === 'Bucket' && html`<p>Sorted for you. Tap anything to move it or change it.</p>`}</header><div class="cols one">${S.cv === 'Checklists' ? html`<${Checklists}/>` : S.cv === 'Dates' ? html`<${DatesPage}/>` : html`<${Caught} all/>`}</div>`; }
+function CaughtTab() { return html`<header><div class="between"><h1>Bucket</h1><div class="between bucket-actions">${S.cv === 'Bucket' && html`<label class="check1" title="Show note contents"><input id="bucket-note-contents" type="checkbox" role="switch" aria-label="Show note contents" checked=${showBucketNotes()} onChange=${(e) => Store.put('prefs', 'main', { showBucketNotes: e.target.checked, t: Date.now() })}/><span>Notes</span></label>`}<${Arrange} tab="caught"/></div></div>${viewsOn(BUCKETVIEWS).length > 1 && html`<div class="views5"><${Pick} top icons label="Bucket view" clear=${false} opts=${viewsOn(BUCKETVIEWS)} value=${S.cv} onPick=${(cv) => set({ cv })}/></div>`}${S.cv === 'Bucket' && html`<p>Sorted for you. Tap anything to move it or change it.</p>`}</header><div class="cols one">${S.cv === 'Checklists' ? html`<${Checklists}/>` : S.cv === 'Dates' ? html`<${DatesPage}/>` : html`<${Caught} all/>`}</div>`; }
 function Caught({ all: every }) {
   const q = S.q.trim().toLowerCase(), now = today(), all = rows('notes').sort(byTime).map(sorted), hit = all.filter((n) => n.n.toLowerCase().includes(q) || n.detail?.toLowerCase().includes(q));
   const done = hit.filter((n) => n.is.done).sort((a, b) => b.done - a.done), shown = GROUPS.filter((g) => q || every || g[0] !== 'ask').map(([k, t, i]) => ({ k, t, i, list: hit.filter((n) => n.is.kind === k && !n.is.done && (q || every || !(n.is.due && n.is.due <= now))) })).filter((g) => g.list.length);
   shown.forEach((g) => { if (g.k === 'todo' || g.k === 'buy') g.list.sort((a, b) => Sorter.order({ ...a.is, t: a.t }, { ...b.is, t: b.t })); });
-  return html`<section id="notes">${!every && html`<div><h2>Bucket</h2><p>Sorted for you. Tap anything to move it or change it.</p></div>`}<div class="bucket-search"><input id="search" type="search" aria-label="Search your Bucket" placeholder="Search, keys" value=${S.q} onInput=${(e) => set({ q: e.target.value })}/>${every && html`<label class="check1" title="Show note contents"><input id="bucket-note-contents" type="checkbox" role="switch" aria-label="Show note contents" checked=${showBucketNotes()} onChange=${(e) => Store.put('prefs', 'main', { showBucketNotes: e.target.checked, t: Date.now() })}/><span>Notes</span></label>`}</div>
+  return html`<section id="notes">${!every && html`<div><h2>Bucket</h2><p>Sorted for you. Tap anything to move it or change it.</p></div>`}
     ${shown.map((g) => html`<div class="group" key=${g.k} data-group=${g.k}><h3 class=${hue('bucket', g.k).trim() || null}><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.list.length}</small></h3>${g.k === 'todo' && !q && html`<${PickOne}/>`}${g.list.slice(0, 200).map(Note)}</div>`)}
     ${done.length > 0 && html`<div class="group" data-group="done"><button class="line full" aria-expanded=${S.moreDone} onClick=${() => set({ moreDone: !S.moreDone })}><${Icon} n="check" s="18"/>${S.moreDone ? 'Hide done' : 'Show done, ' + done.length}</button>${S.moreDone && done.slice(0, 100).map(Note)}</div>`}
     ${!hit.length && html`<p>${all.length ? 'Nothing matches that.' : 'Type a thought in the “Catch it” box and it lands here, already sorted. Try “call mom tomorrow” or “buy shampoo”.'}</p>`}</section>`;
@@ -584,7 +594,7 @@ function Urgent() {
     <${Cards} tab="urgent" cards=${{ due: html`<${DueSoon}/>`, refill: html`<${Refills}/>`, atome: html`<${AtomeDue}/>`, next: html`<${NextUp}/>`, todo: html`<${Due} t=${today()}/>`, notes: html`<${Caught}/>` }}/>${!S.arrange && html`<${Toast}/>`}</dialog>`;
 }
 function Editor() {
-  const ref = useRef(), e = S.edit;
+  const ref = useRef(), e = S.edit, bucketNote = e.col === 'notes';
   useEffect(() => { ref.current.showModal(); }, []);
   const save = (ev) => { if (e.col === 'spends') return saveSpend(ev, e, e.id); ev.preventDefault(); if (e.n.trim()) keep(e); };
   // A group or date you pick stays. Otherwise new wording is sorted again.
@@ -601,12 +611,16 @@ function Editor() {
     return n;
   };
   const original = () => { const x = Store.data[e.col].get(e.id); return x ? { id: e.id, ...x } : null; };
-  return html`<dialog ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class="stack" onSubmit=${save}>
-    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : html`<label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>
-      ${e.col === 'notes' && html`<label for="edit-notes"><b>Notes</b></label><${MarkdownEditor} id="edit-notes" rows="3" value=${e.detail} onInput=${(ev) => set({ edit: { ...e, detail: ev.target.value } })}/>`}
-      ${e.col === 'notes' && html`<div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:3">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
+  return html`<dialog class=${bucketNote ? 'bucket-editor' : null} ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class=${bucketNote ? 'stack bucket-edit-form' : 'stack'} onSubmit=${save}>
+    ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : bucketNote ? html`
+      <div class="bucket-edit-title"><label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/></div>
+      <div class="bucket-edit-notes"><label for="edit-notes"><b>Notes</b></label><${MarkdownEditor} id="edit-notes" rows="8" value=${e.detail} onInput=${(ev) => set({ edit: { ...e, detail: ev.target.value } })}/></div>
+      <div class="bucket-edit-left">
+        <div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:2">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
         ${(e.g === 'todo' || e.g === 'buy') && html`<label class="between"><span>Due</span><input id="edit-due" class="date" type="date" value=${e.due} onInput=${(ev) => set({ edit: { ...e, due: ev.target.value } })}/></label>`}
-        ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}`}`}
+        ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}
+      </div>
+      ` : html`<label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>`}
     <button class="main">${e.id ? 'Save' : 'Add'}</button><div class=${e.id ? 'two' : 'stack'}>${e.id && html`<button type="button" class="line" onClick=${() => { const o = original(); o ? removeItem(e.col, o) : set({ edit: null }); }}>Delete</button>`}<button type="button" class="line" onClick=${() => ref.current.close()}>${e.many ? 'Done' : 'Cancel'}</button></div></form></dialog>`;
 }
 

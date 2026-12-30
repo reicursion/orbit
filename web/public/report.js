@@ -77,7 +77,7 @@ function dayLines(from, to, { journal, plain }) {
   const D = daysObj(), foods = rows('foods'), spends = spent(), studies = studyList(), out = [];
   for (let d = from; d <= to; d = L.addDays(d, 1)) {
     const x = D[d] || {}, ate = plain ? [] : foods.filter((f) => f.d === d).map((f) => foodText(f) + (kcOf(f) !== null ? ` (${kcal(kcOf(f))} kcal)` : '')), got = plain ? [] : spends.filter((s) => s.d === d).map((s) => `${s.n || s.cat} ${L.peso(s.a)}${s.k === 'Impulse' ? ' (impulse)' : ''}`), read = studies.filter((y) => y.d === d);
-    const bits = [L.has(x.sleep) && `slept ${L.dur(x.sleep)}${x.bt && x.wu ? ` from ${x.bt} to ${x.wu}` : ''}${x.slk ? ' (' + x.slk.toLowerCase() + ')' : ''}`, (L.has(x.lo) || L.has(x.hi)) && `mood ${[x.lo, x.hi].filter(L.has).map(signed).join(' to ')}`, ...['en', 'fa', 'ir', 'ax'].map((k) => L.has(x[k]) && `${GUIDE[k].t.toLowerCase()} ${x[k]}`), x.meds && `daily meds ${x.meds.toLowerCase()}`, x.adhd?.length && `ADHD meds ${x.adhd.length}x`, plain && x.sp && `spending ${x.sp.toLowerCase()}`, !plain && flowText(x) && `period: ${flowText(x).toLowerCase()}`, !plain && x.ps?.length && `period symptoms: ${symptomText(x)}`, workText(x, plain) && `workout: ${workText(x, plain)}${burned(x) ? `, ${kcal(burned(x))} kcal burned` : ''}`, read.length && `studied ${studyDur(studied(read))}${plain ? '' : ` (${bySubject(read).map((y) => `${subName(y.sub)} ${studyDur(y.ms)}`).join('; ')})`}`, ate.length && `ate: ${ate.join('; ')}`, got.length && `bought: ${got.join('; ')}`, journal && x.jr?.trim() && `wrote: "${x.jr.trim().replace(/\s+/g, ' ')}"`].filter(Boolean);
+    const bits = [L.has(x.sleep) && `slept ${L.dur(x.sleep)}${x.bt && x.wu ? ` from ${x.bt} to ${x.wu}` : ''}${x.slk ? ' (' + x.slk.toLowerCase() + ')' : ''}`, (L.has(x.lo) || L.has(x.hi)) && `mood ${[x.lo, x.hi].filter(L.has).map(signed).join(' to ')}`, ...['en', 'fa', 'ir', 'ax'].map((k) => L.has(x[k]) && `${GUIDE[k].t.toLowerCase()} ${x[k]}`), x.meds && `daily meds ${x.meds.toLowerCase()}`, x.adhd?.length && `ADHD meds ${x.adhd.length}x`, plain && `spending ${L.spendingComparison(d, spends).level.toLowerCase()}`, !plain && flowText(x) && `period: ${flowText(x).toLowerCase()}`, !plain && x.ps?.length && `period symptoms: ${symptomText(x)}`, workText(x, plain) && `workout: ${workText(x, plain)}${burned(x) ? `, ${kcal(burned(x))} kcal burned` : ''}`, read.length && `studied ${studyDur(studied(read))}${plain ? '' : ` (${bySubject(read).map((y) => `${subName(y.sub)} ${studyDur(y.ms)}`).join('; ')})`}`, ate.length && `ate: ${ate.join('; ')}`, got.length && `bought: ${got.join('; ')}`, journal && x.jr?.trim() && `wrote: "${x.jr.trim().replace(/\s+/g, ' ')}"`].filter(Boolean);
     if (bits.length) out.push(`${L.say(d, { weekday: 'short', month: 'short', day: 'numeric' })}: ${bits.join(', ')}`);
   }
   return out;
@@ -114,64 +114,43 @@ function ClaudeExport() {
 const SaveCopy = () => html`<div class="stack"><button class="line full" onClick=${outAs('save', backup)}><${Icon} n="save" s="18"/>Save a copy</button><small>Everything you've logged, in one file.</small><${Said} at="save"/></div>`;
 const Exports = () => html`<div class="stack exports" id="exports"><${SplitExport}/><${ReportExport}/><${ClaudeExport}/></div>`;
 
-// Markdown entered by the user or returned by Claude is rendered as text and safe elements, never as raw HTML.
-const MD_MARK = /\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|`([^`]+)`|\*([^*\n]+)\*|_([^_\n]+)_/g;
-function mdParts(text, links = true) {
-  const value = String(text ?? ''), out = []; let at = 0;
-  for (const m of value.matchAll(MD_MARK)) {
-    if (m.index > at) out.push(value.slice(at, m.index));
-    if (m[1]) out.push(links ? html`<a href=${m[2]} rel="noopener noreferrer">${mdParts(m[1])}</a>` : html`<span title=${m[2]}>${mdParts(m[1], false)}</span>`);
-    else if (m[3] || m[4]) out.push(html`<strong>${m[3] || m[4]}</strong>`);
-    else if (m[5]) out.push(html`<del>${m[5]}</del>`);
-    else if (m[6]) out.push(html`<code>${m[6]}</code>`);
-    else out.push(html`<em>${m[7] || m[8]}</em>`);
-    at = m.index + m[0].length;
-  }
-  if (at < value.length) out.push(value.slice(at));
-  return out;
-}
-const InlineMarkdown = ({ t, links = true }) => html`<span class="md-inline">${mdParts(t, links)}</span>`;
-function richBlocks(text) {
-  const out = [];
-  String(text).replace(/\r/g, '').split('\n').forEach((raw) => {
-    const l = raw.trim(), last = out[out.length - 1]; if (!l || /^[-*_]{3,}$/.test(l)) { if (last) last.end = true; return; }
-    const head = l.match(/^#{1,6}\s+(.*)$/), item = l.match(/^(?:[-*•‣]|\d{1,2}[.)])\s+(.*)$/);
-    if (head) out.push({ k: 'h', t: head[1].replace(/\*\*/g, '') }); else if (item) { const ordered = /^\d/.test(item[0]); if (last?.k === 'l' && last.ordered === ordered) { last.l.push(item[1]); last.end = false; } else out.push({ k: 'l', l: [item[1]], ordered }); } else if (last?.k === 'p' && !last.end) last.t += ' ' + l; else out.push({ k: 'p', t: l });
+function inlineNodes(parts, links = true) {
+  return parts.map((part, i) => {
+    if (part.type === 'text') return part.text;
+    if (part.type === 'code') return html`<code key=${i}>${part.text}</code>`;
+    const children = inlineNodes(part.children, links);
+    if (part.type === 'link') return links ? html`<a key=${i} href=${part.href} rel="noopener noreferrer">${children}</a>` : html`<span key=${i}>${children}</span>`;
+    const tag = { strong: 'strong', emphasis: 'em', delete: 'del', highlight: 'mark' }[part.type];
+    return html`<${tag} key=${i}>${children}<//>`;
   });
-  return out;
 }
+const InlineMarkdown = ({ t, links = true }) => html`<span class="md-inline">${inlineNodes(MarkdownCore.inline(t), links)}</span>`;
+function previewLine(line) {
+  if (line.type === 'heading') return html`<span class=${`md-heading md-h${line.level}`}>${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
+  if (line.type === 'listItem') return html`<span class="md-list-item" style=${`margin-inline-start:${Math.min(line.depth, 12) * 12}px`}>${line.checked === null ? html`<span class="md-list-marker">${line.ordered ? `${line.number}.` : '•'}</span>` : html`<span class="md-task-check">${line.checked ? '✓' : '□'}</span>`}<span>${inlineNodes(MarkdownCore.inline(line.text), false)}</span></span>`;
+  if (line.type === 'quote') return html`<span class="md-quote">${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
+  if (line.type === 'rule') return html`<span class="md-rule"></span>`;
+  if (line.type === 'codeLine') return html`<code class="md-code-line">${line.text || '\u00a0'}</code>`;
+  if (line.type === 'fence' || line.type === 'blank') return '\u00a0';
+  return html`<span>${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
+}
+function richBlocks(text) { return MarkdownCore.blocks(text); }
 function richInline(text) {
-  const out = [];
-  richBlocks(text).forEach((b, n) => {
-    if (n) out.push(html`<br/>`);
-    if (b.k === 'h') out.push(html`<strong><${InlineMarkdown} t=${b.t} links=${false}/></strong>`);
-    else if (b.k === 'l') b.l.forEach((t, i) => { if (i) out.push(html`<br/>`); out.push(`${b.ordered ? `${i + 1}.` : '•'} `, html`<${InlineMarkdown} t=${t} links=${false}/>`); });
-    else { out.push(html`<${InlineMarkdown} t=${b.t} links=${false}/>`); }
-  });
-  return html`<span class="rich-inline">${out}</span>`;
+  return html`<span class="rich-inline">${MarkdownCore.previewLines(text).map((line, i) => html`<span key=${i}>${i > 0 && html`<br/>`}${previewLine(line)}</span>`)}</span>`;
 }
-const Rich = ({ text, inline = false }) => inline ? richInline(text) : html`<div class="rich">${richBlocks(text).map((b, n) => b.k === 'h' ? html`<h3 key=${n}><${InlineMarkdown} t=${b.t}/></h3>` : b.k === 'l' ? b.ordered ? html`<ol key=${n}>${b.l.map((t, m) => html`<li key=${m}><${InlineMarkdown} t=${t}/></li>`)}</ol>` : html`<ul key=${n}>${b.l.map((t, m) => html`<li key=${m}><${InlineMarkdown} t=${t}/></li>`)}</ul>` : html`<p key=${n}><${InlineMarkdown} t=${b.t}/></p>`)}</div>`;
-const htmlEscape = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-function markdownInlineHtml(text) {
-  const value = String(text ?? ''); let out = '', at = 0;
-  for (const m of value.matchAll(MD_MARK)) {
-    out += htmlEscape(value.slice(at, m.index));
-    if (m[1]) out += `<a href="${htmlEscape(m[2])}" rel="noopener noreferrer">${markdownInlineHtml(m[1])}</a>`;
-    else if (m[3] || m[4]) out += `<strong>${htmlEscape(m[3] || m[4])}</strong>`;
-    else if (m[5]) out += `<del>${htmlEscape(m[5])}</del>`;
-    else if (m[6]) out += `<code>${htmlEscape(m[6])}</code>`;
-    else out += `<em>${htmlEscape(m[7] || m[8])}</em>`;
-    at = m.index + m[0].length;
+function richBlock(block, i) {
+  if (block.type === 'heading') { const tag = `h${block.level}`; return html`<${tag} key=${i} class=${`md-heading md-h${block.level}`}><${InlineMarkdown} t=${block.text}/><//>`; }
+  if (block.type === 'rule') return html`<hr key=${i}/>`;
+  if (block.type === 'quote') return html`<blockquote key=${i}><${InlineMarkdown} t=${block.text}/></blockquote>`;
+  if (block.type === 'codeBlock') return html`<pre key=${i}><code>${block.text}</code></pre>`;
+  if (block.type === 'list') {
+    const tag = block.ordered ? 'ol' : 'ul', style = `margin-inline-start:${Math.min(block.depth, 12) * 12}px`;
+    return html`<${tag} key=${i} start=${block.ordered ? block.start : null} style=${style}>${block.items.map((item, n) => html`<li key=${n}>${item.checked === null ? '' : html`<span class="md-task-check">${item.checked ? '✓' : '□'}</span>`}<${InlineMarkdown} t=${item.text}/></li>`)}</${tag}>`;
   }
-  return out + htmlEscape(value.slice(at));
+  return html`<p key=${i}><${InlineMarkdown} t=${block.text}/></p>`;
 }
-function markdownHtml(text) {
-  return richBlocks(text).map((b) => {
-    if (b.k === 'h') return `<h3>${markdownInlineHtml(b.t)}</h3>`;
-    if (b.k === 'l') { const tag = b.ordered ? 'ol' : 'ul'; return `<${tag}>${b.l.map((t) => `<li>${markdownInlineHtml(t)}</li>`).join('')}</${tag}>`; }
-    return `<p>${markdownInlineHtml(b.t)}</p>`;
-  }).join('');
-}
+const Rich = ({ text, inline = false }) => inline ? richInline(text) : html`<div class="rich">${richBlocks(text).map(richBlock)}</div>`;
+const markdownHtml = (text) => MarkdownCore.html(text);
 const answers = () => rows('answers').sort(byTime);
 function mindPrompt() {
   const all = sessions().filter((s) => s.d <= today()).slice(0, 10);
