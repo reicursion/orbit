@@ -214,10 +214,11 @@ Orbit only reads your decks. Changing cards happens in Comet.
 
 ### Countdown
 
-1. On the Timer view, press <kbd>+</kbd> next to **Countdown**.
-2. Type what it is, like an exam, and pick the day. A time and a subject are optional.
+1. On the Timer view (or on Today's Countdown card), press <kbd>+</kbd> next to **Countdown**.
+2. Type what it is, like an exam or a weekly limit reset, and pick the day.
+3. Add a time to see a live countdown down to the minutes and seconds, and pick <kbd>Every week</kbd> if it repeats weekly. A subject is optional.
 
-It shows the days left here and on Today. Once the day has passed, it goes away by itself.
+It shows here and on Today. One-off countdowns go away once the day has passed; weekly ones roll forward to the next week by themselves.
 
 With the iPhone app, the large Today widget shows it too.
 
