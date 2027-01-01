@@ -77,7 +77,7 @@ function dayLines(from, to, { journal, plain }) {
   const D = daysObj(), foods = rows('foods'), spends = spent(), studies = studyList(), out = [];
   for (let d = from; d <= to; d = L.addDays(d, 1)) {
     const x = D[d] || {}, ate = plain ? [] : foods.filter((f) => f.d === d).map((f) => foodText(f) + (kcOf(f) !== null ? ` (${kcal(kcOf(f))} kcal)` : '')), got = plain ? [] : spends.filter((s) => s.d === d).map((s) => `${s.n || s.cat} ${L.peso(s.a)}${s.k === 'Impulse' ? ' (impulse)' : ''}`), read = studies.filter((y) => y.d === d);
-    const bits = [L.has(x.sleep) && `slept ${L.dur(x.sleep)}${x.bt && x.wu ? ` from ${x.bt} to ${x.wu}` : ''}${x.slk ? ' (' + x.slk.toLowerCase() + ')' : ''}`, (L.has(x.lo) || L.has(x.hi)) && `mood ${[x.lo, x.hi].filter(L.has).map(signed).join(' to ')}`, ...['en', 'fa', 'ir', 'ax'].map((k) => L.has(x[k]) && `${GUIDE[k].t.toLowerCase()} ${x[k]}`), x.meds && `daily meds ${x.meds.toLowerCase()}`, x.adhd?.length && `ADHD meds ${x.adhd.length}x`, plain && `spending ${L.spendingComparison(d, spends).level.toLowerCase()}`, !plain && flowText(x) && `period: ${flowText(x).toLowerCase()}`, !plain && x.ps?.length && `period symptoms: ${symptomText(x)}`, workText(x, plain) && `workout: ${workText(x, plain)}${burned(x) ? `, ${kcal(burned(x))} kcal burned` : ''}`, read.length && `studied ${studyDur(studied(read))}${plain ? '' : ` (${bySubject(read).map((y) => `${subName(y.sub)} ${studyDur(y.ms)}`).join('; ')})`}`, ate.length && `ate: ${ate.join('; ')}`, got.length && `bought: ${got.join('; ')}`, journal && x.jr?.trim() && `wrote: "${x.jr.trim().replace(/\s+/g, ' ')}"`].filter(Boolean);
+    const bits = [L.has(x.sleep) && `slept ${L.dur(x.sleep)}${x.bt && x.wu ? ` from ${x.bt} to ${x.wu}` : ''}${x.slk ? ' (' + x.slk.toLowerCase() + ')' : ''}`, (L.has(x.lo) || L.has(x.hi)) && `mood ${[x.lo, x.hi].filter(L.has).map(signed).join(' to ')}`, ...['en', 'fa', 'ir', 'ax'].map((k) => L.has(x[k]) && `${GUIDE[k].t.toLowerCase()} ${x[k]}`), x.meds && `daily meds ${x.meds.toLowerCase()}`, x.adhd?.length && `ADHD meds ${x.adhd.length}x`, plain && spendLevel(d) && `spending ${spendingWords[spendLevel(d)].toLowerCase()}`, !plain && flowText(x) && `period: ${flowText(x).toLowerCase()}`, !plain && x.ps?.length && `period symptoms: ${symptomText(x)}`, workText(x, plain) && `workout: ${workText(x, plain)}${burned(x) ? `, ${kcal(burned(x))} kcal burned` : ''}`, read.length && `studied ${studyDur(studied(read))}${plain ? '' : ` (${bySubject(read).map((y) => `${subName(y.sub)} ${studyDur(y.ms)}`).join('; ')})`}`, ate.length && `ate: ${ate.join('; ')}`, got.length && `bought: ${got.join('; ')}`, journal && x.jr?.trim() && `wrote: "${x.jr.trim().replace(/\s+/g, ' ')}"`].filter(Boolean);
     if (bits.length) out.push(`${L.say(d, { weekday: 'short', month: 'short', day: 'numeric' })}: ${bits.join(', ')}`);
   }
   return out;
@@ -114,42 +114,55 @@ function ClaudeExport() {
 const SaveCopy = () => html`<div class="stack"><button class="line full" onClick=${outAs('save', backup)}><${Icon} n="save" s="18"/>Save a copy</button><small>Everything you've logged, in one file.</small><${Said} at="save"/></div>`;
 const Exports = () => html`<div class="stack exports" id="exports"><${SplitExport}/><${ReportExport}/><${ClaudeExport}/></div>`;
 
-function inlineNodes(parts, links = true) {
+// marks: also show the signs you typed, faint, so the line you're on keeps every letter in its place.
+function inlineNodes(parts, links = true, marks = false) {
+  const sign = (t) => marks && t ? html`<span class="md-sign">${t}</span>` : null;
   return parts.map((part, i) => {
     if (part.type === 'text') return part.text;
-    if (part.type === 'code') return html`<code key=${i}>${part.text}</code>`;
-    const children = inlineNodes(part.children, links);
-    if (part.type === 'link') return links ? html`<a key=${i} href=${part.href} rel="noopener noreferrer">${children}</a>` : html`<span key=${i}>${children}</span>`;
+    if (part.type === 'escape') return html`${sign('\\')}${part.text}`;
+    if (part.type === 'code') return html`<code key=${i}>${sign(part.open)}${part.text}${sign(part.close)}</code>`;
+    const children = html`${sign(part.open)}${inlineNodes(part.children, links, marks)}${sign(part.close)}`;
+    if (part.type === 'link') return links ? html`<a key=${i} href=${part.href} target="_blank" rel="noopener noreferrer">${children}</a>` : html`<span class="md-link" key=${i}>${children}</span>`;
     const tag = { strong: 'strong', emphasis: 'em', delete: 'del', highlight: 'mark' }[part.type];
     return html`<${tag} key=${i}>${children}<//>`;
   });
 }
 const InlineMarkdown = ({ t, links = true }) => html`<span class="md-inline">${inlineNodes(MarkdownCore.inline(t), links)}</span>`;
+// One line, in the box while you're not on it, and in lists that have room for a line only.
 function previewLine(line) {
-  if (line.type === 'heading') return html`<span class=${`md-heading md-h${line.level}`}>${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
-  if (line.type === 'listItem') return html`<span class="md-list-item" style=${`margin-inline-start:${Math.min(line.depth, 12) * 12}px`}>${line.checked === null ? html`<span class="md-list-marker">${line.ordered ? `${line.number}.` : '•'}</span>` : html`<span class="md-task-check">${line.checked ? '✓' : '□'}</span>`}<span>${inlineNodes(MarkdownCore.inline(line.text), false)}</span></span>`;
-  if (line.type === 'quote') return html`<span class="md-quote">${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
+  const words = () => inlineNodes(MarkdownCore.inline(line.text), false);
+  if (line.type === 'heading') return html`<span class=${`md-heading md-h${line.level}`}>${words()}</span>`;
+  if (line.type === 'listItem') return html`<span class=${line.checked ? 'md-ticked' : null}>${'  '.repeat(Math.min(line.depth, 12))}${line.checked === null ? html`<span class="md-list-marker">${line.ordered ? `${line.number}.` : '•'}</span>` : html`<${TaskBox} on=${line.checked}/>`} ${words()}</span>`;
+  if (line.type === 'quote') return html`<span class="md-quote">${words()}</span>`;
   if (line.type === 'rule') return html`<span class="md-rule"></span>`;
   if (line.type === 'codeLine') return html`<code class="md-code-line">${line.text || '\u00a0'}</code>`;
   if (line.type === 'fence' || line.type === 'blank') return '\u00a0';
-  return html`<span>${inlineNodes(MarkdownCore.inline(line.text), false)}</span>`;
+  return html`<span>${words()}</span>`;
 }
-function richBlocks(text) { return MarkdownCore.blocks(text); }
+const TaskBox = ({ on }) => html`<span class=${'md-task-check' + (on ? ' on' : '')}>${on && html`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`}</span>`;
+// The line you're writing: styled as you type, with its signs showing.
+function sourceLine(raw, line) {
+  if (line.type === 'codeLine') return html`<code class="md-code-line">${raw || '\u00a0'}</code>`;
+  if (!raw || line.type === 'fence' || line.type === 'rule') return html`<span class="md-sign">${raw || '\u00a0'}</span>`;
+  const [head, rest] = MarkdownCore.lineParts(raw, line.type);
+  return html`<span class=${line.type === 'heading' ? `md-heading md-h${line.level}` : line.type === 'quote' ? 'md-quoting' : null}>${head && html`<span class=${line.type === 'listItem' ? 'md-list-marker' : 'md-sign'}>${head}</span>`}${inlineNodes(MarkdownCore.inline(rest), false, true)}</span>`;
+}
 function richInline(text) {
   return html`<span class="rich-inline">${MarkdownCore.previewLines(text).map((line, i) => html`<span key=${i}>${i > 0 && html`<br/>`}${previewLine(line)}</span>`)}</span>`;
 }
-function richBlock(block, i) {
+// onTick gets the line of the checkbox you tapped. Without it, checkboxes are only shown.
+function richBlock(block, i, onTick) {
   if (block.type === 'heading') { const tag = `h${block.level}`; return html`<${tag} key=${i} class=${`md-heading md-h${block.level}`}><${InlineMarkdown} t=${block.text}/><//>`; }
   if (block.type === 'rule') return html`<hr key=${i}/>`;
   if (block.type === 'quote') return html`<blockquote key=${i}><${InlineMarkdown} t=${block.text}/></blockquote>`;
   if (block.type === 'codeBlock') return html`<pre key=${i}><code>${block.text}</code></pre>`;
   if (block.type === 'list') {
-    const tag = block.ordered ? 'ol' : 'ul', style = `margin-inline-start:${Math.min(block.depth, 12) * 12}px`;
-    return html`<${tag} key=${i} start=${block.ordered ? block.start : null} style=${style}>${block.items.map((item, n) => html`<li key=${n}>${item.checked === null ? '' : html`<span class="md-task-check">${item.checked ? '✓' : '□'}</span>`}<${InlineMarkdown} t=${item.text}/></li>`)}</${tag}>`;
+    const tag = block.ordered ? 'ol' : 'ul', style = block.depth ? `margin-inline-start:${Math.min(block.depth, 12) * 18}px` : null;
+    return html`<${tag} key=${i} start=${block.ordered ? block.start : null} style=${style}>${block.items.map((item, n) => html`<li key=${n} class=${item.checked === null ? null : 'md-task' + (item.checked ? ' md-ticked' : '')}>${item.checked === null ? '' : onTick ? html`<button type="button" class="md-tap" role="checkbox" aria-checked=${item.checked} aria-label=${item.text || 'Checkbox'} onClick=${(e) => { e.stopPropagation(); onTick(item.line); }}><${TaskBox} on=${item.checked}/></button>` : html`<${TaskBox} on=${item.checked}/>`}<${InlineMarkdown} t=${item.text}/></li>`)}</${tag}>`;
   }
   return html`<p key=${i}><${InlineMarkdown} t=${block.text}/></p>`;
 }
-const Rich = ({ text, inline = false }) => inline ? richInline(text) : html`<div class="rich">${richBlocks(text).map(richBlock)}</div>`;
+const Rich = ({ text, inline = false, onTick }) => inline ? richInline(text) : html`<div class="rich">${MarkdownCore.blocks(text).map((b, i) => richBlock(b, i, onTick))}</div>`;
 const markdownHtml = (text) => MarkdownCore.html(text);
 const answers = () => rows('answers').sort(byTime);
 function mindPrompt() {
@@ -205,7 +218,7 @@ function FromClaude() {
   const list = answers(), last = list[0], text = S.aiText.trim(), on = (a) => L.say(L.calDay(a.t), { month: 'short', day: 'numeric', year: 'numeric' });
   const save = (e) => { e.preventDefault(); if (!text) return; Store.put('answers', uid(), { a: text, t: Date.now() }); set({ aiText: '', aiAll: false, at: '', msg: '' }); };
   const drop = (x) => { const { id, ...doc } = x; Store.remove('answers', id); toast('Deleted', () => { Store.put('answers', id, doc); set({ toast: null }); }); }, long = last && last.a.length > 900;
-  const geminiBox = html`<div class="stack"><button type="button" class="main" disabled=${AI.mindBusy} onClick=${runMindAI}>${AI.mindBusy ? 'Analyzing with Gemini…' : 'Analyze with Gemini'}</button>${AI.mindErr && html`<p role="alert">${AI.mindErr}</p>`}${AI.mindBusy && AI.mindText && html`<div class="richbox"><${Rich} text=${AI.mindText}/></div>`}</div>`;
+  const geminiBox = html`<div class="stack"><button type="button" class="main" disabled=${AI.mindBusy} onClick=${runMindAI}>${AI.mindBusy ? 'Analyzing with Gemini…' : 'Analyze with Gemini'}</button>${AINOTE()}${AI.mindErr && html`<p role="alert">${AI.mindErr}</p>`}${AI.mindBusy && AI.mindText && html`<div class="richbox"><${Rich} text=${AI.mindText}/></div>`}</div>`;
   const steps = html`${geminiBox}<ol class="steps"><li><b>Copy</b><p>Your sessions and the check-ins around them, with instructions for Claude.</p><label class="check1"><input id="ai-journal" type="checkbox" checked=${S.aiJr} onChange=${(e) => set({ aiJr: e.target.checked })}/><span>Include my journal</span></label><button type="button" class="line full" onClick=${copyMind}><${Icon} n="note" s="18"/>Copy for the analysis</button><${Said} at="mind"/></li>
     <li><b>Paste it into Claude</b><p>Nothing leaves Orbit until you paste it there.</p><${OpenClaude}/></li>
     <li><b>Paste the answer here</b><form class="stack" onSubmit=${save}><${MarkdownEditor} id="ai-text" data-plain rows="3" aria-label="Claude's answer" placeholder="Paste Claude's answer" value=${S.aiText} onInput=${(e) => set({ aiText: e.target.value })}/><button class="main" disabled=${!text}>Keep it</button></form></li></ol>`;

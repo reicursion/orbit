@@ -7,8 +7,8 @@ function skippedThree(days, t) { // the latest three days in a row, today or yes
   const last = [t, L.addDays(t, -1)].find((d) => days[d]?.meds); return !!last && [0, 1, 2].every((n) => days[L.addDays(last, -n)]?.meds === 'Skipped');
 }
 if (typeof module !== 'undefined') module.exports = { skippedThree };
-function signsNow() { const D = daysObj(), t = today(), p = L.patterns(D, t); return { usual: p.usual, list: [...p.found, ...(skippedThree(D, t) ? ['meds'] : [])].filter(signOn) }; }
-const signText = (k, usual) => ({ sleep: `Three nights in a row were at least an hour under your usual ${usual === null ? 'sleep' : L.dur(usual)}.`, irritability: 'Irritability has been higher than your usual for three days.', spending: 'You marked spending as more than usual on most of the last three days.', meds: 'Daily meds were marked skipped three days in a row.' })[k];
+function signsNow() { const D = daysObj(), t = today(), p = L.patterns(D, t, spendSign()); return { usual: p.usual, list: [...p.found, ...(skippedThree(D, t) ? ['meds'] : [])].filter(signOn) }; }
+const signText = (k, usual) => ({ sleep: `Three nights in a row were at least an hour under your usual ${usual === null ? 'sleep' : L.dur(usual)}.`, irritability: 'Irritability has been higher than your usual for three days.', spending: 'The last three days cost at least twice your usual three days.', meds: 'Daily meds were marked skipped three days in a row.' })[k];
 const telOf = (s) => { const n = String(s || '').replace(/[^\d+]/g, ''); return n.length >= 3 ? 'tel:' + n : null; };
 function SignsCard() {
   const p = signPrefs(), t = today(), s = signsNow(), steps = p.steps || [], did = p.did?.d === t ? p.did.ids : []; if (!s.list.length || p.hid === t) return null;

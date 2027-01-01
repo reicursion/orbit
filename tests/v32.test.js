@@ -1,6 +1,6 @@
 // Period cycles, countdowns, yearly dates, money for each day, the GPA goal and the recap's lists
-const L=globalThis.L=require('./kit/public/logic.js'),I=globalThis.Insight=require('./kit/public/insight.js'),A=require('assert'),P=require('./kit/public/period.js'),C=require('./kit/public/countdown.js'),D=require('./kit/public/dates.js'),R=require('./kit/public/recap.js');
-const M=require('./kit/public/plan-money.js'),S=require('./kit/public/school.js');globalThis.readDate=require('./kit/public/mind.js').readDate;const H=require('./kit/public/health.js');
+const L=globalThis.L=require('../web/public/logic.js'),I=globalThis.Insight=require('../web/public/insight.js'),A=require('assert'),P=require('../web/public/period.js'),C=require('../web/public/countdown.js'),D=require('../web/public/dates.js'),R=require('../web/public/recap.js');
+const M=require('../web/public/plan-money.js'),S=require('../web/public/school.js');globalThis.readDate=require('../web/public/mind.js').readDate;const H=require('../web/public/health.js');
 const days={},add=(s,n,v='medium')=>{for(let i=0;i<n;i++)days[L.addDays(s,i)]={pf:v}};
 add('2026-08-01',5);days['2026-07-30']={pf:'spot'};days['2026-08-08']={pf:'light'};let c=P.periodsIn(days);A.deepEqual(c.map(p=>[p.s,p.e,p.days,p.len]),[['2026-08-01','2026-08-08',8,null]]);delete days['2026-08-08'];
 add('2026-08-29',5);add('2026-09-28',4,'some');A.equal(P.cycleLook(P.periodsIn(days)).from,undefined);add('2026-10-25',5);c=P.periodsIn(days);A.deepEqual(c.map(p=>p.len),[28,30,27,null]);let k=P.cycleLook(c);A.deepEqual([k.lo,k.hi,k.from,k.to],[27,30,'2026-11-20','2026-11-25']);

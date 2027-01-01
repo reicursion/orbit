@@ -1,4 +1,4 @@
-const A = require('./kit/public/ask.js'), L = require('./kit/public/logic.js'), ok = require('assert');
+const A = require('../web/public/ask.js'), L = require('../web/public/logic.js'), ok = require('assert');
 const t = '2026-12-24', days = {}; for (let n = 0; n < 60; n++) days[L.addDays(t, -n)] = { sleep: n < 24 ? 5 : 7, lo: n < 24 ? -1 : 1, hi: n < 24 ? 0 : 2, ax: n % 6, dance: n % 7 === 2, meds: 'Taken' };
 const c = { today: t, days, foods: [{ d: '2026-12-20', n: 'Milk tea' }, { d: '2026-12-22', n: 'milk tea' }, { d: '2026-11-02', n: 'Adobo' }], kcal: [{ d: '2026-12-22', v: 300 }], spend: [{ d: '2026-12-16', n: 'Milk tea', cat: 'Food', v: 120 }, { d: '2026-12-15', n: 'Shampoo', cat: 'Shopping', v: 200.5 }], study: [{ d: '2026-12-22', v: 1.5 }] };
 const q = (s) => A.answer(s, c)?.text ?? null, has = (s, re) => ok.match(q(s) || 'NULL', re, s);

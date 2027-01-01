@@ -1,5 +1,5 @@
 // Who owes what: the breakdown in Bianx's example, odd centavos, and discounts larger than a part
-const L=require('./kit/public/logic.js'),A=require('assert'),i=(w,a)=>({w,a});
+const L=require('../web/public/logic.js'),A=require('assert'),i=(w,a)=>({w,a});
 A.deepEqual(L.split([i('me',450),i('them',350),i('both',200)],100,0),{total:900,their:400,mine:500});
 A.deepEqual(L.split([i('me',450),i('them',350)],100,60),{total:760,their:330,mine:430});
 A.deepEqual(L.half(180),{total:180,their:90,mine:90});for(const a of[0.01,99.99,180.55,33.33]){const h=L.half(a);A.equal(L.cents(h.their+h.mine),a);A(Math.abs(h.their-h.mine)<0.011)}
