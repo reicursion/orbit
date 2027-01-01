@@ -153,12 +153,12 @@ What's happening now is at the top. The rest is under three headings: **Body**, 
 - **What I ate** and **Spent today.**
 - **Mood**, from -4 to +4. Tap one number for the whole day, or a second number if your mood changed.
 - **Energy, fatigue, irritability and anxiety**, each from 0 to 5. The help button on each scale explains the numbers.
-- **Spending** compares the day with the median of the previous 30 calendar days, including no-purchase days as zero. Within 20% counts as usual.
+- **Spending** fills itself in from your purchases. It puts the day next to your last 30 days: the soft band is your usual range, and the line is this day. Days without a purchase count as zero. If you buy nothing on most days, a day is compared with your other buying days. It starts after a week of purchases.
 - **Workout:** weights, cardio, dance or yoga.
 - **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
 - **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
 - **Period:** tap <kbd>Spotting</kbd>, <kbd>Light</kbd>, <kbd>Medium</kbd> or <kbd>Heavy</kbd>, and any symptoms. Leave it alone on other days, or hide it. More under [Health](#period).
-- Under **Day**, **Anything to remember** is a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
+- Under **Day**, **Anything to remember** is a short note about the day. You can [format it](#writing-and-formatting), like every bigger text box.
 
 **Handy things**
 
@@ -167,7 +167,7 @@ What's happening now is at the top. The rest is under three headings: **Body**, 
 - **Low-energy day** (the battery): shows just the basics.
 - **I'm overwhelmed** (the life ring): hides everything except one tiny step and a 5-minute timer. Tap <kbd>Something else</kbd> for another step, or write your own. To-dos with a **First tiny step** come first.
 - **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
-- **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind the gear on Today or in Health, **Mental**. It isn't a diagnosis.
+- **Early signs:** a card that appears only when three days in a row look different from your usual. For spending, that means three days that cost at least twice what three days usually do. You choose the signs and write your own steps for those days, behind the gear on Today or in Health, **Mental**. It isn't a diagnosis.
 
 ### My meds and refills
 
@@ -383,7 +383,7 @@ A place for your appointments.
 - **Next steps** from your latest session stay on top.
 - **Questions to ask** next time are kept in a list, on the appointment card when you have one.
 - **Between sessions** compares how things were from one appointment to the next.
-- **AI analysis** is optional. Press <kbd>Analyze with Gemini</kbd> to run it right inside Orbit (via Firebase AI Logic), or copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you tap the button or paste it.
+- **AI analysis** is optional. Press <kbd>Analyze with Gemini</kbd> to run it right inside Orbit (via Firebase AI Logic), or copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you tap the button or paste it. Gemini runs on Google's free plan, so Google can keep what you send and people there may read it.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -393,7 +393,7 @@ A place for your appointments.
 
 - **Days:** the last 14 days in charts, each in its own color. Use the weekday/date strip at the top or tap a box to open a day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
-- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>. Press <kbd>Ask Orbit</kbd> at the lower right to ask for counts and averages from your log.
+- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>. Gemini is on Google's free plan, so Google can keep what you send and people there may read it. Press <kbd>Ask Orbit</kbd> at the lower right to ask for counts and averages from your log.
 
 If you log your period, a line under a day marks it on the charts.
 
@@ -410,9 +410,12 @@ Everything from the Catch it box lands in **Bucket**, already sorted: **To do**,
 
 ### Writing and formatting
 
-1. Type Markdown in any multiline text box: `**bold**`, `*italic*`, `~~strikethrough~~`, `==highlight==`, `- list items`, `- [ ] tasks`, `> quotes`, fenced code or `# headings`. Headings use `#` through `######`. Formatting appears inline; markers show on the line you're editing.
-2. Select text and press <kbd>Ctrl+B</kbd> or <kbd>Cmd+B</kbd> for bold, and <kbd>Ctrl+I</kbd> or <kbd>Cmd+I</kbd> for italic. With no selection, Orbit puts the Markdown markers at the cursor.
-3. In **Bucket**, use the **Notes** switch to show or hide saved note text under every item.
+Every bigger text box shows its formatting as you type. The signs, like `**`, are faint on the line you're on and hidden on the others.
+
+1. Press a button under the box: **B** for bold, *I* for italic, ~~S~~ for crossed out, A for highlight, H for a heading, then a bullet list and a checkbox. Pick some words first, or press it and keep typing. The same button takes it off again.
+2. Or type the signs yourself: `**bold**`, `*italic*`, `~~crossed out~~`, `==highlight==`, `# heading`, `- ` for a bullet, `[] ` for a checkbox, `1. ` for a numbered list and `> ` for a quote. <kbd>Enter</kbd> carries a list on, and <kbd>Enter</kbd> on an empty line of it ends it.
+3. On a keyboard, <kbd>Ctrl+B</kbd> or <kbd>Cmd+B</kbd> is bold, and <kbd>Ctrl+I</kbd> or <kbd>Cmd+I</kbd> is italic.
+4. In **Bucket**, tap a checkbox in a saved note to tick it, without opening the note. The **Notes** switch shows or hides the notes under every item.
 
 - Tap a Bucket item to move it, change it, give it a date or add notes.
 - On phones and touch-first devices, the edit form stays in one column, with Notes directly below the item title; wider desktop screens place Notes beside the other fields.
@@ -699,7 +702,7 @@ Changes outside `web/`, like this file, don't trigger an update.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 
-The browser tests in `tests/` need Playwright and the Firebase emulators, and can be run from the repo with `bash tests/run.sh`.
+The browser tests in `tests/` need Playwright and the Firebase emulators, and can be run from the repo with `bash tests/run.sh`. `T="fb37 newer" bash tests/run.sh` runs only some of them.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 

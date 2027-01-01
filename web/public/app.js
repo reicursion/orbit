@@ -79,14 +79,59 @@ function Auto({ value, save, check, area, onEnter, ...rest }) {
   const props = { ...rest, value: draft ?? (value ?? ''), onBlur: () => commit(true), onInput: (e) => { latest.current.draft = e.target.value; setDraft(e.target.value); clearTimeout(timer.current); if (area) timer.current = setTimeout(() => commit(false), 900); } };
   return area ? html`<${MarkdownEditor} ...${props}/>` : html`<input ...${props} onKeyDown=${(e) => { if (e.key === 'Enter') onEnter ? onEnter(e.target) : e.target.blur(); }}/>`;
 }
-function MarkdownEditor({ value, onInput, onBlur, ...props }) {
-  const [active, setActive] = useState(null), text = String(value ?? '').replace(/\r/g, ''), sourceLines = text.split('\n'), lines = MarkdownCore.previewLines(text);
+// What you type is in an ordinary text box with see-through letters. The same text lies under it with its formatting, line by line.
+// bar: the formatting buttons. They show once you're in the box, or from the start when bar is "on".
+function MarkdownEditor({ value, onInput, onBlur, onFocus, bar, ...props }) {
+  const [active, setActive] = useState(null), [used, setUsed] = useState(false), box = useRef(), text = String(value ?? '').replace(/\r/g, ''), sourceLines = text.split('\n'), lines = MarkdownCore.previewLines(text);
+  useEffect(() => alignMarkdown(box.current), []);
   const updateLines = (e) => {
-    const el = e.currentTarget, start = Math.min(el.selectionStart, el.selectionEnd), end = Math.max(el.selectionStart, el.selectionEnd);
-    setActive({ start: el.value.slice(0, start).split('\n').length - 1, end: el.value.slice(0, end).split('\n').length - 1 });
+    const el = e.currentTarget, a = el.value.slice(0, el.selectionStart).split('\n').length - 1, b = el.value.slice(0, el.selectionEnd).split('\n').length - 1;
+    if (active?.start !== a || active?.end !== b) setActive({ start: a, end: b });
   };
-  return html`<div class="markdown-editor"><div class="markdown-render" aria-hidden="true">${lines.map((line, i) => { const raw = sourceLines[i] || '\u00a0', editing = active && i >= active.start && i <= active.end; return html`<span key=${i} class=${`md-line${editing ? ' active' : ''}`}><span class="md-measure">${raw}</span><span class="md-content">${editing ? raw : previewLine(line)}</span></span>`; })}</div>
-    <textarea ...${props} value=${value ?? ''} onInput=${(e) => { updateLines(e); onInput?.(e); }} onSelect=${updateLines} onKeyUp=${updateLines} onMouseUp=${updateLines} onFocus=${updateLines} onBlur=${(e) => { setActive(null); onBlur?.(e); }}/></div>`;
+  const buttons = bar !== 'off' && !('data-plain' in props) && (used || bar === 'on');
+  return html`<div class="markdown-editor"><div class="markdown-under"><div class="markdown-render" aria-hidden="true">${lines.map((line, i) => { const raw = sourceLines[i] || '\u00a0', editing = active && i >= active.start && i <= active.end; return html`<span key=${i} class=${'md-line' + (editing ? ' active' : '')}><span class="md-measure">${raw}</span><span class="md-content">${editing ? sourceLine(sourceLines[i], line) : previewLine(line)}</span></span>`; })}</div>
+    <textarea ...${props} ref=${box} value=${value ?? ''} onInput=${(e) => { updateLines(e); onInput?.(e); }} onSelect=${updateLines} onKeyUp=${updateLines} onMouseUp=${updateLines} onFocus=${(e) => { setUsed(true); updateLines(e); onFocus?.(e); }} onBlur=${(e) => { setActive(null); onBlur?.(e); }}/></div>
+    ${buttons && html`<div class="md-bar" role="toolbar" aria-label="Formatting">${MDBAR.map(([k, t, face]) => html`<button type="button" key=${k} aria-label=${t} title=${t} onPointerDown=${(e) => e.preventDefault()} onMouseDown=${(e) => e.preventDefault()} onClick=${() => formatText(box.current, k)}>${face()}</button>`)}</div>`}</div>`;
+}
+const MDBAR = [['**', 'Bold', () => html`<b>B</b>`], ['*', 'Italic', () => html`<i>I</i>`], ['~~', 'Crossed out', () => html`<s>S</s>`], ['==', 'Highlight', () => html`<mark>A</mark>`], ['#', 'Heading', () => html`<b>H</b>`], ['•', 'Bullet list', () => html`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10M5 6h.01M5 12h.01M5 18h.01"/></svg>`], ['[]', 'Checkbox', () => html`<${TaskBox}/>`]];
+// Typed in the way the keyboard does, so undo still works.
+function typeInto(el, from, to, words) {
+  el.focus({ preventScroll: true }); el.setSelectionRange(from, to);
+  let ok = false; try { ok = words ? document.execCommand('insertText', false, words) : from === to || document.execCommand('delete'); } catch { }
+  if (!ok || el.value.slice(from, from + words.length) !== words) { el.setRangeText(words, from, to, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); }
+}
+function formatText(el, k) {
+  const v = el.value; let a = el.selectionStart, b = el.selectionEnd;
+  if (['**', '*', '~~', '=='].includes(k)) {
+    while (b > a && /\s/.test(v[b - 1])) b--; while (a < b && /\s/.test(v[a])) a++;
+    const n = k.length, stars = (s, at, step) => { let c = 0; while (s[at + c * step] === '*') c++; return c; };
+    // "**" isn't italic, and "***" is both, so stars are counted.
+    const on = k[0] === '*' ? [stars(v, a - 1, -1), stars(v, b, 1)].every((c) => n === 2 ? c >= 2 : c % 2 === 1) : v.slice(a - n, a) === k && v.slice(b, b + n) === k;
+    const pick = v.slice(a, b);
+    if (on && a >= n) { typeInto(el, a - n, b + n, pick); el.setSelectionRange(a - n, b - n); }
+    else if (pick.length > n * 2 && pick.startsWith(k) && pick.endsWith(k) && !(k === '*' && pick[1] === '*' && pick[2] !== '*')) { typeInto(el, a, b, pick.slice(n, -n)); el.setSelectionRange(a, b - n * 2); }
+    else { const out = pick.split('\n').map((l) => l.trim() || !pick ? l.replace(/^(\s*(?:[-*•]\s+(?:\[[ xX]?\]\s+)?)?)(.*)$/, `$1${k}$2${k}`) : l).join('\n'); typeInto(el, a, b, out); pick.includes('\n') ? el.setSelectionRange(a, a + out.length) : el.setSelectionRange(a + n, a + out.length - n); }
+  } else {
+    // A heading, a bullet or a checkbox goes at the start of every line you picked. The same button takes it off.
+    const from = v.lastIndexOf('\n', a - 1) + 1, next = v.indexOf('\n', b), to = next < 0 ? v.length : next, rows = v.slice(from, to).split('\n');
+    const is = { '#': /^#{1,6}\s/, '•': /^\s*[-*•]\s+(?!\[[ xX]?\])/, '[]': /^\s*[-*•]\s+\[[ xX]?\]/ }[k], put = { '#': '## ', '•': '• ', '[]': '• [ ] ' }[k];
+    const all = rows.every((l) => is.test(l)), out = rows.map((l) => { const [, gap, rest] = l.match(/^(\s*)(?:#{1,6}\s+|[-*•]\s+(?:\[[ xX]?\]\s*)?|\d+[.)]\s+)?(.*)$/); return gap + (all ? '' : put) + rest; }).join('\n');
+    typeInto(el, from, to, out); const end = from + out.length - (v.length && to > b ? to - b : 0); a === b ? el.setSelectionRange(Math.max(from, end), Math.max(from, end)) : el.setSelectionRange(from, from + out.length);
+  }
+  const held = [el.value, el.selectionStart, el.selectionEnd], again = () => { if (el.value === held[0] && el.selectionStart === el.value.length) el.setSelectionRange(held[1], held[2]); el.dispatchEvent(new Event('select', { bubbles: true })); };
+  again(); queueMicrotask(again); // the redraw after several lines changed at once can lose what was picked
+}
+// Some browsers (iPhone and iPad) keep a little extra room inside a text box. Measured once, so the formatting lines up with what you type.
+let mdPad = null;
+function alignMarkdown(el) {
+  if (mdPad !== null || !el) return;
+  document.fonts.ready.then(() => {
+    if (mdPad !== null || !el.isConnected) return;
+    const t = document.createElement('textarea'), s = document.createElement('span'), look = 'position:absolute;visibility:hidden;left:0;top:0;border:0;padding:0;min-height:0;height:0;font-size:16px;letter-spacing:0;line-height:20px;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;';
+    s.textContent = t.value = 'mmmmmmmmmm'; s.style.cssText = look + 'height:auto;white-space:pre'; t.style.cssText = look; el.parentNode.append(s, t);
+    const wide = s.getBoundingClientRect().width; let extra = 0; for (; extra < 12; extra++) { t.style.width = Math.ceil(wide) + extra + 'px'; if (t.scrollHeight < 36) break; }
+    s.remove(); t.remove(); mdPad = extra >= 4 && extra < 12 ? extra / 2 : 0; if (mdPad) document.documentElement.style.setProperty('--mdpad', mdPad + 'px');
+  });
 }
 
 function DayBar({ title, note, low, more, left }) {
@@ -205,6 +250,7 @@ function Today() {
 const LEFT = { d: null, hold: null }, onlyLeft = () => !!Store.data.prefs.get('main')?.left;
 const FOLDS = { plans: 'todo', sleep: 'moon', meds: 'pill', vit: 'leaf', adhd: 'bolt', weight: 'scale', food: 'food', spent: 'wallet', mood: 'smile', levels: 'pulse', spending: 'wallet', workout: 'gym', habits: 'habit', smoke: 'cig', period: 'drop', journal: 'pencil' };
 const spendingWords = { Less: 'Lower than usual', Usual: 'About usual', More: 'Higher than usual' };
+const spendLevel = (d) => L.spendingComparison(d, spent()).level, spendSign = () => L.spendingUp(today(), spent());
 const moodText = (x) => { const a = x.lo ?? x.hi, b = x.hi ?? x.lo; return a === b ? signed(a) : `${signed(Math.min(a, b))} to ${signed(Math.max(a, b))}`; };
 function foldText(d, x, foods, bought, spending) { // what each filled card says, and nothing for one that still needs you
   const plans = plansOn(d), kc = eaten(foods), adhd = x.adhd || [], jr = x.jr?.trim();
@@ -288,13 +334,19 @@ function Smoke({ d, x, now }) {
   return html`<div id="smoke"><div class="between"><div><${Name} i="cig">Cigarettes<//><small>${n === null ? 'Not logged' : n === 0 ? 'None' : last ? `Last at ${L.clock(last)}` : now ? 'Today' : 'That day'}</small></div>
     <div class="step"><button aria-label="Take one off" title="Take one off" disabled=${n === null} onClick=${() => put(n ? x.smk.slice(0, -1) : null)}><${Icon} n="minus"/></button><output aria-label="Cigarettes" role="status">${n ?? '–'}</output><button aria-label="Add a cigarette" title="Add one" onClick=${() => put([...(x.smk || []), now ? Date.now() : 0])}><${Icon} n="plus"/></button></div></div>${n === null && html`<button class="link quiet" onClick=${() => put([])}>None ${now ? 'today' : 'that day'}</button>`}</div>`;
 }
+// Where the day is next to your usual: the soft band is your usual range, the line is this day.
+function SpendingCard({ c, now }) {
+  const top = Math.max(c.high * 1.6, c.current * 1.08, 1), at = (v) => Math.min(100, v / top * 100).toFixed(1) + '%', word = c.level ? spendingWords[c.level] + (now && c.level === 'Less' ? ' so far' : '') : 'Learning your usual';
+  return html`<div id="spending-comparison" role="group" aria-label=${`Spending comparison: ${word}`}><div class="between"><${Name} i="wallet">Spending<//><b>${word}</b></div>
+    ${c.level && html`<div class="spendbar" aria-hidden="true"><i style=${`left:${at(c.low)};width:calc(${at(c.high)} - ${at(c.low)})`}></i><u style=${`left:${at(c.current)}`}></u></div>`}
+    <small>${L.peso(c.current)} ${now ? 'so far today' : 'that day'}. ${!c.level ? `This compares with your last 30 days once there is a week of purchases to go by.` : c.buys ? `You don't buy something most days. When you do, it's usually about ${L.peso(c.typical)}.` : `Your usual day is ${L.peso(Math.round(c.low))} to ${L.peso(Math.round(c.high))}.`}</small></div>`;
+}
 function checkCards(d, x, now, spending) {
   const scale = (k) => html`<div key=${k}><div class="line6"><span class="between"><span class="name"><${Rated} k=${k}/>${GUIDE[k].t}</span><${Help} k=${k}/></span><div class="pick levels" role="group" aria-label=${GUIDE[k].t} style="--n:6">${LEVELS.map((n) => html`<button type="button" key=${n} ...${level(k, n)} aria-pressed=${x[k] === n} onClick=${() => putDay(d, { [k]: x[k] === n ? null : n })}>${n}</button>`)}</div></div><${Means} k=${k} v=${x[k]}/></div>`;
-  const spendHelp = 'Median of the previous 30 calendar days, including days with no purchases. Usual means within 20%.';
   return {
     mood: html`<div><h2>${now ? 'How was your day?' : 'How was that day?'}</h2><p>Tap what fits. Skip anything you like.</p></div><${Moods} d=${d} x=${x}/>`,
     levels: html`${['en', 'fa', 'ir', 'ax'].map(scale)}`,
-    spending: html`<div><${Name} i="wallet">Spending<//><small>Compared with the previous 30 days</small><div id="spending-comparison" class="pick spending-auto" role="group" aria-label=${`Spending comparison: ${spendingWords[spending.level]}`} title=${spendHelp} style="--n:3">${['Less', 'Usual', 'More'].map((k) => html`<span key=${k} role="img" aria-label=${spendingWords[k]} aria-current=${spending.level === k ? 'true' : null} title=${spendingWords[k]}><${Icon} n=${ICON[k]}/></span>`)}</div><small>${L.peso(spending.current)} ${now ? 'today' : 'that day'} · median ${L.peso(spending.typical)}. Usual is within 20%.</small></div>`,
+    spending: html`<${SpendingCard} c=${spending} now=${now}/>`,
     workout: html`<div><${Name} i="gym">Workout<//><div class="pick work" role="group" aria-label="Workout" style="--n:4">${WORK.map(([k, t, i]) => html`<button key=${k} class=${hue('work', k).trim() || null} aria-pressed=${!!x[k]} onClick=${() => putDay(d, { [k]: x[k] ? null : true })}><${Icon} n=${i}/><span>${t}</span></button>`)}</div>
       <${Burned} d=${d} x=${x}/>${x.dance && html`<${DanceDetails} d=${d} x=${x}/>`}</div>`,
     habits: html`<${Habits} key=${d} d=${d} x=${x} now=${now}/>`, smoke: html`<${Smoke} d=${d} x=${x} now=${now}/>`, period: html`<${PeriodCard} d=${d} x=${x}/>`,
@@ -376,10 +428,9 @@ function Back() {
   if (S.view === 'Week') return html`<${WeekReport}/>`;
   if (S.view === 'Recap') return html`<${Recap}/>`;
   const t = today(), end = L.addDays(t, S.back * 14), list = [...Array(14)].map((_, n) => L.addDays(end, n - 13)), D = daysObj(), get = (d) => D[d] || {}, purchases = spent();
-  const spendingDates = new Set([...list, ...[...Array(31)].map((_, n) => L.addDays(t, -n))]);
-  const spendingLevels = Object.fromEntries([...spendingDates].map((d) => [d, L.spendingComparison(d, purchases).level]));
-  const purchaseDays = new Set(purchases.map((p) => p.d)), p = L.patterns(D, t, spendingLevels), usual = p.usual, wts = list.map((d) => get(d).wt).filter(L.has), lo = Math.min(...wts), hi = Math.max(...wts);
-  const any = list.some((d) => D[d] || purchaseDays.has(d)), w = p.found, join = { sleep: `Sleep was at least an hour under your usual ${L.dur(usual)}`, irritability: 'Irritability was higher than your usual', spending: 'Spending was higher than the 30-day median' };
+  const spendingLevels = Object.fromEntries(list.map((d) => [d, d > t ? null : L.spendingComparison(d, purchases).level]));
+  const purchaseDays = new Set(purchases.map((p) => p.d)), p = L.patterns(D, t, L.spendingUp(t, purchases)), usual = p.usual, wts = list.map((d) => get(d).wt).filter(L.has), lo = Math.min(...wts), hi = Math.max(...wts);
+  const any = list.some((d) => D[d] || purchaseDays.has(d)), w = p.found, join = { sleep: `Sleep was at least an hour under your usual ${L.dur(usual)}`, irritability: 'Irritability was higher than your usual', spending: 'The last three days cost at least twice your usual three days' };
   const head = w[0] === 'sleep' ? 'Three shorter nights in a row' : w[0] === 'irritability' ? 'Irritability has been up' : 'Spending has been up';
   return html`<header><${Views}/><div class="between"><h1>${S.back ? 'Earlier days' : 'Your last 14 days'}</h1><div class="arrows"><button id="pick-month" aria-label="Open a day on the month" title="Open a day on the month" aria-haspopup="dialog" onClick=${() => { Store.need('days'); set({ jump: Math.min(0, monthsTo(end)) }); }}><${Icon} n="cal"/></button><button aria-label="Earlier" title="Earlier" onClick=${() => set({ back: S.back - 1 })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!S.back} onClick=${() => set({ back: S.back + 1 })}><${Icon} n="right"/></button><${Arrange} tab="back"/></div></div><p>${L.short(list[0])} to ${L.short(end)}</p><div class="todaydays"><${DayRow} at=${S.back ? null : t} end=${end} has=${new Set(list.filter((d) => D[d] || purchaseDays.has(d)))} what="has something logged" on=${openDay} label="Choose a day to open"/></div></header>
   ${!any ? html`<div class="cols one"><section><p>Nothing logged in these days yet. Your check-ins will fill this in.</p></section></div>` : html`<${Cards} tab="back" cards=${{
@@ -389,7 +440,7 @@ function Back() {
     ${list.some((d) => get(d).slk === 'Estimate' && L.has(get(d).sleep)) && html`<small>A dashed outline means the sleep was an estimate.</small>`}`,
     ...Object.fromEntries([['energy', 'en'], ['fatigue', 'fa'], ['ir', 'ir'], ['anxiety', 'ax']].map(([card, k]) => [card, html`<${Grid} k=${k} title=${GUIDE[k].t + ', 0 to 5'} days=${list} cls="cells">${(d) => { const v = get(d)[k]; return html`<${Cell} key=${d} d=${d} spot=${k} say=${L.has(v) && `${GUIDE[k].t.toLowerCase()} ${v}`} ...${L.has(v) ? { cls: level(k, v).class, style: level(k, v).style } : {}}>${v ?? ''}<//>`; }}<//>`])),
     meds: html`<${Grid} i="pill" part="meds" pk="meds" title="Daily meds" days=${list} cls="cells">${(d) => { const v = get(d).meds; return html`<${Cell} key=${d} d=${d} spot="meds" say=${v && 'daily meds ' + v.toLowerCase()} cls=${v ? 'on' + (v === 'Skipped' ? ' off' : '') : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
-    spending: html`<${Grid} i="wallet" title="Spending compared with the previous 30 days" days=${list} cls="cells">${(d) => { const v = spendingLevels[d]; return html`<${Cell} key=${d} d=${d} spot="spending" say=${'spending ' + spendingWords[v].toLowerCase()} cls=${v === 'More' ? 'hot' : v === 'Less' ? 'off' : 'on'}><${Icon} n=${ICON[v]} s="14"/><//>`; }}<//>`,
+    spending: html`<${Grid} i="wallet" title="Spending, next to your usual" days=${list} cls="cells">${(d) => { const v = spendingLevels[d]; return html`<${Cell} key=${d} d=${d} spot="spending" say=${v && 'spending ' + spendingWords[v].toLowerCase()} cls=${v === 'More' ? 'hot' : v === 'Less' ? 'off' : v ? 'on' : ''}>${v && html`<${Icon} n=${ICON[v]} s="14"/>`}<//>`; }}<//>`,
     weight: wts.length > 0 && html`<${Grid} i="scale" title=${`Weight, ${lo === hi ? lo : lo + ' to ' + hi} kg`} days=${list} cls="weightg">${(d) => { const v = get(d).wt; return html`<${Cell} key=${d} d=${d} spot="weight" say=${L.has(v) && v + ' kg'}>${L.has(v) && html`<u style=${`top:${hi === lo ? 24 : 8 + (hi - v) / (hi - lo) * 34}px`}></u>`}<//>`; }}<//>`,
     habits: html`<${HabitGrids} days=${list} get=${get}/>`,
     smoke: list.some((d) => smokes(get(d)) !== null) && (() => { const most = Math.max(1, ...list.map((d) => smokes(get(d)) || 0)); return html`<${Grid} i="cig" title="Cigarettes each day" days=${list} cls="sleepg smokeg">${(d) => { const v = smokes(get(d)); return html`<${Cell} key=${d} d=${d} spot="smoke" say=${v !== null && some(v, 'cigarette')}>${v !== null && html`<u style=${`height:${20 + v / most * 72}px`}>${v}</u>`}<//>`; }}<//>`; })(),
@@ -428,9 +479,12 @@ function Analysis() {
   </section></div><${AskWidget}/>`;
 }
 function AskWidget() {
-  const [open, setOpen] = useState(false), input = useRef(null);
-  useEffect(() => { if (open) input.current?.focus(); }, [open]);
-  return html`<div class="ask-widget">${open && html`<section class="ask-panel" role="dialog" aria-labelledby="ask-panel-title"><div class="ask-panel-head"><b id="ask-panel-title">Ask Orbit</b><button type="button" aria-label="Close Ask Orbit" onClick=${() => setOpen(false)}>Close</button></div><div class="ask-panel-body"><${AskOrbit} inputRef=${input}/></div></section>`}<button type="button" class="ask-launch" aria-label=${open ? 'Close Ask Orbit' : 'Ask Orbit'} aria-expanded=${open} onClick=${() => setOpen(!open)}><${Icon} n="chat"/>${open ? 'Close' : 'Ask Orbit'}</button></div>`;
+  const [open, setOpen] = useState(false), input = useRef(null), box = useRef(null), launch = useRef(null), shut = () => { setOpen(false); setTimeout(() => launch.current?.focus(), 0); };
+  // It stays above the bar at the bottom of a phone, however tall that is.
+  const place = () => { const f = document.querySelector('footer')?.getBoundingClientRect(); if (box.current) box.current.style.bottom = (f && f.top > innerHeight / 2 ? innerHeight - f.top + 12 : 24) + 'px'; };
+  useEffect(place); useEffect(() => { addEventListener('resize', place); return () => removeEventListener('resize', place); }, []);
+  useEffect(() => { if (open && matchMedia('(hover:hover)').matches) input.current?.focus(); }, [open]);
+  return html`<div class="ask-widget" ref=${box} onKeyDown=${(e) => { if (e.key === 'Escape' && open) { e.stopPropagation(); shut(); } }}>${open ? html`<section class="ask-panel" role="dialog" aria-labelledby="ask-panel-title"><div class="ask-panel-head"><b id="ask-panel-title">Ask Orbit</b><button type="button" class="help" aria-label="Close Ask Orbit" title="Close" onClick=${shut}><${Icon} n="x"/></button></div><div class="ask-panel-body"><${AskOrbit} inputRef=${input}/></div></section>` : html`<button type="button" ref=${launch} class="ask-launch" aria-label="Ask Orbit" aria-expanded="false" onClick=${() => setOpen(true)}><${Icon} n="chat"/>Ask Orbit</button>`}</div>`;
 }
 // A passcode for this device. It hides the app from people nearby; it does not encrypt what is stored.
 const keep = { get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
@@ -565,8 +619,8 @@ const tickNote = (n) => { const done = n.is.done ? null : Date.now(); Store.put(
 const noteEdit = ({ is, ...doc }) => ({ col: 'notes', ...doc, g: is.kind, was: is.kind, due: is.due || '', wasDue: is.due || '', old: doc.n, st: doc.st || '', wasSt: doc.st || '', detail: doc.detail || '', wasDetail: doc.detail || '' });
 function Note(n) {
   const { is } = n, act = ['todo', 'buy', 'ask'].includes(is.kind), open = () => set({ edit: noteEdit(n) });
-  const row = html`<button class="item" onClick=${open}><span><${Rich} text=${n.n} inline/>${act && (is.due || is.urgent) ? html`<small class=${is.done ? '' : 'due'}>${[is.urgent && 'Urgent', dueText(is)].filter(Boolean).join(', ')}</small>` : html`<small>${L.when(n.t, today(), rollover())}</small>`}${n.st && !is.done && html`<small>First step: ${n.st}</small>`}${showBucketNotes() && n.detail && html`<small class="bucket-detail"><${Rich} text=${n.detail} inline/></small>`}</span></button>`;
-  return act ? html`<div class=${'todo' + (is.done ? ' done' : '')} key=${n.id}><button class="tick" role="checkbox" aria-checked=${is.done} aria-label=${n.n} onClick=${() => tickNote(n)}><i><${Icon} n="check" s="16"/></i></button>${row}</div>` : html`<div key=${n.id}>${row}</div>`;
+  const row = html`<button class="item" onClick=${open}><span><${Rich} text=${n.n} inline/>${act && (is.due || is.urgent) ? html`<small class=${is.done ? '' : 'due'}>${[is.urgent && 'Urgent', dueText(is)].filter(Boolean).join(', ')}</small>` : html`<small>${L.when(n.t, today(), rollover())}</small>`}${n.st && !is.done && html`<small>First step: ${n.st}</small>`}</span></button>`, detail = showBucketNotes() && n.detail && html`<div class="bucket-detail" onClick=${(ev) => { if (!ev.target.closest('a, button')) open(); }}><${Rich} text=${n.detail} onTick=${(at) => Store.put('notes', n.id, { detail: MarkdownCore.tick(Store.data.notes.get(n.id).detail, at) })}/></div>`;
+  return act ? html`<div class=${'todo' + (is.done ? ' done' : '')} key=${n.id}><button class="tick" role="checkbox" aria-checked=${is.done} aria-label=${n.n} onClick=${() => tickNote(n)}><i><${Icon} n="check" s="16"/></i></button>${row}${detail}</div>` : html`<div class="noterow" key=${n.id}>${row}${detail}</div>`;
 }
 // What is due by today, in Urgent.
 const dueList = (t) => rows('notes').map(sorted).filter((n) => n.is.due && n.is.due <= t && !n.is.done).sort((a, b) => Sorter.order({ ...a.is, t: a.t }, { ...b.is, t: b.t }));
@@ -613,14 +667,14 @@ function Editor() {
   const original = () => { const x = Store.data[e.col].get(e.id); return x ? { id: e.id, ...x } : null; };
   return html`<dialog class=${bucketNote ? 'bucket-editor' : null} ref=${ref} aria-label=${e.id ? 'Edit' : 'Add purchase'} onClose=${() => set({ edit: null, bad: false, saved: null })}><form class=${bucketNote ? 'stack bucket-edit-form' : 'stack'} onSubmit=${save}>
     ${e.col === 'spends' ? html`<${SpendFields} pre="edit-" f=${e} on=${(edit) => set({ edit })}/>` : bucketNote ? html`
-      <div class="bucket-edit-title"><label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/></div>
-      <div class="bucket-edit-notes"><label for="edit-notes"><b>Notes</b></label><${MarkdownEditor} id="edit-notes" rows="8" value=${e.detail} onInput=${(ev) => set({ edit: { ...e, detail: ev.target.value } })}/></div>
+      <div class="bucket-edit-title"><label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} bar="off" id="edit-text" rows="2" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/></div>
+      <div class="bucket-edit-notes"><label for="edit-notes"><b>Notes</b></label><${MarkdownEditor} bar="on" id="edit-notes" rows="8" value=${e.detail} onInput=${(ev) => set({ edit: { ...e, detail: ev.target.value } })}/></div>
       <div class="bucket-edit-left">
         <div><b>Move to</b><div class="pick work" role="group" aria-label="Move to" style="--n:2">${GROUPS.map(([k, t, i]) => html`<button type="button" key=${k} class=${hue('bucket', k).trim() || null} aria-pressed=${e.g === k} onClick=${() => { if (k !== e.g) keep({ ...e, g: k }); }}><${Icon} n=${i}/><span>${t}</span></button>`)}</div></div>
         ${(e.g === 'todo' || e.g === 'buy') && html`<label class="between"><span>Due</span><input id="edit-due" class="date" type="date" value=${e.due} onInput=${(ev) => set({ edit: { ...e, due: ev.target.value } })}/></label>`}
         ${e.g === 'todo' && html`<div class="stack"><label for="edit-step"><b>First tiny step</b></label><input id="edit-step" autocomplete="off" placeholder="Open the document" value=${e.st} onInput=${(ev) => set({ edit: { ...e, st: ev.target.value } })}/><button type="button" class="line full" onClick=${() => { const n = keep(e); startTimer(e.id, e.st.trim() || n); }}><${Icon} n="clock" s="18"/>Start 10 minutes</button></div>`}
       </div>
-      ` : html`<label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} id="edit-text" rows="3" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>`}
+      ` : html`<label for="edit-text"><b>In your Bucket</b></label><${MarkdownEditor} bar="off" id="edit-text" rows="2" value=${e.n} onInput=${(ev) => set({ edit: { ...e, n: ev.target.value } })}/>`}
     <button class="main">${e.id ? 'Save' : 'Add'}</button><div class=${e.id ? 'two' : 'stack'}>${e.id && html`<button type="button" class="line" onClick=${() => { const o = original(); o ? removeItem(e.col, o) : set({ edit: null }); }}>Delete</button>`}<button type="button" class="line" onClick=${() => ref.current.close()}>${e.many ? 'Done' : 'Cancel'}</button></div></form></dialog>`;
 }
 
@@ -645,19 +699,19 @@ function App() {
   ${S.edit && html`<${S.edit.col === 'foods' ? FoodDialog : Editor} key=${S.edit.id || 'new'}/>`}${S.arrange && !wait && html`<${TabDialog} key=${S.arrange} tab=${S.arrange}/>`}`;
 }
 let queued = false;
-function fitTextarea(el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; }
+function fitTextarea(el) {
+  const at = el.clientWidth + '|' + el.value; if (!el.clientWidth || el.fitted === at) return;
+  const held = []; for (let n = el.parentElement; n; n = n.parentElement) if (n.scrollTop) held.push([n, n.scrollTop]);
+  el.style.height = 'auto'; el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`; el.fitted = at; held.forEach(([n, y]) => { n.scrollTop = y; });
+}
 function fitTextareas() { document.querySelectorAll('textarea').forEach(fitTextarea); }
 addEventListener('input', (e) => { if (e.target instanceof HTMLTextAreaElement) fitTextarea(e.target); });
 function markdownShortcut(e) {
-  const el = e.target, key = e.key.toLowerCase(), marker = key === 'b' ? '**' : key === 'i' ? '*' : null;
-  if (!(el instanceof HTMLTextAreaElement) || el.hasAttribute('data-no-markdown') || !(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing || !marker) return;
-  e.preventDefault();
-  const start = el.selectionStart, end = el.selectionEnd, selected = el.value.slice(start, end), wrapped = selected.startsWith(marker) && selected.endsWith(marker) && selected.length >= marker.length * 2, value = wrapped ? selected.slice(marker.length, -marker.length) : marker + selected + marker;
-  el.setRangeText(value, start, end, 'select');
-  el.setSelectionRange(start + (wrapped ? 0 : marker.length), start + (wrapped ? value.length : marker.length + selected.length));
-  el.dispatchEvent(new Event('input', { bubbles: true }));
+  const el = e.target, mark = { b: '**', i: '*' }[e.key.toLowerCase()];
+  if (!mark || !(el instanceof HTMLTextAreaElement) || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.isComposing) return;
+  e.preventDefault(); formatText(el, mark);
 }
-addEventListener('keydown', markdownShortcut);
+addEventListener('keydown', markdownShortcut); addEventListener('resize', () => fitTextareas());
 function draw() { if (queued) return; queued = true; queueMicrotask(() => { queued = false; render(html`<${App}/>`, document.getElementById('app')); fitTextareas(); fillHealth(); keepLoad(); checkFace(); sayDone(); autoBackup(); tieSubs(); studyTick(); pushSplits(); }); }
 
 document.getElementById('app').textContent = ''; // the plain "Opening…" that shows until this file runs

@@ -1,6 +1,6 @@
 // Pictures of the tabs in dark mode with the same made-up data, to compare before and after a change.
 process.env.TZ='Asia/Manila';const {chromium}=require('./pw.js'),fs=require('fs'),mock=require('./gmock.js');require('./serve.js');const U='http://localhost:'+(process.env.PORT||5000)+'/',LB=fs.readFileSync('/tmp/label','utf8').trim();
-const G=mock(fs.readFileSync(__dirname+'/kit/public/helper.txt','utf8').replace('__KEY__','k'.repeat(32)).replace('__TOKEN__','t').replace('__DATABASE__','d'));G.token='t';
+const G=mock(fs.readFileSync(__dirname+'/../web/public/helper.txt','utf8').replace('__KEY__','k'.repeat(32)).replace('__TOKEN__','t').replace('__DATABASE__','d'));G.token='t';
 (async()=>{const b=await chromium.launch(),errs=[];const mail='s'+Date.now()+'@test.dev';let first=true;
 for(const [nm,vp] of [['ph',{width:390,height:844}],['lap',{width:1366,height:900}]]){const c=await b.newContext({viewport:vp,colorScheme:'dark',timezoneId:'Asia/Manila',serviceWorkers:'block'});await c.route('https://script.google.com/**',r=>r.fulfill({body:G.post(r.request().postData()),contentType:'application/json',headers:{'access-control-allow-origin':'*'}}));const p=await c.newPage();p.on('pageerror',e=>errs.push(String(e)));await p.clock.install({time:new Date('2026-12-28T20:00:00+08:00')});await p.goto(U);
 if(first)await p.click('text=Create an account');await p.fill('#email',mail);await p.fill('#password','secret12');await p.click('.main');await p.waitForSelector('nav');

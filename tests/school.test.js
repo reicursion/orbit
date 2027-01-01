@@ -1,5 +1,5 @@
-global.L=require('./kit/public/logic.js');const T=require('./kit/public/tasks.js');Object.assign(global,T);
-const S=require('./kit/public/school.js'),A=require('assert'),{book}=require('./gmock.js'),b=book();
+global.L=require('../web/public/logic.js');const T=require('../web/public/tasks.js');Object.assign(global,T);
+const S=require('../web/public/school.js'),A=require('assert'),{book}=require('./gmock.js'),b=book();
 const val=x=>x&&typeof x==='object'?x.v():x??'',tab=n=>({n,v:b.tabs[n].map(r=>r.map(val)),f:b.tabs[n].map(r=>r.map(x=>x&&typeof x==='object'?'1':'0').join(''))});
 A.equal(T.termKey('Y1 - 2nd Term'),'1-2');A.equal(T.termKey('2nd year (26-27) midyear'),'2-3');A.equal(T.termKey('Elective'),null);
 A.equal(T.nextTime('2026-01-31','month','2026-01-31'),'2026-02-28');A.equal(T.nextTime('2026-02-28','month','2026-01-31'),'2026-03-31');A.equal(T.nextTime('2026-12-28','week'),'2027-01-04');
@@ -10,7 +10,7 @@ const p=tab('CURRICULUM PLAN'),pt=S.readTerms(p);A.deepEqual(S.planOrder(pt).map
 let op=S.courseOp(pt,x,{},'3-1');A(!op.bad,op.bad);const moved=S.readTerms(S.overlay([p],[{tab:p.n,o:'1',w:op.w}])[0]);A.equal(S.coursesIn(moved).filter(y=>y.code==='PSY1204').length,1);A.equal(S.coursesIn(moved).find(y=>y.code==='PSY1204').term,'3-1');A.deepEqual(S.planOrder(moved).map(y=>y.x.code),['PSY1206','PSY1303']);
 op=S.courseOp(t,c[0],{g:'A'},'1-1');A.equal(op.w.length,1);A.equal(op.w[0].v,'A');A(S.courseOp(t,c[0],{g:'P'},'1-1').bad);A.equal(S.courseOp(t,c[0],{},'1-1').w.length,0);
 const k=S.readCalcs(tab('Grade Calculator'));A.equal(k.length,2);A.equal(k[0].title,'THEORIES');const r=S.calcOf(k[0]);A.equal(r.now.toFixed(2),(34/60*100).toFixed(2));A.equal(r.letter,1?S.letterOf(34/60*100):0);const n=r.need.find(y=>y.l==='C');A.equal(n.x,Math.ceil((64-.7*34/60*100)/.3*10)/10);A.equal(r.need.find(y=>y.l==='A').can,false);A.equal(S.calcOf(k[1]).now,null);
-const M=require('./kit/public/plan-money.js');global.uid=()=>'u';
+const M=require('../web/public/plan-money.js');global.uid=()=>'u';
 const base={bal:{MariBank:{a:10000,t:100,d:'2026-12-24'},Cash:{a:500,t:100,d:'2026-12-24'},GCash:null},today:'2026-12-24',to:'2027-01-31',spends:[{p:'MariBank',a:1000,t:200,c:'2026-12-24'},{p:'MariBank',a:9,t:50,c:'2026-12-24'},{p:'Atome',a:777,t:200,c:'2026-12-24'},{p:'Cash',a:50,t:200,c:'2026-12-24'}],flows:[{id:'s',n:'Salary',a:20000,in:true,d:'2026-11-30',rep:'month',p:'MariBank',did:{}},{id:'n',n:'Net',a:1500,in:false,d:'2026-12-30',rep:'month',p:'MariBank',did:{}}],atome:[{to:'2026-12-18',due:'2027-01-01',a:12000,open:false,paid:false,paidAt:0},{to:'2027-01-18',due:'2027-02-01',a:777,open:true}]};
 let q=M.planMoney(base);A.equal(q.start,9450);A.deepEqual(q.lines.map(y=>[y.d,y.a,y.left]),[['2026-12-30',20000,29450],['2026-12-30',-1500,27950],['2027-01-01',-12000,15950],['2027-01-30',20000,35950],['2027-01-30',-1500,34450]]);A.equal(q.low.a,9450);A.equal(q.end,34450);
 base.flows[0].did={'2026-12-30':300};base.atome[0].paid=true;base.atome[0].paidAt=400;q=M.planMoney({...base,tries:[{id:'t',a:18000,d:'2026-12-25',n:'Phone'}]});A.equal(q.start,17450);A.equal(q.low.a,-2050);A.equal(q.low.d,'2026-12-30');A.equal(q.end,17450-18000-1500+20000-1500);

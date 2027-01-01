@@ -3,11 +3,11 @@
 - **Project**: `reicursion/orbit`
 - **Purpose**: Personal all-in-one life management app (web, iOS, and edge components)
 - **Tech Stack**: `web/` (zero-build Preact + vanilla JS + Firebase Hosting/Auth/Firestore + optional lazy-loaded Firebase AI Logic), `ios/` (Swift), `edge/` (Edge new-tab extension), `tests/`, GitHub Actions workflows
-- **Current Milestone**: Bucket Markdown notes, improved Look back layouts, automatic daily spending comparisons, and Analysis-only Ask Orbit are deployed from `main` on `app-61`.
+- **Current Milestone**: Markdown that formats as you type, tick boxes in saved notes, and a steadier spending comparison, on `app-63`.
 
 ## Commands
 - **Quick checks (no browser)**: `bash tests/quick.sh` (syntax check, duplicate identifier check, `sw.js` ↔ `index.html` ↔ disk manifest check, and unit tests)
-- **Full browser + emulator suite**: `bash tests/run.sh` (requires Playwright and Firebase emulators)
+- **Full browser + emulator suite**: `bash tests/run.sh` (requires Playwright and Firebase emulators). `T="fb38 newer"` picks suites, `J=4` sets how many run side by side.
 - **Cloud environment bootstrap**: `.agents/environment.json` runs `npx -y firebase-tools@16.0.1 --version && bash tests/quick.sh`
 - **PR CI**: `.github/workflows/pr-check.yml` runs `tests/quick.sh` and enforces `sw.js` `app-N` bumps on PRs changing `web/public/`
 - **Deploy**: `.github/workflows/update-orbit.yml` deploys `web/` on pushes to `main`

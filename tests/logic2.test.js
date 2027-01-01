@@ -7,17 +7,16 @@ A.deepEqual(L.bill('2026-12-22',-1),{from:'2026-11-19',to:'2026-12-18',due:'2027
 A.deepEqual(L.bill('2026-01-31',0),{from:'2026-01-19',to:'2026-02-18',due:'2026-03-01'});
 A.deepEqual(L.month('2026-12-31',-10),{from:'2026-02-01',to:'2026-02-28'});A.deepEqual(L.week('2026-12-22',0),{from:'2026-12-21',to:'2026-12-27'});
 A.equal(L.number('₱1,234.50'),1234.5);A(isNaN(L.number('12a')));A(isNaN(L.number('')));A.equal(L.sum([{a:.1},{a:.2}]),.3);A.equal(L.peso(1610),'₱1,610');A.equal(L.peso(59.5),'₱59.50');
-const spend=(today,amount,prior=100)=>[...Array(30)].map((_,i)=>({d:L.addDays(today,-i-1),a:prior})).concat([{d:today,a:amount}]);
-A.deepEqual(L.spendingComparison('2026-12-22',spend('2026-12-22',79)),{current:79,typical:100,level:'Less'});
-A.deepEqual(L.spendingComparison('2026-12-22',spend('2026-12-22',80)),{current:80,typical:100,level:'Usual'});
-A.deepEqual(L.spendingComparison('2026-12-22',spend('2026-12-22',120)),{current:120,typical:100,level:'Usual'});
-A.deepEqual(L.spendingComparison('2026-12-22',spend('2026-12-22',121)),{current:121,typical:100,level:'More'});
-A.deepEqual(L.spendingComparison('2026-12-22',[{d:L.addDays('2026-12-22',-1),a:100},{d:'2026-12-22',a:30},{d:'2026-12-22',a:20}]),{current:50,typical:0,level:'More'});
-A.deepEqual(L.spendingComparison('2026-12-22',[]),{current:0,typical:0,level:'Usual'});
+const spend=(today,amount,prior=100)=>[...Array(30)].map((_,i)=>({d:L.addDays(today,-i-1),a:typeof prior==='function'?prior(i):prior})).filter(x=>x.a).concat([{d:today,a:amount}]),cmp=(...a)=>{const {current,typical,level}=L.spendingComparison('2026-12-22',spend('2026-12-22',...a));return[current,typical,level]};
+A.deepEqual(cmp(79),[79,100,'Less']);A.deepEqual(cmp(80),[80,100,'Usual']);A.deepEqual(cmp(120),[120,100,'Usual']);A.deepEqual(cmp(121),[121,100,'More']);
+// Less than a week to go by says nothing. When most days are zero, a day is compared with the other days you bought something.
+A.equal(L.spendingComparison('2026-12-22',[]).level,null);A.equal(L.spendingComparison('2026-12-22',[{d:'2026-12-21',a:100},{d:'2026-12-22',a:50}]).level,null);
+const rare=i=>i%3===0||i===29?200:0;A.deepEqual(cmp(0,rare),[0,200,'Usual']);A.deepEqual(cmp(190,rare),[190,200,'Usual']);A.deepEqual(cmp(500,rare),[500,200,'More']);
+const last=(a,b,c,prior=100)=>L.spendingUp('2026-12-22',[...Array(28)].map((_,i)=>({d:L.addDays('2026-12-22',-i-3),a:prior})).concat([{d:'2026-12-20',a},{d:'2026-12-21',a:b},{d:'2026-12-22',a:c}]));
+A.equal(last(100,100,100),false);A.equal(last(130,130,130),false,'a busy week');A.equal(last(900,50,50),false,'one big purchase');A.equal(last(300,250,100),true);A.equal(L.spendingUp('2026-12-22',[{d:'2026-12-21',a:900},{d:'2026-12-22',a:900}]),false);
 const mk=(sl,ir,n=14)=>Object.fromEntries([...Array(n)].map((_,i)=>[L.addDays('2026-12-22',i-n+1),{sleep:sl(n-1-i),ir:ir(n-1-i)}]));
 A.deepEqual(L.patterns(mk(i=>i<3?4:5.5,i=>i<3?3:1),'2026-12-22').found,['sleep','irritability']);
 A.deepEqual(L.patterns(mk(i=>i<2?4:5.5,i=>1),'2026-12-22').found,[]);A.equal(L.patterns(mk(()=>3,()=>3,7),'2026-12-22').ready,false);
 A.deepEqual(L.patterns(mk(i=>i<3?4:5.5,()=>1),'2026-12-23').found,['sleep']);A.deepEqual(L.patterns({},'2026-12-22').found,[]);
-const spendPattern=Object.fromEntries([...Array(31)].map((_,i)=>[L.addDays('2026-12-22',-i),i<3?'More':'Usual']));
-A.deepEqual(L.patterns({},'2026-12-22',spendPattern).found,['spending']);
+A.deepEqual(L.patterns({},'2026-12-22',true).found,['spending']);
 console.log('logic ok');

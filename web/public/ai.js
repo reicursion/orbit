@@ -72,10 +72,12 @@ async function runLookBackAI(span) {
   draw();
 }
 
+// From Google's terms for the free Gemini API, 2026-03-23: what is sent can be read by people and used for their products.
+const AINOTE = () => html`<small>This is Google's free plan, so Google can keep what you send and people there may read it, without your name on it. If you'd rather not, copy it into Claude instead.</small>`;
 function GeminiLookBack({ span }) {
   const shown = AI.span === span ? AI.text : '';
   return html`<div class="stack" id="gemini-lookback"><${Name} i="chat">AI reflection<//>
-    <p>Ask Gemini to look over this period and highlight patterns in plain language. Nothing is sent until you tap the button.</p>
+    <p>Ask Gemini to look over this period and highlight patterns in plain language. Nothing is sent until you tap the button.</p>${AINOTE()}
     ${outBox('ai-lb-journal', 'withJr', 'Include what I wrote')}
     <div class=${shown ? 'two' : 'stack'}>
       <button class="main" disabled=${AI.busy} onClick=${() => runLookBackAI(span)}>${AI.busy ? 'Analyzing…' : shown ? 'Analyze again' : 'Analyze with Gemini'}</button>

@@ -1,4 +1,4 @@
-const {splitSession:s,splitSteps:t,readDate:r}=require('./kit/public/mind.js'),A=require('assert'),L=require('./kit/public/logic.js'),T='2026-12-23';
+const {splitSession:s,splitSteps:t,readDate:r}=require('../web/public/mind.js'),A=require('assert'),L=require('../web/public/logic.js'),T='2026-12-23';
 const want={d:'2026-12-18',sum:'You talked about sleep.\n\nWork came up too.',ahead:'A busy January.',steps:['Set an alarm','Email the clinic about the form','Walk twice']};
 const eq=(x)=>{const{found,...o}=s(x,T);A(o.steps.every(y=>!y.t));o.steps=o.steps.map(y=>y.n);A.deepEqual(o,want);A.equal(found,4)};
 eq('Date\nDecember 18, 2026\n\nSession Summary\nYou talked about sleep.\n\nWork came up too.\n\nLooking Ahead\nA busy January.\n\nNext Steps\n1. Set an alarm\n2. Email the clinic\nabout the form\n3. Walk twice');
@@ -12,7 +12,7 @@ A.deepEqual(t('☐ One\n☐ Two'),['One','Two']);A.deepEqual(t(''),[]);A.deepEqu
 // Old scales
 A.deepEqual([-3,-2,-1,0,1,2,3].map(v=>L.today5({hi:v}).hi),[-4,-3,-1,0,1,3,4]);A.deepEqual([0,1,2,3].map(v=>L.today5({ir:v}).ir),[0,2,3,5]);
 A.deepEqual(L.today5({hi:3,hi2:2,en:1,fa:3,fa2:null,lo:null,sleep:5}),{hi:2,hi2:2,en:2,fa:null,fa2:null,lo:null,sleep:5});A.equal(L.today5(undefined),undefined);A.deepEqual(L.keep5({hi:4,sleep:6}),{hi2:4,sleep:6});
-{const{readSteps:q,pairSteps:p,stepsBox:x}=require('./kit/public/mind.js'),W=[{n:'Confirm the plan with your clinic',t:'Contact the clinic within the next week to confirm the plan, and ask about the schedule.'},{n:'Schedule the tests',t:'Arrange the appointments within two weeks. Bring the results to your next visit.'}],[a,c]=W;
+{const{readSteps:q,pairSteps:p,stepsBox:x}=require('../web/public/mind.js'),W=[{n:'Confirm the plan with your clinic',t:'Contact the clinic within the next week to confirm the plan, and ask about the schedule.'},{n:'Schedule the tests',t:'Arrange the appointments within two weeks. Bring the results to your next visit.'}],[a,c]=W;
 const flat=`${a.n}\n${a.t}\n${c.n}\n${c.t}`;for(const v of[flat,flat.replace(/\n/g,'\n\n'),`Small, gentle actions to carry into your week\n0 of 2 completed\n${flat}`,`1. ${a.n}\n${a.t}\n2. ${c.n}\n${c.t}`,`- **${a.n}**\n${a.t}\n- **${c.n}**\n${c.t}`,x(W)])A.deepEqual(q(v),W,v);
 A.deepEqual(q(x([{n:'Walk'},a])),[{n:'Walk'},a]);A.deepEqual(q('One\nTwo'),[{n:'One'},{n:'Two'}]);A.deepEqual(p([{n:a.n,done:true},{n:a.t,done:false},{n:'Walk',done:false}]),[{...a,done:true},{n:'Walk',done:false}]);
 const z=s(`Date: Dec 18, 2026\nLooking ahead\nA calm week.\nNext Steps for You\nSmall, gentle actions to carry into your week\n0 of 2 completed\n${flat}`,T);A.deepEqual(z.steps,W);A.equal(z.ahead,'A calm week.');}

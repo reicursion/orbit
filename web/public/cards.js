@@ -17,7 +17,7 @@ const CARDS = {
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['appoint', 'Next appointment'], ['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
   caught: { name: 'Bucket', list: [] },
   me: { name: 'Profile', split: 2, list: [['who', 'Your signs'], ['chart', 'Birth chart'], ['horo', 'Horoscope'], ['tarot', 'Tarot of the day'], ['sky', 'Moon']] },
-  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['tip', 'What changed']] },
+  back: { name: 'Look back', part: 'Days', split: 7, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['tip', 'What changed']] },
 };
 // The cards a tab has now. A third entry is a switch elsewhere that brings the card in.
 const cardList = (tab) => CARDS[tab].list.filter((c) => cardOn(tab, c[0]) && (!c[2] || c[2]()));

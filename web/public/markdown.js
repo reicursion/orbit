@@ -1,44 +1,60 @@
 const MarkdownCore = (() => {
-  const INLINE = /\\([\\`*_{}\[\]()#+.!>~=|{}-])|\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)|\*\*([\s\S]+?)\*\*|__([\s\S]+?)__|~~([\s\S]+?)~~|==([\s\S]+?)==|`([^`\n]+)`|\*([^*\n]+)\*|_([^_\n]+)_/g;
+  // Marks around words, longest first. Each only counts where someone would mean it: not inside a word, in a sum, or next to a space.
+  const MARKS = [['***', 'both'], ['**', 'strong'], ['__', 'strong'], ['~~', 'delete'], ['==', 'highlight'], ['*', 'emphasis'], ['_', 'emphasis']];
+  const WORD = /[\p{L}\p{N}]/u, LINK = /^\[([^\]\n]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/, URL = /^https?:\/\/[^\s<>"')\]]*[^\s<>"')\].,;:!?*_~=]/;
   const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([a-zA-Z0-9_+-]*)\s*$/;
   const HEADING = /^ {0,3}(#{1,6})[ \t]+(.*)$/;
-  const LIST = /^([ \t]*)([-+*]|\d+[.)])[ \t]+(.*)$/;
+  const LIST = /^([ \t]*)([-+*•‣]|\d{1,9}[.)])[ \t]+(.*)$/; // the box turns "- " into a real bullet, so that counts too
   const QUOTE = /^ {0,3}>[ \t]?(.*)$/;
   const RULE = /^(?:-{3,}|_{3,}|\*{3,})$/;
 
+  // Every part knows the marks around it (open and close), so the line you're writing can show them in the same place.
   function inline(text, depth = 0) {
-    const value = String(text ?? ''), out = [], re = new RegExp(INLINE.source, 'g');
-    const addText = (part) => {
-      const last = out[out.length - 1];
-      if (last?.type === 'text') last.text += part;
-      else out.push({ type: 'text', text: part });
+    const value = String(text ?? ''), out = [], nest = (part) => depth < 8 ? inline(part, depth + 1) : [{ type: 'text', text: part }];
+    const say = (part) => { const last = out[out.length - 1]; if (last?.type === 'text') last.text += part; else out.push({ type: 'text', text: part }); };
+    const wrapped = (i) => {
+      const before = value[i - 1] || ' ';
+      for (const [mark, type] of MARKS) {
+        if (!value.startsWith(mark, i)) continue;
+        const first = value[i + mark.length], tight = mark === '*' || mark[0] === '_';
+        if (!first || /\s/.test(first) || first === mark[0] || (tight && WORD.test(before))) continue;
+        for (let end = value.indexOf(mark, i + mark.length + 1); end > 0; end = value.indexOf(mark, end + 1)) {
+          const inner = value.slice(i + mark.length, end), next = value[end + mark.length] || ' ';
+          if (inner.includes('\n\n')) break;
+          if (/\s$/.test(inner) || (tight && WORD.test(next)) || (mark.length === 1 && (next === mark || inner.endsWith(mark)))) continue;
+          if (mark === '**' && next === '*') continue;
+          return { mark, type, inner, end: end + mark.length };
+        }
+      }
+      return null;
     };
-    let at = 0;
-    for (const match of value.matchAll(re)) {
-      if (match.index > at) addText(value.slice(at, match.index));
-      if (match[1]) addText(match[1]);
-      else if (match[2]) out.push({ type: 'link', href: match[3], children: depth < 8 ? inline(match[2], depth + 1) : [{ type: 'text', text: match[2] }] });
-      else if (match[4] || match[5]) out.push({ type: 'strong', children: depth < 8 ? inline(match[4] || match[5], depth + 1) : [{ type: 'text', text: match[4] || match[5] }] });
-      else if (match[6]) out.push({ type: 'delete', children: depth < 8 ? inline(match[6], depth + 1) : [{ type: 'text', text: match[6] }] });
-      else if (match[7]) out.push({ type: 'highlight', children: depth < 8 ? inline(match[7], depth + 1) : [{ type: 'text', text: match[7] }] });
-      else if (match[8]) out.push({ type: 'code', text: match[8] });
-      else out.push({ type: 'emphasis', children: depth < 8 ? inline(match[9] || match[10], depth + 1) : [{ type: 'text', text: match[9] || match[10] }] });
-      at = match.index + match[0].length;
+    for (let i = 0; i < value.length;) {
+      const ch = value[i];
+      if (ch === '\\' && /[\\`*_{}[\]()#+.!>~=|-]/.test(value[i + 1] || '')) { out.push({ type: 'escape', text: value[i + 1] }); i += 2; continue; }
+      if (ch === '`') { const end = value.indexOf('`', i + 1); if (end > i + 1 && !value.slice(i, end).includes('\n')) { out.push({ type: 'code', text: value.slice(i + 1, end), open: '`', close: '`' }); i = end + 1; continue; } }
+      if (ch === '[') { const m = value.slice(i).match(LINK); if (m) { out.push({ type: 'link', href: m[2], children: nest(m[1]), open: '[', close: `](${m[2]})` }); i += m[0].length; continue; } }
+      if (ch === 'h' && !WORD.test(value[i - 1] || ' ')) { const m = value.slice(i).match(URL); if (m) { out.push({ type: 'link', href: m[0], children: [{ type: 'text', text: m[0] }], open: '', close: '' }); i += m[0].length; continue; } }
+      const hit = '*_~='.includes(ch) && wrapped(i);
+      if (hit) {
+        if (hit.type === 'both') out.push({ type: 'strong', open: '**', close: '**', children: [{ type: 'emphasis', open: '*', close: '*', children: nest(hit.inner) }] });
+        else out.push({ type: hit.type, open: hit.mark, close: hit.mark, children: nest(hit.inner) });
+        i = hit.end; continue;
+      }
+      say(ch); i++;
     }
-    if (at < value.length) addText(value.slice(at));
     return out;
   }
 
   function listLine(line) {
     const match = line.replace(/\t/g, '    ').match(LIST);
     if (!match) return null;
-    const ordered = /^\d/.test(match[2]), task = match[3].match(/^\[([ xX])\][ \t]+(.*)$/);
+    const ordered = /^\d/.test(match[2]), task = match[3].match(/^\[([ xX]?)\](?:[ \t]+(.*))?$/);
     return {
       depth: Math.floor(match[1].length / 2),
       ordered,
       number: ordered ? parseInt(match[2], 10) : null,
       checked: task ? /x/i.test(task[1]) : null,
-      text: task ? task[2] : match[3]
+      text: task ? task[2] || '' : match[3]
     };
   }
 
@@ -79,7 +95,7 @@ const MarkdownCore = (() => {
           if (!part) break;
           quote.push(part[1].trim()); i++;
         }
-        out.push({ type: 'quote', text: quote.join(' ') });
+        out.push({ type: 'quote', text: quote.join('\n') });
         continue;
       }
       const firstItem = listLine(line);
@@ -88,7 +104,7 @@ const MarkdownCore = (() => {
         while (i < lines.length) {
           const item = listLine(lines[i]);
           if (!item || item.depth !== list.depth || item.ordered !== list.ordered) break;
-          list.items.push({ text: item.text, checked: item.checked });
+          list.items.push({ text: item.text, checked: item.checked, line: i });
           i++;
         }
         out.push(list);
@@ -96,7 +112,7 @@ const MarkdownCore = (() => {
       }
       const paragraph = [trimmed]; i++;
       while (i < lines.length && lines[i].trim() && !isBlockStart(lines[i])) paragraph.push(lines[i++].trim());
-      out.push({ type: 'paragraph', text: paragraph.join(' ') });
+      out.push({ type: 'paragraph', text: paragraph.join('\n') });
     }
     return out;
   }
@@ -122,21 +138,20 @@ const MarkdownCore = (() => {
     });
   }
 
-  const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  function inlineHtml(text) {
-    return inline(text).map((part) => {
-      if (part.type === 'text') return escapeHtml(part.text);
-      if (part.type === 'code') return `<code>${escapeHtml(part.text)}</code>`;
-      const children = part.children.map((child) => htmlForInlineNode(child)).join('');
-      if (part.type === 'link') return `<a href="${escapeHtml(part.href)}" rel="noopener noreferrer">${children}</a>`;
-      const tag = { strong: 'strong', emphasis: 'em', delete: 'del', highlight: 'mark' }[part.type];
-      return `<${tag}>${children}</${tag}>`;
-    }).join('');
+  // The marks at the start of a line, kept as typed, and the rest of it.
+  function lineParts(line, type) {
+    const re = { heading: /^ {0,3}#{1,6}[ \t]+/, quote: /^ {0,3}>[ \t]?/, listItem: /^[ \t]*(?:[-+*•‣]|\d{1,9}[.)])[ \t]+(?:\[[ xX]?\](?=[ \t]|$)[ \t]*)?/ }[type], head = re ? (line.match(re) || [''])[0] : '';
+    return [head, line.slice(head.length)];
   }
-  function htmlForInlineNode(part) {
-    if (part.type === 'text') return escapeHtml(part.text);
+  // Ticks or clears the checkbox on one line of a note.
+  const tick = (text, at) => String(text ?? '').split('\n').map((l, i) => i === at ? l.replace(/^(\s*(?:[-+*•‣]|\d{1,9}[.)])[ \t]+)\[([ xX]?)\]/, (m, head, on) => `${head}[${/x/i.test(on) ? ' ' : 'x'}]`) : l).join('\n');
+
+  const escapeHtml = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  function inlineHtml(text) { return inline(text).map(nodeHtml).join(''); }
+  function nodeHtml(part) {
+    if (part.type === 'text' || part.type === 'escape') return escapeHtml(part.text).replace(/\n/g, '<br>');
     if (part.type === 'code') return `<code>${escapeHtml(part.text)}</code>`;
-    const children = part.children.map(htmlForInlineNode).join('');
+    const children = part.children.map(nodeHtml).join('');
     if (part.type === 'link') return `<a href="${escapeHtml(part.href)}" rel="noopener noreferrer">${children}</a>`;
     const tag = { strong: 'strong', emphasis: 'em', delete: 'del', highlight: 'mark' }[part.type];
     return `<${tag}>${children}</${tag}>`;
@@ -154,6 +169,6 @@ const MarkdownCore = (() => {
       return `<p>${inlineHtml(block.text)}</p>`;
     }).join('');
   }
-  return { blocks, inline, previewLines, html };
+  return { blocks, inline, previewLines, lineParts, tick, html };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = MarkdownCore;

@@ -1,36 +1,25 @@
 # Repo Session Handoff — Orbit
 
-- **Date**: 2026-12-30
-- **Outgoing Agent**: Copilot SDK assistant
-- **Session Goal**: Complete the requested Orbit UX updates, publish them to `main`, stop localhost, and record a Helios handoff.
+- **Date**: 2027-01-01
+- **Outgoing Agent**: Claude Code
+- **Session Goal**: Pick up the December 30 handoff, get the full test suite running, and check and improve Markdown, Bucket, Look back, the spending comparison and Ask Orbit.
 
-## Completed
-- Added Markdown note formatting with live preview and keyboard shortcuts; corrected italic rendering to use `<em>`.
-- Updated Bucket notes with a visibility toggle, responsive desktop layout, and removed the inline search field.
-- Updated the Look back day layout, moved day reminders into the Day section, and added automatic daily spending comparisons against the prior 30 calendar days (including zero-spend days; within 20% is treated as usual).
-- Moved Ask Orbit into Analysis behind a lower-right launcher.
-- Updated README documentation and refreshed the Look back screenshots with synthetic data.
-- Committed as `d19d25e` (`feat: streamline Bucket, spending, and Look back`) and pushed to `origin/main`.
-- Confirmed GitHub Actions `Update Orbit` run 22 completed successfully for the feature commit.
-- Stopped the local `tests/serve.js` process on port 5000; verified the port is no longer listening.
+## Completed (app-63)
+- **Tests run again, on any machine.** `tests/kit` was a symlink, which a Windows checkout turns into a text file, so the "missing" fixtures were `web/public` all along. Tests now read `../web/public` directly. `tests/mock.js` is restored. `tests/run.sh` gives the emulators their own config with ports, because `web/firebase.json` has none and sign-in failed in every suite.
+- **Markdown**: the box turns `- ` into `•`, which the parser didn't know, so checkboxes never worked when typed. Also fixed: `snake_case` and `2*3*4` turning italic, line breaks lost, lists squeezed into a narrow column in saved notes. New: the line being edited is styled with its signs faint, a row of formatting buttons, lists that carry on with Enter, and checkboxes you can tick in a saved Bucket note.
+- **Spending**: Early signs on Today no longer got the spending sign; it does again. The sign now needs three days that cost at least twice the usual three days. The comparison waits for a week of purchases, and uses buying days when most days are zero.
+- **Ask Orbit** no longer covers the Catch it box on phones. Look back and Bucket use both halves of a laptop.
+- A line under **Analyze with Gemini** says what Google's free plan does with what is sent.
 
 ## Key Decisions Made
-- Daily spending is compared with the median of the previous 30 calendar days; days without purchases count as zero, and differences within 20% are usual.
-- Ask Orbit is available only in Analysis. Global search remains available, but Bucket has no inline search field.
-- Bucket's notes layout uses two columns on wider screens and remains single-column on phones.
-- README screenshots use synthetic entries only.
-
-## Files Touched
-- `.helios/STATE.md`, `.helios/HANDOFF.md`
-- `README.md`
-- `docs/readme/back-dark.webp`, `docs/readme/back-light.webp`
-- `tests/fb11.test.js`, `tests/fb14.test.js`, `tests/fb15.test.js`, `tests/fb19.test.js`, `tests/fb22.test.js`, `tests/fb36.test.js`, `tests/logic2.test.js`, `tests/markdown.test.js`, `tests/ui.test.js`
-- `web/public/app.js`, `web/public/ask.js`, `web/public/cards.js`, `web/public/food.js`, `web/public/index.html`, `web/public/logic.js`, `web/public/markdown.js`, `web/public/report.js`, `web/public/sw.js`
+- In `MarkdownEditor`, the letters of the line being edited must match the text box exactly (`sourceLine`), or the cursor drifts. `tests/fb38.test.js` checks this.
+- Spending levels can be `null` (too little to go by). Callers must handle that.
 
 ## Open Questions / Blockers
-- Focused Markdown and spending tests passed. Broader local checks remain blocked by missing repository fixtures: `tests/kit/public/ask.js`, `tests/kit/public/helper.txt`, and `tests/mock.js`.
-- The localhost server is stopped. No local browser session was available to close separately.
+- Not checked on a real iPhone or iPad: the formatted text lines up with the cursor there through a measurement in `alignMarkdown`.
+- `tests/ui.test.js` and `tests/shots.test.js` are for the first version's storage and aren't part of `tests/run.sh`.
+- `web/firestore.rules` changed on December 30 and has to be published by hand.
 
 ## Exact Next Step for Incoming Agent
-1. Ask the user to verify the deployed Bucket, Day, Look back, spending comparison, and Analysis launcher flows.
-2. Restore the missing test fixtures before rerunning the broader local suite.
+1. Ask whether Markdown lines up with the cursor on the iPhone.
+2. Collected ideas wait for the owner to say "update".
