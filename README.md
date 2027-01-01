@@ -557,6 +557,10 @@ It shows the same Orbit and adds what a website can't do:
 - **Apple Health**, read directly. Your period can sync both ways.
 - **Shortcuts actions**, such as logging meds or vitamins, starting the study timer, adding a purchase or catching a thought.
 
+**Which iPhones and iPads:** iOS 15.4 or later. Widgets need iOS 17, the Dynamic Island and Lock Screen timers need iOS 17 too, and Shortcuts actions need iOS 16. On iOS 15 the rest works, and Apple Health gives your sleep times without the stages.
+
+**On a small iPhone,** like the 2016 iPhone SE, Orbit uses tighter spacing so more fits. Other devices don't change.
+
 ### Turn on reminders
 
 1. In the app, open **Settings**. Under **Orbit on this iPhone**, open **Reminders**.
@@ -643,7 +647,7 @@ You need a Mac with Xcode 15 or newer, opened at least once and signed in to you
 2. In Terminal, go into the folder with the app's code and run `bash install.sh`.
 3. If iOS asks for Developer Mode, turn it on in Settings, Privacy & Security.
 
-If the iPhone's iOS is much newer than your Xcode, Xcode can build the app but may not be able to install it. `install.sh` then uses a tool called pymobiledevice3, if it's in a `tools` folder next to the app's folder.
+If the iPhone's iOS is much newer than your Xcode, or older than iOS 17, Xcode can build the app but may not be able to install it. `install.sh` then uses a tool called pymobiledevice3, if it's in a `tools` folder next to the app's folder.
 
 ## Open Orbit in every new Edge tab <img src="docs/readme/icon-edge.svg" width="26" alt="">
 

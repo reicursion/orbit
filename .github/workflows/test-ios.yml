@@ -1,0 +1,53 @@
+# Builds the iPhone and iPad app on a GitHub Mac, without signing it, and opens it on a practice 2016 iPhone SE with iOS 15, with the website's screens and sample entries.
+name: Test the iPhone and iPad app
+on:
+  pull_request:
+    branches: [main]
+    paths: ['ios/**', 'web/public/old.js', 'web/public/small.css', 'web/public/boot.js', 'tests/old-phone.js', '.github/workflows/test-ios.yml']
+permissions:
+  contents: read
+concurrency:
+  group: test-ios-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  old-iphone:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get iOS 15.5
+        run: sudo xcodes runtimes install "iOS 15.5" > /tmp/runtime.log 2>&1 || { tail -5 /tmp/runtime.log; exit 1; }
+      - name: Build it
+        run: |
+          xcodebuild -project ios/Orbit.xcodeproj -scheme Orbit -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/build CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=TEST build | grep -E 'error:|warning:|BUILD' || true
+          test -d /tmp/build/Build/Products/Release-iphonesimulator/Orbit.app
+      - name: Open the app and its screens on a 2016 iPhone SE
+        run: |
+          mkdir -p /tmp/shots
+          TYPE="$(xcrun simctl list devicetypes -j | python3 -c 'import json,sys;print([d["identifier"] for d in json.load(sys.stdin)["devicetypes"] if d["name"]=="iPhone SE (1st generation)"][0])')"
+          ID="$(xcrun simctl create old "$TYPE" com.apple.CoreSimulator.SimRuntime.iOS-15-5)"
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" | tail -1
+          xcrun simctl install "$ID" /tmp/build/Build/Products/Release-iphonesimulator/Orbit.app
+          xcrun simctl launch "$ID" app.hello-orbit.TEST; sleep 30
+          xcrun simctl io "$ID" screenshot /tmp/shots/app.png
+          xcrun simctl spawn "$ID" launchctl list | grep -q hello-orbit || { echo "Orbit closed by itself"; exit 1; }
+          node tests/old-phone.js 5055 > /tmp/shots/report.txt & sleep 1
+          for S in start study money health calendar; do
+            for LOOK in light dark; do
+              xcrun simctl ui "$ID" appearance $LOOK; xcrun simctl openurl "$ID" "http://localhost:5055/?screen=$S"; sleep 12
+              xcrun simctl io "$ID" screenshot "/tmp/shots/$S-$LOOK.png"
+            done
+          done
+          cat /tmp/shots/report.txt
+          python3 - start study money health calendar <<'PY'
+          import json, sys
+          seen = [json.loads(x) for x in open('/tmp/shots/report.txt')]
+          wrong = [x for x in seen if x['bad'] or x['left'] or x['wide'] or not x['old'] or x['text'] < 20]
+          missing = set(sys.argv[1:]) - {x['shown'] for x in seen}
+          sys.exit(f'Wrong: {wrong}, never opened: {missing}' if wrong or missing else 0)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: old-iphone
+          path: /tmp/shots

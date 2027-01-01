@@ -32,6 +32,21 @@ function run(a) {
 }
 JS
 )"
+  # Xcode's newer tool doesn't list devices older than iOS 17. The one kept next to this folder does.
+  TOOL="$(cd .. && pwd)/tools/venv/bin/pymobiledevice3"
+  if [ -x "$TOOL" ] && "$TOOL" usbmux list > "$TMP/usb.json" 2>>"$LOG"; then
+    MORE="$("$(dirname "$TOOL")/python3" - "$TMP/usb.json" "$IDS" 2>>"$LOG" <<'PY'
+import json, sys
+seen, text = sys.argv[2], open(sys.argv[1]).read()
+for d in json.loads(text[text.index('['):text.rindex(']') + 1]):
+    i = d.get('UniqueDeviceID') or d.get('Identifier')
+    if i and i not in seen and int(str(d.get('ProductVersion') or 99).split('.')[0]) < 17:
+        seen += i; print(i, i, d.get('DeviceName') or 'iPhone', sep='\t')
+PY
+)"
+    [ -z "$MORE" ] || IDS="${IDS:+$IDS
+}$MORE"
+  fi
   [ -n "$IDS" ] || stop "No iPhone or iPad was found. Plug it in, unlock it, tap Trust, then run this again."
 
   # A signing lasts 7 days. One with less than 6 days left is set aside, so Xcode makes a new one.
@@ -61,8 +76,7 @@ JS
   codesign -d --entitlements - "$APP/PlugIns/OrbitWidgets.appex" 2>/dev/null | grep -aq application-groups || echo "The widgets can't reach Orbit in this build. Tell Claude."
   security cms -D -i "$APP/embedded.mobileprovision" > "$TMP/app.plist" 2>>"$LOG" || stop "Couldn't read the app's signing. Send Claude this line."
 
-  # Older Xcodes can't install on newer iPhones by themselves. This tool, kept next to this folder, can.
-  TOOL="$(cd .. && pwd)/tools/venv/bin/pymobiledevice3"
+  # Xcode can't always install by itself, on a much newer or much older device. That tool can.
   BAD=0
   while IFS=$'\t' read -r ID UDID NAME; do
     say "Putting Orbit on $NAME..."

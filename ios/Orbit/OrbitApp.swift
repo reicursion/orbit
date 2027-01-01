@@ -126,6 +126,11 @@ struct StayView: View {
         return Color(red: Double(n >> 16 & 255) / 255, green: Double(n >> 8 & 255) / 255, blue: Double(n & 255) / 255)
     }
 
+    private var clock: Text {
+        if #available(iOS 16.0, *) { return Text(timerInterval: study.start...study.start.addingTimeInterval(24 * 36e2), countsDown: false) }
+        return Text(study.start, style: .timer)
+    }
+
     private func wide(_ text: String, _ back: Color, _ front: Color, _ act: @escaping () -> Void) -> some View {
         Button(action: act) { Text(text).font(.system(.body, design: .monospaced).weight(.semibold)).foregroundColor(front).frame(maxWidth: .infinity, minHeight: 52).background(back, in: RoundedRectangle(cornerRadius: 12, style: .continuous)) }
     }
@@ -135,7 +140,7 @@ struct StayView: View {
             Spacer()
             Circle().fill(dot).frame(width: 36, height: 36).accessibilityHidden(true)
             Text("You're studying\n\(study.n)").font(.system(.title2, design: .monospaced).weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            Text(timerInterval: study.start...study.start.addingTimeInterval(24 * 36e2), countsDown: false).font(.system(size: 52, weight: .bold, design: .monospaced)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
+            clock.font(.system(size: 52, weight: .bold, design: .monospaced)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
             Text(stay.letIn ? "You have 5 minutes. Swipe right along the bottom edge of the screen to go back." : "That app can wait. Your timer is still going.").font(.system(.subheadline, design: .monospaced)).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer()
             wide("Keep studying", rose, .black) { stay.keep() }

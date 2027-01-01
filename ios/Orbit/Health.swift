@@ -41,7 +41,7 @@ final class Health {
             "sleep": nights.map { "\(clock.string(from: $0.startDate)) | \(clock.string(from: $0.endDate)) | \(Self.stage($0.value))" }.joined(separator: "\n"),
             "weight": weights.map { "\(clock.string(from: $0.startDate)) | \(String(format: "%.2f", $0.quantity.doubleValue(for: kilo))) | kg" }.joined(separator: "\n"),
             "workouts": workouts.map { workout in
-                let burned = workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+                let burned = burned(workout)
                 return "\(clock.string(from: workout.startDate)) | \(Self.name(workout.workoutActivityType))" + (burned.map { " | \(Int($0.rounded())) kcal" } ?? "")
             }.joined(separator: "\n"),
         ]
@@ -124,13 +124,24 @@ final class Health {
         if !old.isEmpty { try await store.delete(old) }
     }
 
+    private func burned(_ workout: HKWorkout) -> Double? {
+        if #available(iOS 16.0, *) { return workout.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie()) }
+        return workout.totalEnergyBurned?.doubleValue(for: .kilocalorie())
+    }
+
     private static func stage(_ value: Int) -> String {
+        // Sleep stages came with iOS 16. Older ones only know in bed, asleep and awake.
+        if #available(iOS 16.0, *) {
+            switch HKCategoryValueSleepAnalysis(rawValue: value) {
+            case .asleepCore: return "Core"
+            case .asleepDeep: return "Deep"
+            case .asleepREM: return "REM"
+            default: break
+            }
+        }
         switch HKCategoryValueSleepAnalysis(rawValue: value) {
         case .inBed: return "In Bed"
         case .awake: return "Awake"
-        case .asleepCore: return "Core"
-        case .asleepDeep: return "Deep"
-        case .asleepREM: return "REM"
         default: return "Asleep"
         }
     }
