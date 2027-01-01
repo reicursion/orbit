@@ -25,6 +25,6 @@ function Decks() {
   const sub = pickedSub(); if (!sub || !DK.list?.length) return null;
   const mine = DK.list.filter((d) => d.sub === sub), say = (d) => { const c = deckCount(d, today(), (t) => L.appDay(t, rollover())); return [some(c.n, 'card'), c.due && `${c.due} ready to review`, c.fresh && `${c.fresh} new`].filter(Boolean).join(', '); };
   return html`<div id="decks"><${Name} i="cards">Comet decks<//><small class="under">${subName(sub)}</small>
-    ${mine.map((d) => html`<a class="item" key=${d.id} href=${COMET + '#m/' + encodeURIComponent(d.id)} target="_blank" rel="noopener"><${Tone} id=${sub}/><span>${d.n}<small>${say(d)}</small></span><${Icon} n="right" s="18"/></a>`)}
+    ${mine.map((d) => html`<a class="item" key=${d.id} href=${COMET + '#go/' + encodeURIComponent(d.id)} target="_blank" rel="noopener"><${Tone} id=${sub}/><span>${d.n}<small>${say(d)}</small></span><${Icon} n="right" s="18"/></a>`)}
     ${mine.length ? html`<small class="under">${running()?.on ? "Your timer is running, so Orbit counts this time and Comet doesn't." : 'Comet times you while you study and saves it here.'}</small>` : html`<p>No decks for this subject yet.</p><a class="line full" href=${COMET + '#s/' + encodeURIComponent(sub)} target="_blank" rel="noopener"><${Icon} n="cards" s="18"/>Open Comet</a>`}</div>`;
 }
