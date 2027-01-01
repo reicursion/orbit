@@ -5,7 +5,7 @@ const some = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const briefSkips = (id) => Store.data.prefs.get('link')?.skip?.[id] ?? /\b(sleep|work)\b/i.test(calOf(id)?.n || '');
 function BriefSetting() {
   const flip = (id) => Store.put('prefs', 'link', { skip: { ...Store.data.prefs.get('link')?.skip, [id]: !briefSkips(id) }, t: Date.now() }), cals = Link.on() ? Link.view().cals.filter((c) => !hidden().includes(c.id)) : [];
-  return html`<${AteSetting}/>${cals.length > 0 && html`<div id="brief-cals"><b>Calendars in Your day</b><small>Untick one to leave it out of the “Next” line. Your Calendar tab doesn't change.</small>${cals.map((c) => html`<label class="check1" key=${c.id}><input type="checkbox" class="tinted" style=${eventStyle({ cal: c.id })} checked=${!briefSkips(c.id)} onChange=${() => flip(c.id)}/><span>${c.n}</span></label>`)}</div>`}`;
+  return html`<${AteSetting}/>${featureOn('studyplan') && DK.plan?.length > 0 && html`<label class="check1"><input id="brief-plan" type="checkbox" role="switch" checked=${planInBrief()} onChange=${() => Store.put('prefs', 'main', { noplan: planInBrief(), t: Date.now() })}/><span>Comet study plan in Your day</span></label>`}${cals.length > 0 && html`<div id="brief-cals"><b>Calendars in Your day</b><small>Untick one to leave it out of the “Next” line. Your Calendar tab doesn't change.</small>${cals.map((c) => html`<label class="check1" key=${c.id}><input type="checkbox" class="tinted" style=${eventStyle({ cal: c.id })} checked=${!briefSkips(c.id)} onChange=${() => flip(c.id)}/><span>${c.n}</span></label>`)}</div>`}`;
 }
 const dueWords = (d) => { const n = daysLeft(d), on = L.say(d, { weekday: 'short', month: 'short', day: 'numeric' }); return n < 0 ? `Was due ${on}` : n > 1 ? `Due ${on}` : `Due ${leftText(d)}, ${on}`; };
 // The same color as the Timer and the Tasks board, or the one from Notion when the subject isn't here.
@@ -22,11 +22,12 @@ function Brief({ x }) {
   if (due.length > 6) out.push(['flag', `${some(due.length - 6, 'more deadline')} close by.`, urgent]);
   const cd = featureOn('study') ? cometDue() : { due: 0, decks: 0 };
   if (cd.due > 0) out.push(['cards', `${some(cd.due, 'Comet card')} ready to review${cd.decks > 1 ? ` in ${some(cd.decks, 'deck')}` : ''}.`, () => { ST.view = 'Timer'; go('study'); }]);
-  const plans = plansOn(d).filter((p) => !p.done).length, todo = dueList(d).length, low = lowMeds(), bill = atomeDue();
+  planToday().forEach((y) => out.push(['book', html`${y.t}<small>${y.s}</small>`, null, y.to]));
+  const plans = plansOn(d).filter((p) => !p.done).length, todo = dueList(d).length, low = lowMeds(), bills = billsDue();
   if (plans || todo) out.push(['todo', [plans && some(plans, 'plan'), todo && some(todo, 'to-do')].filter(Boolean).join(' and ') + ' for today.', plans ? null : urgent]);
   if (low.length) out.push(['pill', `${low.map((y) => y.m.n).join(' and ')} ${low.length === 1 ? 'needs' : 'need'} a refill soon.`, urgent]);
-  if (bill) out.push(['bill', `Atome, ${L.peso(bill.a)}, ${bill.cal > bill.due ? 'was due' : 'is due'} ${L.short(bill.due)}.`, urgent]);
-  return html`<div id="brief" class="daycard"><${Name} i="sun" h=" sunny">Your day<//>${out.map(([i, t, f], n) => f ? html`<button class=${'briefline' + (i === 'moon' ? ' night' : '')} key=${n} onClick=${f}><${Icon} n=${i} s="17"/><span>${t}</span></button>` : html`<div class="briefline" key=${n}><${Icon} n=${i} s="17"/><span>${t}</span></div>`)}${!out.some((o) => o[0] !== 'moon') && html`<p>Nothing scheduled or due today.</p>`}<${FreeTime}/></div>`;
+  for (const bill of bills) out.push(['bill', `${bill.p}, ${L.peso(bill.a)}, ${bill.cal > bill.due ? 'was due' : 'is due'} ${L.short(bill.due)}.`, urgent]);
+  return html`<div id="brief" class="daycard"><${Name} i="sun" h=" sunny">Your day<//>${out.map(([i, t, f, to], n) => to ? html`<a class="briefline" key=${n} href=${to} target="_blank" rel="noopener"><${Icon} n=${i} s="17"/><span>${t}</span></a>` : f ? html`<button class=${'briefline' + (i === 'moon' ? ' night' : '')} key=${n} onClick=${f}><${Icon} n=${i} s="17"/><span>${t}</span></button>` : html`<div class="briefline" key=${n}><${Icon} n=${i} s="17"/><span>${t}</span></div>`)}${!out.some((o) => o[0] !== 'moon') && html`<p>Nothing scheduled or due today.</p>`}<${FreeTime}/></div>`;
 }
 
 // Leaves out the lines of parts you turned off.

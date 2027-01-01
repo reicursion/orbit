@@ -280,7 +280,7 @@ function Study() {
   if (ST.view === 'Stats') return html`<${StudyStats}/>`;
   const list = studyDay(), r = running(), total = () => studyDur(studied(studyDay()));
   return html`<header class="study"><${StudyViews}><${Arrange} tab="study"/><//><p>${r?.on ? html`<${Ticking} f=${total}/>` : total()} studied today</p></header>
-    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, decks: html`<${Decks}/>`, count: html`<${Countdown} add/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
+    <${Cards} tab="study" cards=${{ clock: html`<${StudyClock}/>`, decks: html`<${Decks}/>`, plan: html`<${StudyPlan}/>`, count: html`<${Countdown} add/>`, tasks: html`<${StudyTasks}/>`, line: list.length > 0 && html`<div><${Name} i="cal">Your day<//><${Timeline} list=${list}/></div>`, log: html`<${StudyDays}/>`, share: list.length > 0 && html`<${SubjectBars} list=${list}/>` }}/>`;
 }
 // Each period, the one before it, and how to say it.
 const SPANS = ['Day', 'Week', 'Month', '3 months'];

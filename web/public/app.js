@@ -1,9 +1,9 @@
 const { html, render, useState, useEffect, useRef } = htmPreact;
 const ICON = { Taken: 'check', Late: 'clock', Skipped: 'x', Yes: 'check', 'Not today': 'x', Less: 'down', Usual: 'same', More: 'up', Food: 'food', Transport: 'bus', School: 'book', Health: 'heart', Fun: 'music', Bills: 'bill', Shopping: 'bag', Gifts: 'gift', Other: 'dots', Planned: 'cal', Impulse: 'bolt', Recorded: 'watch', Estimate: 'pencil', Timer: 'watch', Stats: 'chart', Analysis: 'idea' };
-const CATS = ['Food', 'Transport', 'School', 'Health', 'Fun', 'Bills', 'Shopping', 'Gifts', 'Other'], PAYS = ['Atome', 'MariBank', 'GCash', 'Cash'], KINDS = ['Planned', 'Impulse'];
+const CATS = ['Food', 'Transport', 'School', 'Health', 'Fun', 'Bills', 'Shopping', 'Gifts', 'Other'], PAYS = ['Atome', 'SPayLater', 'MariBank', 'GCash', 'Cash'], KINDS = ['Planned', 'Impulse'];
 const LEVELS = [0, 1, 2, 3, 4, 5], MOODS = [-4, -3, -2, -1, 0, 1, 2, 3, 4], signed = (n) => (n > 0 ? '+' : '') + n;
-const NEW = () => ({ n: '', a: '', c: 'Food', p: 'Atome', k: 'Planned', date: '', split: null, items: [], disc: '', fee: '', back: null });
-const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, form: NEW(), fe: FE(), eatAt: null, noteTo: null, notePick: false, search: null, searchAll: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withSmoke: false, withFlow: false, cv: 'Bucket', withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
+const NEW = () => ({ n: '', a: '', c: 'Food', p: 'Atome', k: 'Planned', date: '', split: null, items: [], disc: '', fee: '', back: null, ln: 1, lf: '' });
+const S = { tab: 'today', urgent: false, arrange: null, mv: 'Day', off: 0, back: 0, day: null, more: 10, buy: '', fe: FE(), eatAt: null, noteTo: null, notePick: false, search: null, searchAll: {}, eatD: '', hv: 'Food', wk: '', wc: '', ws: '', wmore: 20, so: 0, wr: 0, at: '', cspan: 30, askQ: '', asked: '', aiJr: false, aiAll: false, aiOld: false, aiText: '', fw: 0, fs: 0, eatM: null, fq: '', fmore: 10, jump: null, note: '', q: '', edit: null, view: 'Days', span: 30, withJr: false, withAsk: false, withMeds: false, withSes: false, copySes: false, cal: 0, locked: false, pin: '', moreDone: false, guide: null, synced: null, work: null, life: null, lifeOnly: null, setOpen: [], from: null, full: null, withSmoke: false, withFlow: false, cv: 'Bucket', withLife: true, withLifeNotes: false, smore: 14, splitof: 'Not paid back', toast: null, done: null, bad: false, msg: '', login: { email: '', pass: '', make: false, msg: '', wait: false } };
 const set = (p) => { Object.assign(S, p); if (Store.state === 'ready') reach(); draw(); };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
@@ -19,7 +19,7 @@ const otherZones = (Intl.supportedValuesOf?.('timeZone') || []).filter((z) => !Z
 const awayClock = () => { const o = { hour: 'numeric', minute: '2-digit', day: 'numeric' }, n = Date.now(), read = (z) => new Intl.DateTimeFormat('en-US', { ...o, timeZone: z }).format(n); return read(clockZone()) !== read(zone()); };
 const today = () => L.appDay(Date.now(), rollover());
 const viewDay = () => S.day && S.day < today() ? S.day : today();
-const reach = () => { if (S.day) { Store.need('days'); Store.need('foods'); } if (S.back) Store.need('days'); if (S.tab === 'health' && (S.hv !== 'Food' || S.fw || S.fs || S.eatD || S.fq || S.fmore > 10)) { Store.need('foods'); Store.need('days'); } if (S.tab === 'settings' || ['money', 'back', 'mind'].includes(S.arrange)) ['days', 'foods', 'spends', 'studies'].forEach(Store.need); if (S.tab === 'health' && S.hv === 'Mental' && Store.data.sessions.size) Store.need('spends'); if (S.off || S.more > 10 || S.mv === 'Plan') { Store.need('spends'); Store.need('bills'); } if (S.q || S.urgent || S.tab === 'caught') Store.need('notes'); if (S.tab === 'study' && ST.view !== 'Timer') { Store.need('studies'); Store.need('days'); } if (S.tab === 'back') Store.need('spends'); if (S.tab === 'back' && S.view !== 'Days') ['days', 'foods', 'studies'].forEach(Store.need); };
+const reach = () => { if (S.day) { Store.need('days'); Store.need('foods'); } if (S.back) Store.need('days'); if (S.tab === 'health' && (S.hv !== 'Food' || S.fw || S.fs || S.eatD || S.fq || S.fmore > 10)) { Store.need('foods'); Store.need('days'); } if (S.tab === 'settings' || ['money', 'back', 'mind'].includes(S.arrange)) ['days', 'foods', 'spends', 'studies'].forEach(Store.need); if (S.tab === 'health' && S.hv === 'Mental' && Store.data.sessions.size) Store.need('spends'); if (S.off || S.more > 10 || S.mv === 'Plan' || S.mv === 'Bills') ['spends', 'bills', 'later'].forEach(Store.need); if (S.q || S.urgent || S.tab === 'caught') Store.need('notes'); if (S.tab === 'study' && ST.view !== 'Timer') { Store.need('studies'); Store.need('days'); } if (S.tab === 'back') Store.need('spends'); if (S.tab === 'back' && S.view !== 'Days') ['days', 'foods', 'studies'].forEach(Store.need); };
 const daysObj = () => Object.fromEntries([...Store.data.days].map(([d, x]) => [d, L.today5(x)]));
 // SeaBank is MariBank now. What was saved under the old name shows under the new one.
 // Buys that were waiting a day, before that feature was removed, are things to buy in the Bucket.
@@ -27,7 +27,7 @@ const once = (x) => x.g !== 'wait' ? {} : { g: 'buy', n: x.a && !x.n.includes('�
 const rows = (col) => [...Store.data[col]].map(([id, x]) => ({ id, ...x, ...(x.p === 'SeaBank' ? { p: 'MariBank' } : {}), ...(col === 'notes' ? once(x) : {}) })).filter((x) => !x.no);
 const byTime = (a, b) => b.t - a.t;
 const putDay = (d, patch) => Store.put('days', d, { d, ...L.keep5(patch) });
-const go = (tab) => { if (tab === 'money' && moneyOff().includes(S.mv)) S.mv = moneyShown()[0]; set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, eatAt: S.fe.n ? S.eatAt : null, lifeOnly: null, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
+const go = (tab) => { if (tab === 'money' && moneyOff().includes(S.mv)) S.mv = moneyShown()[0]; BL.page = ''; set({ tab, from: null, full: null, urgent: false, off: 0, back: 0, fw: 0, so: 0, wr: 0, at: '', eatD: '', fs: 0, eatM: null, eatAt: S.fe.n ? S.eatAt : null, lifeOnly: null, msg: '', arrange: null }); document.getElementById('main').scrollTop = 0; };
 
 let toastTimer;
 function toast(text, undo) { clearTimeout(toastTimer); set({ toast: { text, undo } }); toastSound(text); toastTimer = setTimeout(() => set({ toast: null }), 7000); }
@@ -47,10 +47,12 @@ const MariBank = ({ s = 18 }) => { const ref = useRef(); ref.current ||= 'mari' 
 // GCash's own mark, in softer versions of its blues.
 const GCash = ({ s = 18 }) => html`<svg class="atome gcash" aria-hidden="true" width=${s} height=${s} viewBox="0 0 600 600"><path class="g1" d="M381 140A202 202 0 1 0 381 459"/><path class="g2" d="M322 197A121 121 0 1 0 379 299H253"/><path class="g3" d="M441 215A210 210 0 0 1 441 384M513 170A286 286 0 0 1 513 429"/></svg>`;
 const Cash = ({ s = 18 }) => html`<svg class="atome cash" aria-hidden="true" width=${s} height=${s} viewBox="0 0 24 24"><rect x="1" y="5" width="22" height="14" rx="2.5"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM5 12v.1M19 12v.1"/></svg>`;
-const PAY = { Atome, MariBank, GCash, Cash };
+// SPayLater's own mark, in a softer version of its orange.
+const SPayLater = ({ s = 18 }) => html`<svg class="atome spay" aria-hidden="true" width=${s} height=${s} viewBox="0 0 264 264"><rect width="264" height="264" rx="58"/><g transform="translate(32 46)"><path fill-rule="evenodd" d="M106 47H185A15 15 0 0 1 200 62V153A15 15 0 0 1 185 168H58A15 15 0 0 1 43 153V104A58.500 58.500 0 0 0 106 47ZM163 108A13 13 0 1 0 189 108A13 13 0 1 0 163 108Z"/><path d="M101 22L168 13Q180 13 182 35L106 39Z"/><circle cx="46" cy="46" r="46"/><path class="hand" d="M47 16V50H71"/></g></svg>`;
+const PAY = { Atome, SPayLater, MariBank, GCash, Cash };
 const Name = ({ i, h = '', children }) => html`<span class=${'name' + (i === 'moon' ? ' night' : '') + h}><${Icon} n=${i} s="18"/>${children}</span>`;
 // The icon beside each name on the switches at the top of a tab.
-const VIEW = { Day: 'sun', Month: 'month', '3 months': 'chart', Plan: 'flag', Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop', Bucket: 'bucket', Checklists: 'list', Dates: 'gift', Final: 'final', 'What if': 'idea', Calculator: 'calc' };
+const VIEW = { Day: 'sun', Month: 'month', '3 months': 'chart', Bills: 'bill', Plan: 'flag', Food: 'food', Workouts: 'gym', Sleep: 'moon', Days: 'cal', Week: 'week', Analysis: 'idea', Ask: 'chat', Timer: 'watch', Tasks: 'board', Grades: 'cap', Stats: 'chart', Mental: 'heart', Period: 'drop', Bucket: 'bucket', Checklists: 'list', Dates: 'gift', Final: 'final', 'What if': 'idea', Calculator: 'calc' };
 // Energy to anxiety each have a color, from palest at 0 to strongest at 5. The stylesheet holds the colors.
 const RATED = { mood: 'smile', sleep: 'moon', en: 'bolt', fa: 'battery', ir: 'flame', ax: 'wave', active: 'gym', spent: 'wallet' }, level = (k, v) => ({ class: `lv k-${k}`, style: `--v:${Math.round(v * 13)}%` });
 const Rated = ({ k, s = 18 }) => html`<span class=${`lvi k-${k}`}><${Icon} n=${RATED[k]} s=${s}/></span>`;
@@ -59,8 +61,8 @@ const CLOSE = { sleep: 0.25, active: 0.05 };
 const Trend = ({ k, a, b, children }) => { const by = L.has(b) ? a - b : 0, way = Math.abs(by) + 1e-9 < (CLOSE[k] || 0.2) ? '' : by > 0 ? 'up' : 'down'; return html`<b class=${way} title=${way ? `${way === 'up' ? 'Higher' : 'Lower'} than before` : null}>${way && html`<${Icon} n=${way} s="13"/>`}${children}</b>`; };
 // top: the switches at the top of a tab. icons: with an icon beside each name.
 const toTop = () => { const m = document.getElementById('main'); if (m) m.scrollTop = 0; };
-const Pick = ({ opts, value, onPick: picked, cols, label, words, top, icons, over, tight, part, clear = true }) => { const onPick = top ? (v) => { picked(v); toTop(); } : picked; return html`<div class=${`pick${top ? ' top' : ''}${icons || over ? ' named' : ''}${over ? ' over' : ''}${tight ? ' tight5' : ''}`} role="group" aria-label=${label} style=${`--n:${cols || opts.length}`}>
-  ${opts.map((o) => icons || over ? html`<button type="button" key=${o} aria-pressed=${value === o} onClick=${() => onPick(o)}>${PAY[o] ? html`<${PAY[o]} s="18"/>` : html`<${Icon} n=${VIEW[o]} s="18"/>`}<span>${o}</span></button>` : html`<button type="button" key=${o} class=${hue(part, o).trim() || null} data-pay=${PAY[o] && !top ? o : null} aria-label=${ICON[o] && !words ? o : null} title=${ICON[o] && !words ? o : null} aria-pressed=${value === o} onClick=${() => onPick(clear && value === o ? null : o)}>${ICON[o] && !words ? html`<${Icon} n=${ICON[o]}/>` : PAY[o] ? html`<span class="paid"><${PAY[o]} s="20"/>${o}</span>` : o}</button>`)}</div>`; };
+const Pick = ({ opts, value, onPick: picked, cols, label, words, top, icons, over, tight, part, cls, clear = true }) => { const onPick = top ? (v) => { picked(v); toTop(); } : picked; return html`<div class=${`pick${top ? ' top' : ''}${icons || over ? ' named' : ''}${over ? ' over' : ''}${tight ? ' tight5' : ''}${cls ? ' ' + cls : ''}`} role="group" aria-label=${label} style=${`--n:${cols || opts.length}`}>
+  ${opts.map((o) => icons || over ? html`<button type="button" key=${o} data-pay=${PAY[o] && !top ? o : null} aria-pressed=${value === o} onClick=${() => onPick(o)}>${PAY[o] ? html`<${PAY[o]} s=${top ? 18 : 24}/>` : html`<${Icon} n=${VIEW[o]} s="18"/>`}<span>${o}</span></button>` : html`<button type="button" key=${o} class=${hue(part, o).trim() || null} data-pay=${PAY[o] && !top ? o : null} aria-label=${ICON[o] && !words ? o : null} title=${ICON[o] && !words ? o : null} aria-pressed=${value === o} onClick=${() => onPick(clear && value === o ? null : o)}>${ICON[o] && !words ? html`<${Icon} n=${ICON[o]}/>` : PAY[o] ? html`<span class="paid"><${PAY[o]} s="20"/>${o}</span>` : o}</button>`)}</div>`; };
 
 // A text box that saves shortly after you stop typing, and never loses focus when another device syncs.
 // onEnter: where Enter goes instead of only leaving the box.
@@ -192,11 +194,6 @@ function atomeDue() {
   const cal = L.calDay(Date.now()), b = L.bill(cal, -1), a = L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b)));
   return a > 0 && cal >= L.addDays(b.due, -5) && !billPaid(b) ? { ...b, a, cal } : null;
 }
-function AtomeDue() {
-  const b = atomeDue();
-  const pay = () => { Store.put('bills', b.to, { paid: true, t: Date.now() }); toast('Marked paid', () => { Store.put('bills', b.to, { paid: false, t: Date.now() }); set({ toast: null }); }); };
-  return b && html`<div class="bill"><div><b class="paid"><${Atome}/>Atome, ${L.peso(b.a)}</b><small>${b.cal > b.due ? 'Was due' : b.cal === b.due ? 'Due today,' : 'Due'} ${L.short(b.due)}</small></div><button class="soft" onClick=${pay}>Mark paid</button></div>`;
-}
 
 // Whether everything on Today is filled in. Only what you'd log every day counts, and nothing you hid.
 function allFilled() {
@@ -225,7 +222,7 @@ function Today() {
   const folded = foldText(d, x, foods, bought, spending.level), fold = (k, card) => !left || !(k in FOLDS) || !card ? card : html`<${Fold} key=${k + d} k=${k} say=${folded[k]} d=${d} x=${x} now=${now}>${card}<//>`;
   if (x.low && S.full !== d) {
     const off = cardsOff('today');
-    const due = now ? dueList(d).length + (atomeDue() ? 1 : 0) + lowMeds().length + openDue().filter((y) => dueDay(y) && daysLeft(dueDay(y)) <= 0).length : 0;
+    const due = now ? dueList(d).length + billsDue().length + lowMeds().length + openDue().filter((y) => dueDay(y) && daysLeft(dueDay(y)) <= 0).length : 0;
     return html`${bar}<div class="cols one"><section><p>Just the basics. The rest can wait.</p>${now && !off.has('signs') && html`<${SignsCard}/>`}${!off.has('sleep') && fold('sleep', html`<${Sleep} key=${d} d=${d} x=${x} brief/>`)}${!off.has('meds') && fold('meds', html`<${Dose} k="meds" t="Daily meds" i="pill" d=${d} x=${x}/>`)}${!off.has('adhd') && fold('adhd', html`<${Adhd} d=${d} x=${x} now=${now}/>`)}${!off.has('mood') && fold('mood', html`<${Moods} d=${d} x=${x}/>`)}
       ${due > 0 && html`<small>${due} ${due === 1 ? 'thing is' : 'things are'} due, for when you're ready.</small>`}<button class="line full" onClick=${() => putDay(d, { low: null })}>Show everything</button></section></div>`;
   }
@@ -239,8 +236,8 @@ function Today() {
       <${ByMeal} foods=${foods} d=${d} add="eat"/><${QuickFoods} d=${d} foods=${foods}/><${MealLink} foods=${foods}/></div>`,
     spent: html`<div><div class="between"><div><${Name} i="wallet">${now ? 'Spent today' : 'Spent this day'}<//><small>${L.peso(L.sum(bought))}</small></div>
       <button class="line" aria-label="Add purchase" title="Add purchase" onClick=${() => set({ edit: { col: 'spends', ...NEW(), date: now ? '' : d, from: now ? '' : d }, saved: null })}><${Icon} n="plus"/></button></div>
-      ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat }}/>`)}</div>
-    <button class="card wide greencard h-green" onClick=${() => { go('money'); set({ mv: 'Week' }); }}><small>Spent this week</small><strong>${L.peso(L.sum(wk))}</strong><small>${L.peso(L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b))))} on this Atome bill</small></button>`,
+      ${bought.map((s) => html`<${Spend} key=${s.id} x=${{ ...s, c: s.cat, cal: s.c }}/>`)}</div>
+    <button class="card wide greencard h-green" onClick=${() => { go('money'); set({ mv: 'Week' }); }}><small>Spent this week</small><strong>${L.peso(L.sum(wk))}</strong><small>${L.peso(L.sum(rows('spends').filter((s) => s.p === 'Atome' && L.inside(s.c, b))))} on this Atome bill</small>${laterOne(book().open).a > 0 && html`<small>${L.peso(laterOne(book().open).a)} on this SPayLater bill</small>`}</button>`,
     ...checkCards(d, x, now, spending), horo: now && html`<${Horoscope} short/>`, tarot: now && html`<${Tarot}/>` ,
   };
   for (const k in cards) cards[k] = fold(k, cards[k]);
@@ -358,8 +355,8 @@ function Saved({ d }) {
   return html`<div class="cols one saved"><button class="main" onClick=${() => set({ done: d })}>${ok ? html`<${Icon} n="check"/>${Store.busy() ? 'Saved on this device' : 'Saved. Sleep well.'}` : S.done === d && !Store.error ? 'Saving…' : html`<${Icon} n="check"/>Save`}</button></div>`;
 }
 
-const openSpend = (x) => set({ edit: { col: 'spends', ...x, c: ICON[x.cat] ? x.cat : x.c, a: String(x.full ?? x.a), date: x.d, was: x.d, ...openSplit(x.split), back: x.back || null }, saved: null });
-const Spend = ({ x, sub }) => html`<button class="item" onClick=${() => openSpend(x)}><i class=${'lead' + hue('cat', x.c)}><${Icon} n=${ICON[x.c]} s="18"/></i><span>${x.n || x.c}${x.split && html` <${Love} later=${x.split.how === 'later'}/>`}<small class="paid">${sub || html`${x.c}, ${PAY[x.p] && html`<${PAY[x.p]} s="14"/>`}${x.p}${x.full ? `, your part of ${L.peso(x.full)}` : x.split?.how === 'later' ? ', to split' : ''}`}</small></span><i title=${x.k}><${Icon} n=${ICON[x.k]} s="15"/></i><b>${L.peso(x.a)}</b></button>`;
+const openSpend = (x) => set({ edit: { col: 'spends', ...x, c: ICON[x.cat] ? x.cat : x.c, a: String(L.cents((x.full ?? x.a) - (x.sp?.fee || 0))), ln: x.sp?.n || 1, lf: x.sp?.fee ? String(x.sp.fee) : '', date: x.d, was: x.d, ...openSplit(x.split), back: x.back || null }, saved: null });
+const Spend = ({ x, sub }) => html`<button class="item" onClick=${() => openSpend(x)}><i class=${'lead' + hue('cat', x.c)}><${Icon} n=${ICON[x.c]} s="18"/></i><span>${x.n || x.c}${x.split && html` <${Love} later=${x.split.how === 'later'}/>`}<small class="paid">${sub || html`${x.c}, ${PAY[x.p] && html`<${PAY[x.p]} s="14"/>`}${x.p === 'SPayLater' ? laterSays({ ...x, a: x.full ?? x.a, c: x.cal || x.d }) : x.p}${x.sp?.gone ? '' : x.full ? `, your part of ${L.peso(x.full)}` : x.split?.how === 'later' ? ', to split' : ''}`}</small></span><i title=${x.k}><${Icon} n=${ICON[x.k]} s="15"/></i><b>${L.peso(x.a)}</b></button>`;
 function SpendFields({ f, on, pre }) {
   const put = (k) => (v) => on({ ...f, [k]: v });
   const total = f.split === 'items' ? totalOf(f) : null, noItem = f.split === 'items' && usedItems(f).some((i) => !(L.number(i.a) >= 0));
@@ -367,14 +364,15 @@ function SpendFields({ f, on, pre }) {
     <${Suggest} id=${pre + 'item'} col="spends" placeholder="Iced coffee" value=${f.n} onText=${(v) => { S.bad = false; S.saved = null; put('n')(v); }} note=${(x) => `${L.peso(x.a)}, ${x.p}`}
       onPick=${(x) => { S.bad = false; on(f.id ? { ...f, n: x.n } : { ...f, n: x.n, a: String(x.a), c: x.cat, p: x.p }); }}/>
     <input id=${pre + 'amount'} class="big" aria-label="Amount in pesos" inputmode="decimal" placeholder="₱ Amount" autocomplete="off" readonly=${total !== null} aria-invalid=${S.bad && !(totalOf(f) > 0)} value=${total === null ? f.a : total > 0 ? String(total) : ''} onInput=${(e) => { S.bad = false; put('a')(e.target.value); }}/>
-    ${S.bad && html`<p role="alert">${noItem ? 'Add a price for each item, like 180.' : f.split === 'items' && !(totalOf(f) > 0) ? 'Add the prices of what you ordered, and check the discount.' : L.number(f.a) > 0 ? 'Add what it is, so you remember it tomorrow.' : 'Add an amount, like 180 or 59.50.'}</p>`}
-    <${Pick} label="Category" part="cat" clear=${false} cols="3" opts=${CATS} value=${f.c} onPick=${put('c')}/><${Pick} label="Paid with" clear=${false} cols="2" opts=${PAYS} value=${f.p} onPick=${put('p')}/><${Pick} label="Planned or impulse" clear=${false} opts=${KINDS} value=${f.k} onPick=${put('k')}/><${SplitFields} pre=${pre} f=${f} on=${on}/>
+    ${S.bad && html`<p role="alert">${f.p === 'SPayLater' && !(laterFee(f) >= 0) ? 'Check the fee, like 12 or 12.50.' : noItem ? 'Add a price for each item, like 180.' : f.split === 'items' && !(totalOf(f) > 0) ? 'Add the prices of what you ordered, and check the discount.' : L.number(f.a) > 0 ? 'Add what it is, so you remember it tomorrow.' : 'Add an amount, like 180 or 59.50.'}</p>`}
+    <${Pick} cls="catrow" label="Category" part="cat" clear=${false} opts=${CATS} value=${f.c} onPick=${put('c')}/><${Pick} over cls="payrow" label="Paid with" clear=${false} opts=${PAYS} value=${f.p} onPick=${put('p')}/>${f.p === 'SPayLater' && html`<${LaterFields} f=${f} on=${on} pre=${pre}/>`}
+    <div class="kindrow"><div class="pick" role="group" aria-label="Planned or impulse" style="--n:2">${KINDS.map((k) => html`<button type="button" key=${k} aria-label=${k} aria-pressed=${f.k === k} onClick=${() => put('k')(k)}><${Icon} n=${ICON[k]} s="17"/>${k}</button>`)}</div><${SplitHeart} f=${f} on=${on}/></div><${SplitFields} pre=${pre} f=${f} on=${on}/>
     <label class="between"><span>Date</span><input id=${pre + 'date'} class="date" type="date" max=${L.calDay(Date.now())} value=${f.date || today()} onInput=${(e) => put('date')(e.target.value)}/></label>`;
 }
 // Clears the form for the next purchase, and says what was saved.
 function another(f, saved) {
-  set(f.col ? { edit: { col: 'spends', ...NEW(), date: f.from || '', from: f.from, many: true }, saved, bad: false } : { form: NEW(), saved, bad: false });
-  setTimeout(() => { const el = document.getElementById(f.col ? 'edit-item' : 'item'); el?.focus({ preventScroll: true }); el?.closest(f.col ? 'dialog' : 'form')?.[f.col ? 'scrollTo' : 'scrollIntoView'](f.col ? { top: 0 } : { block: 'nearest' }); }, 30);
+  set({ edit: { col: 'spends', ...NEW(), date: f.from || '', from: f.from, many: true }, saved, bad: false });
+  setTimeout(() => { const el = document.getElementById('edit-item'); el?.focus({ preventScroll: true }); el?.closest('dialog')?.scrollTo({ top: 0 }); }, 30);
 }
 function saveSpend(e, f, id) {
   e.preventDefault();
@@ -382,38 +380,51 @@ function saveSpend(e, f, id) {
   if (!(a > 0) || (part && !(part.their >= 0))) return set({ bad: true });
   const doc = { n: f.n.trim(), a, c: f.c, p: f.p, k: f.k };
   // d: the day it is grouped under. c: the calendar date, which decides the Atome bill.
-  if (!id) { const now = Date.now(), own = f.date && f.date !== t; Store.put('spends', uid(), { n: doc.n, a, cat: f.c, p: f.p, k: f.k, d: own ? f.date : t, c: own ? f.date : L.calDay(now), t: now, ...saveSplit(f) }); if (f.tryId) { Store.remove('tries', f.tryId); set({ edit: null, bad: false }); return toast(`Saved: ${doc.n || f.c}, ${L.peso(a)}`); } another(f, `Saved: ${doc.n || f.c}, ${L.peso(a)}${f.split === 'later' ? '. It\'s on your To split list' : part ? `. Your part is ${L.peso(part.mine)}` : ''}`); }
-  else { const moved = f.date && f.date !== f.was; Store.put('spends', id, { n: doc.n, a, cat: f.c, p: f.p, k: f.k, ...(moved ? { d: f.date, c: f.date } : {}), ...saveSplit(f) }); set({ edit: null }); }
+  if (!id) { const now = Date.now(), own = f.date && f.date !== t; Store.put('spends', uid(), { n: doc.n, a, cat: f.c, p: f.p, k: f.k, d: own ? f.date : t, c: own ? f.date : L.calDay(now), t: now, ...saveSplit(f), ...saveLater(f) }); const said = `Saved: ${doc.n || f.c}, ${L.peso(a)}${f.split === 'later' ? '. It\'s on your To split list' : part ? `. Your part is ${L.peso(part.mine)}` : ''}`; if (f.tryId || f.quick) { if (f.tryId) Store.remove('tries', f.tryId); else S.buy = ''; set({ edit: null, bad: false }); return toast(said); } another(f, said); }
+  else { const moved = f.date && f.date !== f.was; Store.put('spends', id, { n: doc.n, a, cat: f.c, p: f.p, k: f.k, ...(moved ? { d: f.date, c: f.date } : {}), ...saveSplit(f), ...saveLater(f) }); set({ edit: null }); }
 }
 const Bars = ({ list, part, pay, say = L.peso }) => { const max = Math.max(1, ...list.map((b) => b[1])); return html`<div class="bars">${list.map(([l, a]) => html`<div key=${l}><span>${pay && PAY[l] ? html`<span class="paid"><${PAY[l]} s="18"/>${l}</span>` : l}</span><i data-pay=${pay ? l : null} class=${hue(part, l).trim() || null}><u style=${`width:${a / max * 100}%`}></u></i><b>${say(a)}</b></div>`)}</div>`; };
 const group = (list, key, keys) => keys.map((k) => [k, L.sum(list.filter((x) => x[key] === k))]).filter((g) => g[1]).sort((a, b) => b[1] - a[1]);
 
 // The views on Money's top row. Hiding one is for this device only, and a link can still open it.
-const MONEYVIEWS = ['Day', 'Week', 'Month', 'Atome', 'Plan'], moneyOff = () => { const off = keep.get('moneyoff') || []; return MONEYVIEWS.every((v) => off.includes(v)) ? [] : off; }, moneyShown = () => MONEYVIEWS.filter((v) => !moneyOff().includes(v));
+const MONEYVIEWS = ['Day', 'Week', 'Month', 'Bills', 'Plan'], moneyOff = () => { const off = (keep.get('moneyoff') || []).map((v) => v === 'Atome' ? 'Bills' : v); // Bills was the Atome view before
+  return MONEYVIEWS.every((v) => off.includes(v)) ? [] : off; }, moneyShown = () => MONEYVIEWS.filter((v) => !moneyOff().includes(v));
 function MoneySetting() {
   const off = moneyOff(), flip = (v) => { const next = off.includes(v) ? off.filter((x) => x !== v) : [...off, v]; if (!keep.set('moneyoff', next)) toast("This browser won't keep that."); if (next.includes(S.mv)) Object.assign(S, { mv: moneyShown()[0], off: 0 }); draw(); };
   return html`<div id="money-views"><b>On the top row</b><small>For this device only. Hiding one keeps everything in it.</small>${MONEYVIEWS.map((v) => html`<label class="check1" key=${v}><input type="checkbox" role="switch" checked=${!off.includes(v)} disabled=${moneyShown().length === 1 && !off.includes(v)} onChange=${() => flip(v)}/><span>${v}</span></label>`)}</div>`;
 }
-const MoneyViews = () => html`<${Pick} top over tight label="View" clear=${false} opts=${MONEYVIEWS.filter((v) => v === S.mv || moneyShown().includes(v))} value=${S.mv} onPick=${(v) => set({ mv: v, off: 0 })}/>`;
+const MoneyViews = () => html`<${Pick} top over tight label="View" clear=${false} opts=${MONEYVIEWS.filter((v) => v === S.mv || moneyShown().includes(v))} value=${S.mv} onPick=${(v) => { BL.page = ''; set({ mv: v, off: 0 }); }}/>`;
 function Money() {
-  if (S.mv === 'Plan') return html`<${PlanView}/>`;
-  const all = (S.mv === 'Atome' ? rows('spends') : spent()).sort((a, b) => a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1), t = today(), cal = L.calDay(Date.now()), { mv, off } = S;
-  const range = mv === 'Week' ? L.week(t, off) : mv === 'Month' ? L.month(t, off) : mv === 'Atome' ? L.bill(cal, off) : { from: t, to: t };
-  const list = mv === 'Atome' ? all.filter((x) => x.p === 'Atome' && L.inside(x.c, range)) : all.filter((x) => L.inside(x.d, range));
+  if (S.mv === 'Plan') return html`<${PlanView}/>`; if (S.mv === 'Bills') return html`<${BillsView}/>`;
+  const all = spent().sort((a, b) => a.d === b.d ? b.t - a.t : a.d < b.d ? 1 : -1), t = today(), { mv, off } = S;
+  const range = mv === 'Week' ? L.week(t, off) : mv === 'Month' ? L.month(t, off) : { from: t, to: t }, list = all.filter((x) => L.inside(x.d, range));
   const span = L.short(range.from) + ' to ' + L.short(range.to), impulse = L.sum(list.filter((x) => x.k === 'Impulse'));
-  const title = { Day: 'Spent today', Week: off ? span : 'This week, ' + span, Month: off ? L.say(range.from, { month: 'long', year: 'numeric' }) : L.say(t, { month: 'long' }) + ' so far', Atome: (off ? 'Bill, ' : 'This bill, ') + span }[mv];
-  const dates = [...new Set(all.map((x) => x.d))], show = (x) => ({ ...x, c: x.cat, cal: x.c });
-  const prev = mv === 'Atome' && L.bill(cal, off - 1), owed = prev && L.sum(all.filter((x) => x.p === 'Atome' && L.inside(x.c, prev))), paid = prev && billPaid(prev);
+  const title = { Day: 'Spent today', Week: off ? span : 'This week, ' + span, Month: off ? L.say(range.from, { month: 'long', year: 'numeric' }) : L.say(t, { month: 'long' }) + ' so far' }[mv];
+  const dates = [...new Set(all.map((x) => x.d))], show = (x) => ({ ...x, c: x.cat, cal: x.c }), was = mv === 'Month' && monthBefore(all, t, off), owing = L.sum(list.filter((x) => x.p === 'SPayLater' || x.p === 'Atome').map((x) => ({ a: x.full ?? x.a })));
+  const beside = was && was.list.length > 0 && L.cents(L.sum(list) - L.sum(was.list)), than = beside === false || beside === null ? '' : beside === 0 ? `The same as ${was.name}, ` : `${L.peso(Math.abs(beside))} ${beside > 0 ? 'more' : 'less'} than ${was.name}, `;
   return html`<header class="money"><${MoneyViews}/>
     <div class="between"><p>${title}</p><div class="arrows">${mv !== 'Day' && html`<button aria-label="Earlier" title="Earlier" onClick=${() => set({ off: off - 1 })}><${Icon} n="left"/></button><button aria-label="Later" title="Later" disabled=${!off} onClick=${() => set({ off: off + 1 })}><${Icon} n="right"/></button>`}<${Arrange} tab="money"/></div></div>
-    <h1 class="sum">${L.peso(L.sum(list))}</h1><p>${mv === 'Atome' ? `${off ? 'Closed' : 'Closes'} ${L.short(range.to)}, due ${L.short(range.due)}` : `${L.peso(impulse)} of it was impulse`}</p></header>
-  ${mv === 'Day' ? html`<${Cards} tab="money" cards=${{ perday: html`<${PerDay}/>`, add: html`<form class="stack" onSubmit=${(e) => saveSpend(e, S.form)}><${SpendFields} pre="" f=${S.form} on=${(form) => set({ form })}/><button class="main" aria-label="Add purchase" title="Add"><${Icon} n="plus"/></button></form>`, tosplit: html`<${ToSplit}/>`, owed: html`<${Owed}/>`, shared: html`<${SharedWithMe}/>`, log: html`<div class="log">${!all.length && html`<p>Your purchases will show here, grouped by day.</p>`}${dates.slice(0, S.more).map((d) => { const l = all.filter((x) => x.d === d); return html`<div key=${d}><div class="between tight"><b>${L.dayName(d, t)}</b><b>${L.peso(L.sum(l))}</b></div>${l.map((x) => html`<${Spend} key=${x.id} x=${show(x)}/>`)}</div>`; })}
-    ${dates.length > S.more && html`<button class="line full" onClick=${() => set({ more: S.more + 20 })}>Show earlier days</button>`}</div>` }}/>` : html`<div class=${mv === 'Atome' ? 'cols one' : 'cols'}>
-  ${mv === 'Week' && html`<section><b>Each day</b><${Bars} list=${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = L.addDays(range.from, n); return [L.say(d, { weekday: 'short' }) + ' ' + L.parse(d).getDate(), L.sum(list.filter((x) => x.d === d))]; })}/></section>`}
-  ${(mv === 'Week' || mv === 'Month') && html`<section><b>What it went to</b>${list.length ? html`<${Bars} part="cat" list=${group(list, 'cat', CATS)}/>` : html`<p>Nothing logged for this ${mv.toLowerCase()}.</p>`}</section>`}
-  ${mv === 'Month' && list.length > 0 && html`<section><b>How you paid</b><${Bars} pay list=${group(list, 'p', PAYS)}/></section>`}
-  ${mv === 'Atome' && html`<section>${owed > 0 && html`<div class="bill"><div><b class="paid"><${Atome}/>${off ? 'Bill before' : 'Last bill'}, ${L.peso(owed)}</b><small>${L.short(prev.from)} to ${L.short(prev.to)}</small><small>Due ${L.short(prev.due)}</small></div><button class="soft" aria-pressed=${!!paid} onClick=${() => Store.put('bills', prev.to, { paid: !paid, t: Date.now() })}>${paid ? 'Paid' : 'Mark paid'}</button></div>`}
-    <div><b>${off ? 'On this bill' : 'On this bill so far'}</b>${list.map((x) => html`<${Spend} key=${x.id} x=${show(x)} sub=${x.cat + ', ' + L.short(x.c)}/>`)}${!list.length && html`<p>No Atome purchases on this bill.</p>`}</div></section>`}</div>`}`;
+    <h1 class="sum">${L.peso(L.sum(list))}</h1><p>${than ? than + (impulse > 0 ? `${L.peso(impulse)} was impulse` : 'none of it impulse') : `${L.peso(impulse)} of it was impulse`}</p></header>
+  ${mv === 'Day' ? html`<${Cards} tab="money" cards=${{ perday: html`<${PerDay}/>`, add: html`<${QuickBuy}/>`, tosplit: html`<${ToSplit}/>`, owed: html`<${Owed}/>`, shared: html`<${SharedWithMe}/>`, log: html`<div class="log">${!all.length && html`<p>Your purchases will show here, grouped by day.</p>`}${dates.slice(0, S.more).map((d) => { const l = all.filter((x) => x.d === d); return html`<div key=${d}><div class="between tight"><b>${L.dayName(d, t)}</b><b>${L.peso(L.sum(l))}</b></div>${l.map((x) => html`<${Spend} key=${x.id} x=${show(x)}/>`)}</div>`; })}
+    ${dates.length > S.more && html`<button class="line full" onClick=${() => set({ more: S.more + 20 })}>Show earlier days</button>`}</div>` }}/>` : html`<div class="cols">
+  ${mv === 'Week' && html`<section><b>Each day</b><${Bars} list=${[0, 1, 2, 3, 4, 5, 6].map((n) => { const d = L.addDays(range.from, n); return [L.say(d, { weekday: 'short' }) + ' ' + L.parse(d).getDate(), L.sum(list.filter((x) => x.d === d))]; })}/></section><section><b>What it went to</b>${list.length ? html`<${Bars} part="cat" list=${group(list, 'cat', CATS)}/>` : html`<p>Nothing logged for this week.</p>`}</section>`}
+  ${mv === 'Month' && html`<section><b>What it went to</b>${list.length || was.list.length ? html`<${BesideBars} now=${list} was=${was}/>` : html`<p>Nothing logged for this month.</p>`}</section>`}
+  ${mv === 'Month' && list.length > 0 && html`<section><b>How you paid</b><${Bars} pay list=${group(list, 'p', PAYS)}/>${owing > 0 && html`<small id="month-owing">${L.peso(owing)} went on ${['SPayLater', 'Atome'].filter((p) => list.some((x) => x.p === p)).join(' and ')}, to pay in later months.</small>`}</section>`}</div>`}`;
+}
+// The month before. While a month is still running, only the same days of the one before count.
+function monthBefore(all, t, off) {
+  const r = L.month(t, off - 1), last = L.addDays(r.from, L.parse(t).getDate() - 1), to = off || last > r.to ? r.to : last, name = L.say(r.from, { month: 'long' });
+  return { list: all.filter((x) => L.inside(x.d, { from: r.from, to })), name: to === r.to ? name : `${name} 1${to > r.from ? ' to ' + L.parse(to).getDate() : ''}` };
+}
+function BesideBars({ now, was }) {
+  const of = (l, c) => L.sum(l.filter((x) => x.cat === c)), all = CATS.map((c) => [c, of(now, c), of(was.list, c)]).filter((x) => x[1] || x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2]), max = Math.max(1, ...all.flatMap((x) => [x[1], x[2]]));
+  return html`<div class="bars beside">${all.map(([c, a, b]) => html`<div key=${c}><span>${c}</span><i class=${hue('cat', c).trim() || null}><u style=${`width:${a / max * 100}%`}></u>${was.list.length > 0 && html`<u class="was" title=${`${was.name}: ${L.peso(b)}`} style=${`width:${b / max * 100}%`}></u>`}</i><b>${L.peso(a)}</b></div>`)}</div>${was.list.length > 0 && html`<div class="keys"><small><u class="was"></u>${was.name}</small></div>`}`;
+}
+// One line on Day, like "desk fan 750 spay". It fills in the form, and you check it there before it saves.
+function QuickBuy() {
+  const open = (x) => set({ edit: { col: 'spends', ...NEW(), ...x, quick: true }, saved: null, bad: false });
+  const add = (e) => { e.preventDefault(); const text = S.buy.trim(), months = /\s*\b(?:(?:in|over|for)\s+)?([13])\s*(?:x|×|mos?|months?)(?=\s|$)/i, m = text.match(months), x = text ? spendFrom(m ? text.replace(months, '') : text) : null, later = m && +m[1] === 3; open(x ? { n: x.n, a: x.a > 0 ? String(x.a) : '', c: x.cat, p: later ? 'SPayLater' : x.p, k: x.k, ln: later ? 3 : 1 } : {}); };
+  return html`<form class="quickbuy" onSubmit=${add}><label for="item"><b>What did you buy?</b></label><div class="add"><${Suggest} id="item" col="spends" placeholder="Desk fan 750 spay" value=${S.buy} onText=${(buy) => set({ buy })} note=${(x) => `${L.peso(x.a)}, ${x.p}`} onPick=${(x) => open({ n: x.n, a: String(x.a), c: x.cat, p: x.p })}/><button class="main" aria-label="Add purchase" title="Add"><${Icon} n="plus"/></button></div><small>It fills in the rest, and you check it before it saves.</small></form>`;
 }
 
 // i: the icon beside the title, which also colors what is in the boxes. part and pk: the color switch it follows, if not the one for icons.
@@ -640,12 +651,12 @@ function Caught({ all: every }) {
     ${!hit.length && html`<p>${all.length ? 'Nothing matches that.' : 'Type a thought in the “Catch it” box and it lands here, already sorted. Try “call mom tomorrow” or “buy shampoo”.'}</p>`}</section>`;
 }
 // What needs you soon. The bell beside Catch it opens it over any page. Your Bucket sits below it.
-const urgentCount = () => { const off = cardsOff('urgent'), n = { refill: () => lowMeds().length, atome: () => atomeDue() ? 1 : 0, due: () => dueSoon().length, todo: () => dueList(today()).length }; return Object.keys(n).reduce((a, k) => a + (off.has(k) ? 0 : n[k]()), 0); };
+const urgentCount = () => { const off = cardsOff('urgent'), n = { refill: () => lowMeds().length, atome: () => billsDue().length, due: () => dueSoon().length, todo: () => dueList(today()).length }; return Object.keys(n).reduce((a, k) => a + (off.has(k) ? 0 : n[k]()), 0); };
 function Urgent() {
   const n = urgentCount(), ref = useRef();
   useEffect(() => { ref.current.showModal(); }, []);
   return html`<dialog class="roomy pop" ref=${ref} aria-label="Urgent" onClose=${() => set({ urgent: false, arrange: null })} onClick=${(e) => { if (e.target === ref.current) ref.current.close(); }}><header><div class="between"><h1>Urgent</h1><div class="arrows"><${Arrange} tab="urgent"/><button aria-label="Close" title="Close" onClick=${() => ref.current.close()}><${Icon} n="x"/></button></div></div><p>${n ? `${n} ${n === 1 ? 'thing needs' : 'things need'} you.` : 'Nothing urgent right now.'}</p></header>
-    <${Cards} tab="urgent" cards=${{ due: html`<${DueSoon}/>`, refill: html`<${Refills}/>`, atome: html`<${AtomeDue}/>`, next: html`<${NextUp}/>`, todo: html`<${Due} t=${today()}/>`, notes: html`<${Caught}/>` }}/>${!S.arrange && html`<${Toast}/>`}</dialog>`;
+    <${Cards} tab="urgent" cards=${{ due: html`<${DueSoon}/>`, refill: html`<${Refills}/>`, atome: html`<${BillsDue}/>`, next: html`<${NextUp}/>`, todo: html`<${Due} t=${today()}/>`, notes: html`<${Caught}/>` }}/>${!S.arrange && html`<${Toast}/>`}</dialog>`;
 }
 function Editor() {
   const ref = useRef(), e = S.edit, bucketNote = e.col === 'notes';
@@ -727,7 +738,7 @@ const NEWER = { reg: null, used: false, typed: false, asked: false, late: false,
 const quiet = () => !NEWER.typed && !Store.busy() && !S.note && !running() && !tenNow() && !document.querySelector('dialog[open]');
 // A bar on top says so when it can't switch by itself. It waits while a reload would lose something: an open window, a form or a note you haven't saved, or an answer on its way.
 const TYPED = new Set(), isText = (el) => !!el?.matches?.('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])');
-const midway = () => !!(S.note.trim() || S.form.n || S.fe.n || AI.busy || AI.mindBusy || (Store.busy() && !Store.kept()) || document.querySelector('dialog[open]')) || [...TYPED].some((el) => el.isConnected && el.value && (el.form || el === document.activeElement));
+const midway = () => !!(S.note.trim() || S.buy.trim() || BL.n.trim() || S.fe.n || AI.busy || AI.mindBusy || (Store.busy() && !Store.kept()) || document.querySelector('dialog[open]')) || [...TYPED].some((el) => el.isConnected && el.value && (el.form || el === document.activeElement));
 const ready = () => NEWER.late || (NEWER.had && !!NEWER.reg?.waiting);
 function updateNow() { if (NEWER.late || !NEWER.reg?.waiting) return location.reload(); NEWER.asked = NEWER.now = true; NEWER.reg.waiting.postMessage('go'); }
 const Newer = () => ready() && !midway() && html`<div class="newbar" role="status"><span>A newer Orbit is ready.</span><button class="line" onClick=${updateNow}>Update</button></div>`;

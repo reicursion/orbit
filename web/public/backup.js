@@ -24,7 +24,7 @@ function autoBackup() {
     try { await Store.fresh('prefs', 'backup'); if (Store.data.prefs.get('backup')?.d !== L.calDay(Date.now())) await sendBackup(dailyName()); BK.bad = ''; } catch (x) { BK.bad = whyNot(x); } finally { bkWait = null; bkSet({ busy: '' }); }
   }, 15000);
 }
-const HELD = [['days', 'days'], ['foods', 'foods'], ['spends', 'purchases'], ['notes', 'Bucket items'], ['plans', 'plans'], ['studies', 'study sessions'], ['tasks', 'tasks'], ['sessions', 'consultation sessions'], ['meds', 'meds'], ['events', 'life events'], ['meals', 'saved meals'], ['tries', 'what ifs']];
+const HELD = [['days', 'days'], ['foods', 'foods'], ['spends', 'purchases'], ['notes', 'Bucket items'], ['plans', 'plans'], ['studies', 'study sessions'], ['tasks', 'tasks'], ['sessions', 'consultation sessions'], ['meds', 'meds'], ['events', 'life events'], ['meals', 'saved meals'], ['tries', 'what ifs'], ['later', 'SPayLater items']];
 const sizeText = (n) => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1000)) + ' KB';
 const copyName = (f) => (/before-restore/.test(f.n) ? 'Before a restore, ' : '') + L.say(L.calDay(f.at), { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
 async function listBackups() { bkSet({ busy: 'list', bad: '', say: '' }); try { bkSet({ list: (await Link.ask({ go: 'list' })).files }); } catch (x) { bkSet({ bad: whyNot(x) }); } finally { bkSet({ busy: '' }); } }
