@@ -8,7 +8,7 @@
 - `main` is at `app-65` (update 40, PR #24) and its deploy succeeded. This handoff changes no app code.
 
 ## In Progress Elsewhere: Don't Change These
-Another Claude thread is making both native apps and websites work on a 2016 iPhone SE with iOS 15. Both pull requests are open drafts, last checked 2027-01-01 19:20 UTC.
+Another Claude thread is making both native apps and websites work on a 2016 iPhone SE with iOS 15. Both pull requests are open drafts, last checked 2027-01-01 19:16 UTC.
 - **Orbit PR #25**, branch `claude/old-iphone`, takes **`app-66`**. It touches `.github/workflows/test-ios.yml`, `README.md`, `ios/Orbit.xcodeproj/project.pbxproj`, `ios/install.sh`, `Actions.swift`, `Health.swift`, `OrbitApp.swift`, `OrbitPage.swift` and `Shared.swift` in `ios/Orbit/`, `tests/old-phone.js`, `tests/serve.js`, and `boot.js`, `catch.js`, `index.html`, `old.js`, `small.css` and `sw.js` in `web/public/`.
 - **Comet PR #32** is the same work in `reicursion/comet`, branch `claude/project-thread-85oty4`.
 - Its pull request says the quick checks, all 40 browser suites and the app's own test pass. The `old-iphone` run, which opens the app on a practice SE with iOS 15.5, was still going.
