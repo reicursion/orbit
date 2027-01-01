@@ -103,13 +103,13 @@ if (typeof module === 'undefined') {
     if (!lines.length) return set({ at: 'ask', msg: 'There is nothing logged yet to go with it.' });
     copyOut(`My question: ${q}\n\nPlease answer it from my own daily log below, from ${L.short(from)} to ${L.short(t)}. Say which days support the answer and what is only a guess. If the log can't answer it, say so. Please don't diagnose me or suggest changing medication.\n\n${SCALE_NOTE()}\n\n${lines.join('\n')}`, 'ask');
   };
-  window.AskOrbit = function AskOrbit() {
+  window.AskOrbit = function AskOrbit({ inputRef } = {}) {
     const go1 = (q) => set({ askQ: q, asked: q.trim(), at: '', msg: '' }), a = S.asked && Asker.answer(S.asked, data()), send = (e) => { e.preventDefault(); if (S.askQ.trim()) go1(S.askQ); };
-    return html`<header><${Views}/><div class="between"><h1>Ask Orbit</h1><${Arrange} tab="back"/></div><p>Answers come from what you logged, on this device.</p></header><div class="cols one"><section id="ask-orbit"><form class="add" onSubmit=${send}><input id="ask-q" type="text" aria-label="Your question" placeholder="How has my mood changed this month?" autocomplete="off" value=${S.askQ} onInput=${(e) => set({ askQ: e.target.value })}/><button class="main" aria-label="Ask" title="Ask" disabled=${!S.askQ.trim()}><${Icon} n="chat"/></button></form>
+    return html`<div id="ask-orbit"><p>Answers come from what you logged, on this device.</p><form class="add" onSubmit=${send}><input ref=${inputRef} id="ask-q" type="text" aria-label="Your question" placeholder="How has my mood changed this month?" autocomplete="off" value=${S.askQ} onInput=${(e) => set({ askQ: e.target.value })}/><button class="main" aria-label="Ask" title="Ask" disabled=${!S.askQ.trim()}><${Icon} n="chat"/></button></form>
       ${S.asked && html`<div class="tip" role="status" id="answer"><small>${S.asked}</small><p>${a ? a.text : 'I can only count and average, and this needs more than that. Claude can look at it for you.'}</p></div>`}
       ${a?.weeks?.length > 0 && html`<div class="weeksum2">${a.weeks.map((w) => html`<div class="between" key=${w.name}><span>${w.name}</span><b>${w.text}</b></div>`)}</div>`}
       ${a?.days?.length > 0 && html`<div class="chips">${a.days.map((d, n) => html`<button key=${d} onClick=${() => openDay(d)}>${L.dayName(d, today())}${a.vals ? ': ' + a.vals[n] : ''}</button>`)}</div>`}
       ${S.asked && html`<div class="stack"><button class="line full" onClick=${() => copyAsk(S.asked)}><${Icon} n="note" s="18"/>${'Copy it for Claude'}</button><label class="check1"><input id="ask-journal" type="checkbox" checked=${S.withJr} onChange=${(e) => set({ withJr: e.target.checked })}/><span>Include what I wrote</span></label><${Said} at="ask"/>${S.at === 'ask' && S.msg.startsWith('Copied') && html`<${OpenClaude}/>`}</div>`}
-      <div><b>Try one of these</b><div class="tries">${TRY.map((q) => html`<button class="item" key=${q} onClick=${() => go1(q)}><span>${q}</span></button>`)}</div></div></section></div>`;
+      <div><b>Try one of these</b><div class="tries">${TRY.map((q) => html`<button class="item" key=${q} onClick=${() => go1(q)}><span>${q}</span></button>`)}</div></div></div>`;
   };
 }

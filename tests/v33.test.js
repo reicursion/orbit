@@ -1,5 +1,5 @@
 // Turning parts off, picking one, when to leave, and the 30 days for an appointment
-const A=require('assert'),F=require('./kit/public/features.js'),C=require('./kit/public/calm.js'),V=require('./kit/public/leave.js'),P=require('./kit/public/appoint.js');
+const A=require('assert'),F=require('../web/public/features.js'),C=require('../web/public/calm.js'),V=require('../web/public/leave.js'),P=require('../web/public/appoint.js');
 A(F.featureIn([],'food'));A(!F.featureIn(['food'],'food'));A(!F.featureIn(['study'],'grades'),'goes off with the part it belongs to');A(F.featureIn(['grades'],'study'));A(F.featureIn(['x'],'somethingnew'),'an unknown part stays on');A.equal(new Set(F.FEATURES.map(f=>f.k)).size,F.FEATURES.length);F.FEATURES.forEach(f=>A(!f.of||F.FEATURES.some(x=>x.k===f.of)));
 const pool=[{id:'a'},{id:'b',soon:true},{id:'c',soon:true}];A.equal(C.pickFrom(pool,[],()=>0).id,'b');A.equal(C.pickFrom(pool,['b'],()=>.99).id,'c');A.equal(C.pickFrom(pool,['b','c'],()=>0).id,'a');A.equal(C.pickFrom(pool,['a','b','c'],()=>0).id,'b','starts over');A.equal(C.pickFrom([],[]),null);
 const m=6e4,s=1e12,ev=[{cal:'c',id:'1',n:'Biology',loc:' Room  4 ',s:s+120*m},{cal:'c',id:'2',n:'Call Sam',s:s+60*m},{cal:'c',id:'3',n:'Trip',all:true,s:s+90*m},{cal:'c',id:'4',n:'Art',loc:'room 4',s:s-m},{cal:'c',id:'5',n:'Lab',loc:'Online',s:s+30*m}];

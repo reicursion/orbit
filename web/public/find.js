@@ -4,7 +4,7 @@ const foldWord = (t) => String(t ?? '').toLowerCase().normalize('NFD').replace(/
 // Each kind of thing as { id, n (the line), sub, d (its day, newest first), text (what is searched), go }.
 function findIn() {
   const day = (t) => L.appDay(t, rollover()), leave = (f) => () => { set({ search: null }); f(); };
-  const note = (n) => ({ id: n.id, n: n.n, d: day(n.t), sub: n.is.done ? 'Done' : dueText(n.is), text: [n.n, n.st], go: () => set({ edit: noteEdit(n) }) }), notes = rows('notes').map(sorted);
+  const note = (n) => ({ id: n.id, n: n.n, d: day(n.t), sub: n.is.done ? 'Done' : dueText(n.is), text: [n.n, n.st, n.detail], go: () => set({ edit: noteEdit(n) }) }), notes = rows('notes').map(sorted);
   const D = Store.data.days;
   return [
     ...GROUPS.map(([k, t, i]) => [k, t, i, () => notes.filter((n) => n.is.kind === k).map(note)]),
@@ -31,7 +31,14 @@ function SearchAll() {
   const ref = useRef(), q = S.search, groups = findAll(q), close = () => ref.current.close(), t = today();
   useEffect(() => { ref.current.showModal(); const el = document.getElementById('search-all'); el?.focus(); el?.select(); }, []);
   return html`<dialog class="roomy pop findall" ref=${ref} aria-label="Search everything" onClose=${() => set({ search: null })} onClick=${(e) => { if (e.target === ref.current) close(); }}><header><div class="between"><input id="search-all" type="search" aria-label="Search everything" placeholder="Search, passport" autocomplete="off" value=${q} onInput=${(e) => set({ search: e.target.value, searchAll: {} })}/><button class="help" aria-label="Close" title="Close" onClick=${close}><${Icon} n="x"/></button></div></header>
-    <div class="cols one"><section aria-live="polite">${groups.map((g) => { const all = S.searchAll[g.k], list = all ? g.hits.slice(0, 200) : g.hits.slice(0, 5); return html`<div class="group" key=${g.k} data-found=${g.k}><h3><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.hits.length}</small></h3>${list.map((x) => html`<button class="item" key=${x.id} onClick=${x.go}><span>${around(x.n, q)}${x.sub && html`<small>${x.sub}</small>`}</span>${x.d && html`<small>${x.d === t ? 'Today' : L.short(x.d) + (x.d.slice(0, 4) !== t.slice(0, 4) ? ', ' + x.d.slice(0, 4) : '')}</small>`}</button>`)}${!all && g.hits.length > 5 && html`<button class="link" onClick=${() => set({ searchAll: { ...S.searchAll, [g.k]: true } })}>Show all ${g.hits.length}</button>`}</div>`; })}
+    <div class="cols one"><section aria-live="polite">${groups.map((g) => { const all = S.searchAll[g.k], list = all ? g.hits.slice(0, 200) : g.hits.slice(0, 5); return html`<div class="group" key=${g.k} data-found=${g.k}><h3><${Icon} n=${g.i} s="18"/>${g.t}<small>${g.hits.length}</small></h3>${list.map((x) => html`<button class="item" key=${x.id} onClick=${x.go}><span><${Rich} text=${around(x.n, q)} inline/>${x.sub && html`<small><${Rich} text=${x.sub} inline/></small>`}</span>${x.d && html`<small>${x.d === t ? 'Today' : L.short(x.d) + (x.d.slice(0, 4) !== t.slice(0, 4) ? ', ' + x.d.slice(0, 4) : '')}</small>`}</button>`)}${!all && g.hits.length > 5 && html`<button class="link" onClick=${() => set({ searchAll: { ...S.searchAll, [g.k]: true } })}>Show all ${g.hits.length}</button>`}</div>`; })}
       ${!groups.length && html`<p>${q.trim() ? 'Nothing matches that.' : 'Finds your Bucket, tasks, purchases, food, notes, sessions and events.'}</p>`}</section></div>${!S.arrange && html`<${Toast}/>`}</dialog>`;
 }
 addEventListener('keydown', (e) => { if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || Store.state !== 'ready' || S.locked || (document.querySelector('dialog[open]') && S.search === null)) return; e.preventDefault(); if (S.search === null) openSearch(); else document.getElementById('search-all')?.focus(); });
+addEventListener('keydown', (e) => {
+  if (Store.state !== 'ready' || S.locked || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || document.querySelector('dialog[open]')) return;
+  const el = document.activeElement, tag = el?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el?.isContentEditable) return;
+  if (e.key === '/') { e.preventDefault(); document.getElementById('catch')?.focus(); }
+  else if (e.key >= '1' && e.key <= '9') { const tab = shownTabs()[+e.key - 1]; if (tab) { e.preventDefault(); go(tab[0]); } }
+});

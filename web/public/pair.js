@@ -4,7 +4,7 @@
   const P = window.Pair = { state: 'off', code: '', until: 0, blocked: false, items: new Map(), use, see: follow, again, make, join, unlink, push };
   let db, me, changed = () => {}, inner = [], mine = null, other = '', busy = false, hold = false; // hold: a new code is still on its way to the server, so listening to it waits
   const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', tidy = (t) => String(t).toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const end = (list) => list.splice(0).forEach((f) => f()), share = (id) => db.collection('shares').doc(id), codeAt = (c) => db.collection('codes').doc(c), link = () => db.doc(`users/${me}/prefs/pair`), save = (code) => ({ code, t: Date.now() });
+  const end = (list) => list.splice(0).forEach((f) => f()), share = (id) => db.collection('shares').doc(id), codeAt = (c) => db.collection('codes').doc(c), link = () => db.doc(`users/${me}/prefs/pair`), save = (code, partner = null) => ({ code, with: partner, t: Date.now() });
   const say = (p) => { Object.assign(P, p); changed(); }, denied = (e) => e?.code === 'permission-denied';
   // Called when someone signs in, and with nothing when they sign out.
   function use(at, uid, onChange) {
@@ -21,6 +21,7 @@
       const v = s.data(), who = v.by === me ? v.used : v.by;
       if (!who) return say({ state: 'waiting', until: v.until }); if (who === other || s.metadata.hasPendingWrites) return;
       other = who; say({ state: 'on', blocked: false });
+      if (Store.data.prefs.get('pair')?.with !== who) link().set(save(code, who), { merge: true }).catch(() => {});
       const look = (tries) => inner.push(share(who).collection('items').onSnapshot((l) => say({ items: new Map(l.docs.map((d) => [d.id, d.data()])) }), () => { say({ items: new Map() }); if (tries) setTimeout(() => { if (P.code === code && P.state === 'on') look(tries - 1); }, 3000); }));
       look(5);
       inner.push(share(me).collection('items').onSnapshot((l) => { mine = new Map(l.docs.map((d) => [d.id, d.data()])); changed(); }, () => {}));
@@ -38,7 +39,7 @@
     const code = tidy(text); if (code.length !== 12) return 'A code has 12 letters and numbers.';
     let s; try { s = await codeAt(code).get({ source: 'server' }); } catch (e) { if (denied(e)) return P.blocked ? 'One step is left in Firebase first.' : 'That code was already used.'; return "Couldn't check the code. Check your internet."; }
     const v = s.data(); if (!v) return "That code doesn't exist. Check each letter."; if (v.by === me) return 'This is your own code. It goes into the other Orbit.'; if (v.used) return 'That code was already used.'; if (v.until < Date.now()) return 'That code has expired. Ask for a new one.';
-    const b = db.batch(); b.update(codeAt(code), { used: me }); b.set(link(), save(code)); if (P.state === 'waiting') b.delete(codeAt(P.code));
+    const b = db.batch(); b.update(codeAt(code), { used: me }); b.set(link(), save(code, v.by)); if (P.state === 'waiting') b.delete(codeAt(P.code));
     hold = true; try { await b.commit(); } catch { return "That didn't work. Ask for a new code."; } finally { hold = false; changed(); } return '';
   }
   // Takes back every copy, so the other side sees nothing more. The purchases themselves stay.

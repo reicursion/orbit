@@ -1,6 +1,6 @@
 // The arithmetic behind update 23, without a screen.
-const A=require('assert');global.L=require('./kit/public/logic.js');global.Insight=require('./kit/public/insight.js');
-const {kindOf,usualOf,spreadDays}=require('./kit/public/fit.js'),{aroundLife}=require('./kit/public/events.js'),{skippedThree}=require('./kit/public/signs.js');
+const A=require('assert');global.L=require('../web/public/logic.js');global.Insight=require('../web/public/insight.js');
+const {kindOf,usualOf,spreadDays}=require('../web/public/fit.js'),{aroundLife}=require('../web/public/events.js'),{skippedThree}=require('../web/public/signs.js');
 A.equal(kindOf('Reading: Ch2, memory'),'reading');A.equal(kindOf('reading 3 : x'),'reading');A.equal(kindOf('Quiz 3'),kindOf('Quiz 12'));A.equal(kindOf('Essay - draft'),'essay');A.equal(kindOf('Well-being essay'),'well being essay');A.equal(kindOf('123'),null);A.notEqual(kindOf('Case study'),kindOf('Case report'));
 const m=n=>n*6e4,l=[['a',20],['a',30],['a',300],['b',60],['b',70]].map(([sub,n],i)=>({k:'reading',sub,id:'t'+i,ms:m(n)}));
 A.equal(usualOf(l,{k:'reading',sub:'a'}),m(30),'its own subject, the middle one');A.equal(usualOf(l,{k:'reading',sub:'b'}),m(60),'all subjects');A.equal(usualOf(l.slice(0,2),{k:'reading',sub:'a'}),null);A.equal(usualOf(l.slice(0,3),{k:'reading',sub:'a',not:'t0'}),null);A.equal(usualOf(l,{k:'reading',sub:'a',step:true}),null);A.equal(usualOf(l,{k:null}),null);

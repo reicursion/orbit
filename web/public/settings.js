@@ -37,7 +37,7 @@ function Settings() {
     <div class="stack" id="set-day"><b>Your day and week</b><${DayStart}/><${WeekStart}/><${DayZone}/></div>
     <${FeatureSetting}/>
     <${ColorSetting}/>
-    ${featureOn('meds') && html`<${MedsLink}/>`}
+    ${featureOn('meds') && html`<${MedsLink}/>`}${featureOn('profile') && html`<${BirthLink}/>`}
     <div class="setgroup" id="set-links"><b>Connections</b>
       <${SetGo} i="cal" t="Google and Notion" say=${on ? 'Connected' : 'Not set up'} on=${setTab('calendar')}/>
       <${SetGo} i="pulse" t="Apple Health" say=${sent ? `Last sent ${L.short(L.calDay(sent))}` : 'Nothing sent yet'} on=${setTab('food')}/>
@@ -46,5 +46,6 @@ function Settings() {
       <${SetGo} i="sync" t="Synced data" say="What came in" on=${() => set({ synced: 'Apple Health', smore: 14 })}/></div>
     <div class="stack" id="set-save"><b>Backup</b><${BackupSetting}/><${SaveCopy}/></div>
     <div class="stack"><b>Exports</b><${Exports}/></div>
-    <div class="between"><small>Signed in as ${Store.email}</small><button class="line" onClick=${leave}>Sign out</button></div></section></div>`;
+    <div class="between"><small>Signed in as ${Store.email}</small><button class="line" onClick=${leave}>Sign out</button></div>
+    <${VersionLine}/></section></div>`;
 }

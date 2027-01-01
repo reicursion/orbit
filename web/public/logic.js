@@ -57,19 +57,43 @@
   const number = (s) => { const t = String(s).replace(/[₱,\s]/g, ''); return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Math.round(parseFloat(t) * 100) / 100 : NaN; };
   const middle = (v) => { const a = [...v].sort((x, y) => x - y), n = a.length; return n % 2 ? a[(n - 1) / 2] : (a[n / 2 - 1] + a[n / 2]) / 2; };
   const has = (v) => v !== null && v !== undefined;
+  function spendingComparison(today, purchases) {
+    const byDay = new Map();
+    for (const p of purchases) if (p.d && Number.isFinite(p.a)) byDay.set(p.d, (byDay.get(p.d) || 0) + p.a);
+    return compareDay(today, byDay);
+  }
+  // Only days since your first purchase count, and there have to be seven. Days without one count as zero.
+  // When most days are zero, a day with a purchase is compared with the other days you bought something.
+  function compareDay(day, byDay) {
+    const first = [...byDay.keys()].sort()[0], before = [...Array(30)].map((_, n) => addDays(day, -n - 1)).filter((d) => first && d >= first).map((d) => byDay.get(d) || 0), current = byDay.get(day) || 0;
+    if (before.length < 7) return { current, typical: 0, low: 0, high: 0, buys: false, level: null };
+    const mid = middle(before), paid = before.filter(Boolean), buys = !mid, typical = mid || (paid.length ? middle(paid) : 0), low = buys ? 0 : mid * 0.8, high = typical * 1.2;
+    return { current, typical, low, high, buys, level: current < low ? 'Less' : current > high ? 'More' : 'Usual' };
+  }
+  // For the early signs: the last three days together cost at least twice what three days usually do, and more than one of them was high.
+  // One big purchase, or an ordinary busy week, isn't a sign.
+  function spendingUp(today, purchases) {
+    const byDay = new Map();
+    for (const p of purchases) if (p.d && Number.isFinite(p.a)) byDay.set(p.d, (byDay.get(p.d) || 0) + p.a);
+    const first = [...byDay.keys()].sort()[0], three = (d) => [0, 1, 2].reduce((a, n) => a + (byDay.get(addDays(d, -n)) || 0), 0), ends = [...Array(26)].map((_, n) => addDays(today, -n - 3)).filter((d) => first && addDays(d, -2) >= first);
+    if (ends.length < 8) return false;
+    const usual = middle(ends.map(three));
+    return usual > 0 && three(today) >= usual * 2 && [0, 1, 2].filter((n) => compareDay(addDays(today, -n), byDay).level === 'More').length >= 2;
+  }
 
   // Compares the latest three days in a row with the four weeks before them.
-  function patterns(days, today) {
+  function patterns(days, today, spendUp) {
     const three = (key) => {
-      const last = [today, addDays(today, -1)].find((d) => has(days[d]?.[key]));
+      const value = (d) => days[d]?.[key];
+      const last = [today, addDays(today, -1)].find((d) => has(value(d)));
       if (!last) return null;
-      const got = [0, 1, 2].map((n) => days[addDays(last, -n)]?.[key]);
+      const got = [0, 1, 2].map((n) => value(addDays(last, -n)));
       if (!got.every(has)) return null;
       const before = [];
-      for (let n = 3; n < 31; n++) { const v = days[addDays(last, -n)]?.[key]; if (has(v)) before.push(v); }
+      for (let n = 3; n < 31; n++) { const v = value(addDays(last, -n)); if (has(v)) before.push(v); }
       return { got, before, last };
     };
-    const found = [], sl = three('sleep'), ir = three('ir'), sp = three('sp');
+    const found = [], sl = three('sleep'), ir = three('ir');
     let usual = null;
     if (sl && sl.before.length >= 5) {
       usual = middle(sl.before);
@@ -77,7 +101,7 @@
       if (sl.got.every((v, n) => v <= usual - (days[addDays(sl.last, -n)].slk === 'Estimate' ? 1.5 : 1) + 1e-6)) found.push('sleep');
     }
     if (ir && ir.before.length >= 5 && ir.got.reduce((a, b) => a + b) / 3 >= ir.before.reduce((a, b) => a + b) / ir.before.length + 1.5) found.push('irritability');
-    if (sp && sp.got.filter((v) => v === 'More').length >= 2) found.push('spending');
+    if (spendUp) found.push('spending');
     return { found, usual, ready: usual !== null };
   }
   // Real moments and wall-clock times in any zone, for the calendar.
@@ -100,6 +124,6 @@
   const moodUp = (v) => has(v) ? Math.sign(v) * [0, 1, 3, 4][Math.abs(v)] || 0 : v, levelUp = (v) => has(v) ? [0, 2, 3, 5][v] : v;
   const today5 = (x) => { if (!x) return x; const out = { ...x }; for (const k in SCALES) if (SCALES[k] in x) out[k] = x[SCALES[k]]; else if (k in x) out[k] = (k === 'hi' || k === 'lo' ? moodUp : levelUp)(x[k]); return out; };
   const keep5 = (patch) => Object.fromEntries(Object.entries(patch).map(([k, v]) => [SCALES[k] || k, v]));
-  const api = { setWeek, wday, weekNames, today5, keep5, dayIn, tm, setTwelve, twelve: () => twelve, tell: (ts, z, brief) => tm(hm(ts, z), brief), hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, patterns };
+  const api = { setWeek, wday, weekNames, today5, keep5, dayIn, tm, setTwelve, twelve: () => twelve, tell: (ts, z, brief) => tm(hm(ts, z), brief), hm, minutes, stamp, setZone, setClock, hourOf, dur, ymd, parse, addDays, appDay, calDay, say, short, dayName, clock, when, week, month, bill, inside, sum, cents, half, split, peso, number, middle, has, spendingComparison, spendingUp, patterns };
   if (typeof module !== 'undefined') module.exports = api; else root.L = api;
 })(typeof window !== 'undefined' ? window : globalThis);

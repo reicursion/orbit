@@ -1,5 +1,5 @@
 // The Google script: what a send from the iPhone says, keeps and hands to Orbit
-const A=require('assert'),fs=require('fs'),mock=require('./gmock.js');const G=mock(fs.readFileSync(__dirname+'/kit/public/helper.txt','utf8').replace('__KEY__','k').replace('__TOKEN__','t').replace('__DATABASE__','d'));G.token='t';
+const A=require('assert'),fs=require('fs'),mock=require('./gmock.js');const G=mock(fs.readFileSync(__dirname+'/../web/public/helper.txt','utf8').replace('__KEY__','k').replace('__TOKEN__','t').replace('__DATABASE__','d'));G.token='t';
 const ask=(x={})=>JSON.parse(G.post(JSON.stringify({key:'k',from:Date.now(),to:Date.now()+864e5,ops:[],...x})));let a=ask();A.equal(a.v,8);A.equal(a.health,null);A.equal(a.tried,null);
 const send=(b)=>G.post(typeof b==='string'?b:JSON.stringify(b),{health:a.hkey}),day=n=>new Date(Date.UTC(2026,11,23)-n*864e5).toISOString().slice(0,10);
 A.equal(G.post('{}',{health:'bad'}).includes("didn't accept"),true);A.equal(ask().tried,null);

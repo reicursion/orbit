@@ -12,3 +12,8 @@ When you update the README:
 - Headings with an icon have links that end in a dash, like `#money-`.
 - If a screen in the pictures looks different now, retake them. Use made-up entries only.
 - Changes to the README and `docs/` alone don't start an update of the live app.
+
+## Helios Handoff
+- Read `AGENTS.md`, `.helios/STATE.md`, and `.helios/HANDOFF.md` at session start.
+- On `"handoff"` or `"wrap up"`, update `.helios/HANDOFF.md` (engineering details only—no personal entries, keys, or script addresses).
+

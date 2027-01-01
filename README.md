@@ -27,6 +27,7 @@ It runs in any browser at **<https://hello-orbit.web.app>**. There is also an iP
 - [Your first day](#your-first-day-)
 - [Finding your way around](#finding-your-way-around-)
 - [Catch it: the one-line box](#catch-it-the-one-line-box-)
+- [Writing and formatting](#writing-and-formatting)
 
 </details>
 <details><summary><b>Every tab</b></summary>
@@ -107,6 +108,7 @@ Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo
 Hiding a card or a tab never deletes what's in it.
 
 - **On a phone, swipe sideways** to go to the next view in Study, Money, Health, Look back or Bucket. The Calendar doesn't use swipes.
+- **On a computer:** press <kbd>/</kbd> to jump to the Catch it box, <kbd>1</kbd>–<kbd>9</kbd> to switch tabs, and <kbd>Ctrl+K</kbd> or <kbd>Cmd+K</kbd> to search.
 - **Want names under the icons?** Turn on **Names under the icons** in Settings, under Tabs.
 
 ## Catch it: the one-line box <img src="docs/readme/icon-catch.svg" width="26" alt="">
@@ -140,7 +142,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings and cards. Tap a card's name there to put it under another heading, or at the top. A green checkmark beside the title means everything you log each day is filled in.
 
-- **Daily briefing:** what's next, what's due, how you slept, and [important dates](#important-dates) a week before.
+- **Daily briefing:** what's next, what's due, Comet cards ready to review, how you slept, and [important dates](#important-dates) a week before.
 - **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
 - **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
 - **A pinned checklist**, if you put [one](#checklists) here.
@@ -151,12 +153,12 @@ What's happening now is at the top. The rest is under three headings: **Body**, 
 - **What I ate** and **Spent today.**
 - **Mood**, from -4 to +4. Tap one number for the whole day, or a second number if your mood changed.
 - **Energy, fatigue, irritability and anxiety**, each from 0 to 5. The help button on each scale explains the numbers.
-- **Spending level**, compared with a normal day for you.
+- **Spending** fills itself in from your purchases. It puts the day next to your last 30 days: the soft band is your usual range, and the line is this day. Days without a purchase count as zero. If you buy nothing on most days, a day is compared with your other buying days. It starts after a week of purchases.
 - **Workout:** weights, cardio, dance or yoga.
 - **Habits:** add your own, tick them off, and see how many days you did each one this week. You can set a number of days a week. There are no streaks to break.
 - **Cigarettes:** an optional daily counter, with no goal or limit. Hide it if you don't need it.
 - **Period:** tap <kbd>Spotting</kbd>, <kbd>Light</kbd>, <kbd>Medium</kbd> or <kbd>Heavy</kbd>, and any symptoms. Leave it alone on other days, or hide it. More under [Health](#period).
-- **Anything to remember:** a short note about the day. Start a line with `-` and a space for a bullet. That works in every bigger text box.
+- Under **Day**, **Anything to remember** is a short note about the day. You can [format it](#writing-and-formatting), like every bigger text box.
 
 **Handy things**
 
@@ -165,7 +167,7 @@ What's happening now is at the top. The rest is under three headings: **Body**, 
 - **Low-energy day** (the battery): shows just the basics.
 - **I'm overwhelmed** (the life ring): hides everything except one tiny step and a 5-minute timer. Tap <kbd>Something else</kbd> for another step, or write your own. To-dos with a **First tiny step** come first.
 - **Weekly reset:** a card on Sunday from 6 PM with five short steps: last week, leftovers, the week ahead, what matters most, and refills and bills. You can skip any step, or the whole thing.
-- **Early signs:** a card that appears only when three days in a row look different from your usual. You choose the signs and write your own steps for those days, behind the gear on Today or in Health, **Mental**. It isn't a diagnosis.
+- **Early signs:** a card that appears only when three days in a row look different from your usual. For spending, that means three days that cost at least twice what three days usually do. You choose the signs and write your own steps for those days, behind the gear on Today or in Health, **Mental**. It isn't a diagnosis.
 
 ### My meds and refills
 
@@ -199,12 +201,24 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 - **Park it:** a thought pops up? Type it in the box under the timer and keep going. When you stop, send each one to your Bucket or delete it.
 - **Where did you leave off?** When you pause or finish, you can write one line. It shows again the next time you start that subject or task.
 
+### Comet decks
+
+Comet is a separate flashcard app that uses the same account. If you have decks there, the ones for the subject you picked show under the timer.
+
+1. Pick a subject on the Timer view. Each deck shows how many cards it has, how many are ready to review and how many are new.
+2. Tap a deck and its round starts in Comet. The first time on a device, Comet asks you to sign in.
+
+You don't need to press <kbd>Start</kbd> in Orbit. Comet times you while you study and saves it under that subject, in Sessions and Stats. If Orbit's timer is already running, only Orbit counts, so no time is counted twice.
+
+Orbit only reads your decks. Changing cards happens in Comet.
+
 ### Countdown
 
-1. On the Timer view, press <kbd>+</kbd> next to **Countdown**.
-2. Type what it is, like an exam, and pick the day. A time and a subject are optional.
+1. On the Timer view (or on Today's Countdown card), press <kbd>+</kbd> next to **Countdown**.
+2. Type what it is, like an exam or a weekly limit reset, and pick the day.
+3. Add a time to see a live countdown down to the minutes and seconds, and pick <kbd>Every week</kbd> if it repeats weekly. A subject is optional.
 
-It shows the days left here and on Today. Once the day has passed, it goes away by itself.
+It shows here and on Today. One-off countdowns go away once the day has passed; weekly ones roll forward to the next week by themselves.
 
 With the iPhone app, the large Today widget shows it too.
 
@@ -369,18 +383,17 @@ A place for your appointments.
 - **Next steps** from your latest session stay on top.
 - **Questions to ask** next time are kept in a list, on the appointment card when you have one.
 - **Between sessions** compares how things were from one appointment to the next.
-- **Claude's analysis** is optional. You copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you do that.
+- **AI analysis** is optional. Press <kbd>Analyze with Gemini</kbd> to run it right inside Orbit (via Firebase AI Logic), or copy your log, paste it into your own Claude app, and paste the answer back. Nothing leaves Orbit until you tap the button or paste it. Gemini runs on Google's free plan, so Google can keep what you send and people there may read it.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
 ## Look back <img src="docs/readme/icon-back.svg" width="26" alt="">
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days and a week summary, with made-up entries"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/back-dark.webp"><img src="docs/readme/back-light.webp" width="620" alt="The last 14 days in charts and Analysis with the Ask Orbit chat button, with made-up entries"></picture></p>
 
-- **Days:** the last 14 days in colored boxes. Tap a box to open that day. For an older one, tap the calendar icon at the top and pick it on the month.
+- **Days:** the last 14 days in charts, each in its own color. Use the weekday/date strip at the top or tap a box to open a day. For an older one, tap the calendar icon at the top and pick it on the month.
 - **Week:** a summary of one week next to the one before. <kbd>Weekly reset</kbd> opens the five steps on any day. <kbd>Monthly recap</kbd> opens a page for each finished month: mood, sleep, study time, what you ate most, spending and highlights. There are no scores.
-- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months.
-- **Ask:** type a question like "How much did I sleep last week?" Orbit counts the answer from your log.
+- **Analysis:** what changed and what tends to happen together, over a week, a month or 3 months, plus an optional **AI reflection** with <kbd>Analyze with Gemini</kbd>. Gemini is on Google's free plan, so Google can keep what you send and people there may read it. Press <kbd>Ask Orbit</kbd> at the lower right to ask for counts and averages from your log.
 
 If you log your period, a line under a day marks it on the charts.
 
@@ -395,7 +408,17 @@ Three views at the top: **Bucket**, **Checklists** and **Dates**.
 
 Everything from the Catch it box lands in **Bucket**, already sorted: **To do**, **To buy**, **Where things are**, **Ideas**, questions for your next appointment, and **Notes**.
 
-- Tap something to move it, change it or give it a date.
+### Writing and formatting
+
+Every bigger text box shows its formatting as you type. The signs, like `**`, are faint on the line you're on and hidden on the others.
+
+1. Press a button under the box: **B** for bold, *I* for italic, ~~S~~ for crossed out, A for highlight, H for a heading, then a bullet list and a checkbox. Pick some words first, or press it and keep typing. The same button takes it off again.
+2. Or type the signs yourself: `**bold**`, `*italic*`, `~~crossed out~~`, `==highlight==`, `# heading`, `- ` for a bullet, `[] ` for a checkbox, `1. ` for a numbered list and `> ` for a quote. <kbd>Enter</kbd> carries a list on, and <kbd>Enter</kbd> on an empty line of it ends it.
+3. On a keyboard, <kbd>Ctrl+B</kbd> or <kbd>Cmd+B</kbd> is bold, and <kbd>Ctrl+I</kbd> or <kbd>Cmd+I</kbd> is italic.
+4. In **Bucket**, tap a checkbox in a saved note to tick it, without opening the note. The **Notes** switch shows or hides the notes under every item.
+
+- Tap a Bucket item to move it, change it, give it a date or add notes.
+- On phones and touch-first devices, the edit form stays in one column, with Notes directly below the item title; wider desktop screens place Notes beside the other fields.
 - **Can't start a to-do?** Open it, write the **First tiny step**, and press <kbd>Start 10 minutes</kbd>.
 
 - **Can't decide?** Press <kbd>Pick one for me</kbd>. Orbit picks a to-do, a plan or a task that's due soon, starting with what's due. <kbd>Another one</kbd> picks again.
@@ -431,6 +454,7 @@ Just for fun: your birth chart, a daily horoscope, a tarot card and the moon.
 
 - **Tarot of the day:** tap the card to turn it over. There's one card a day, the same on every device.
 - **Moon:** today's phase.
+- **Need to fix something?** Press <kbd>Change birth details</kbd> behind Profile's gear or in Settings.
 - **On Today too?** Turn on the horoscope or tarot card behind Profile's gear.
 
 Your chart is worked out on your own device, and your birth details aren't sent to any astrology service. The horoscope never makes predictions about money, health or big decisions.
@@ -452,7 +476,9 @@ The row at the top jumps to a part: <kbd>Look</kbd>, <kbd>Day</kbd>, <kbd>Featur
 - When a day and a week start, and which time zone days follow.
 - **What you use:** turn off the parts you don't want, like Money, Food or Period. They disappear from every tab, on all your devices. Nothing is deleted, and turning one on again brings everything back. Each account has its own choices.
 - Colors for each part of the app, and for the icons.
+- <kbd>Change birth details</kbd>, for your [Profile](#profile-).
 - Connections, backup and exports.
+- **Version:** the number of the Orbit on this device, at the bottom. Press <kbd>Check for updates</kbd> to look for a newer one.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -591,7 +617,7 @@ Keep the folder where it is, because Edge reads it from there.
 
 ## Backups and exports <img src="docs/readme/icon-save.svg" width="26" alt="">
 
-**Backups.** After the Google setup, Orbit saves a copy to **Orbit backups** in your Google Drive once a day, when you open it. It keeps the last 14 days and one copy from each month.
+**Backups.** After the Google setup, Orbit saves a copy to your backup folder in Google Drive once a day, when you open it. It keeps the last 14 days and one copy from each month.
 
 To go back to an older copy:
 
@@ -645,7 +671,7 @@ Good places to start in `web/public/`:
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
 - `food.js`, `health-tab.js`, `period.js`, `mind.js`: the Health tab
-- `countdown.js`, `park.js`: the countdown, and Park it in the timer
+- `countdown.js`, `park.js`, `decks.js`: the countdown, Park it in the timer, and Comet decks
 - `lists.js`, `dates.js`: checklists and important dates
 - `recap.js`: the monthly recap
 - `calm.js`: the overwhelmed screen and Pick one for me
@@ -654,16 +680,20 @@ Good places to start in `web/public/`:
 - `profile.js`, `astro.js`, `tarot.js`: the Profile tab
 - `pair.js`, `shared.js`: shared splits
 - `store.js`: saving and loading
+- `ai.js`: optional in-app Gemini analysis via Firebase AI Logic
 - `helper.txt`: the script that runs in your Google account
 - `sw.js`: opens the app from the copy on your device, also offline, and saves new versions
 
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-36` to `app-37`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-64` to `app-65`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
+6. Orbit switches to it by itself when you aren't using it. If you're in the middle of something, a bar on top says a newer Orbit is ready. Press <kbd>Update</kbd> when it suits you. The bar waits while you have something unsaved, and a running timer carries on.
+
+The quick checks also stop the update if a key or a script address is in the code. Gemini needs no key here: Orbit reaches it through Firebase.
 
 Changes outside `web/`, like this file, don't trigger an update.
 
@@ -672,10 +702,11 @@ Changes outside `web/`, like this file, don't trigger an update.
 **These don't update by themselves:**
 
 - The database rules, when `web/firestore.rules` changes. Paste them in the Firebase console and press Publish, or run `web/setup.sh` in Google Cloud Shell, which also covers the sign-in settings.
+- **Firebase AI Logic** (for <kbd>Analyze with Gemini</kbd>): enable the Gemini Developer API once in the Firebase console (or run `npx -y firebase-tools@latest init ailogic`), and turn on App Check to protect your quota.
 - The Google script, when `helper.txt` changes. Paste it again and deploy a new version.
 - The iPhone app, when `ios/` changes. Install it again from the Mac.
 
-The browser tests in `tests/` need the Firebase emulators, and the paths in `run.sh` and `all.sh` are for the machine they were written on.
+The browser tests in `tests/` need Playwright and the Firebase emulators, and can be run from the repo with `bash tests/run.sh`. `T="fb37 newer" bash tests/run.sh` runs only some of them.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 

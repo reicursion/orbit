@@ -1,4 +1,4 @@
-const L=globalThis.L=require('./kit/public/logic.js');globalThis.Insight=require('./kit/public/insight.js');const S=require('./kit/public/study.js'),A=require('assert');L.setZone('Asia/Manila');
+const L=globalThis.L=require('../web/public/logic.js');globalThis.Insight=require('../web/public/insight.js');const S=require('../web/public/study.js'),A=require('assert');L.setZone('Asia/Manila');
 const at=(d,t)=>Date.parse(`${d}T${t}:00+08:00`),H=36e5,x=(d,a,b,sub='s',g)=>({id:d+a,d,s:at(d,a),e:at(d,b),sub,g:g||d+a});
 A.equal(S.studied([x('2026-12-20','10:00','11:30')]),1.5*H);
 A.deepEqual(S.bySubject([x('2026-12-20','10:00','11:00'),x('2026-12-20','12:00','14:00','b')]).map(y=>y.sub),['b','s']);

@@ -3,7 +3,7 @@
 const FEATURES = [
   { k: 'meds', t: 'Daily meds and refills', g: 'Today' }, { k: 'vit', t: 'Vitamins', g: 'Today' }, { k: 'adhd', t: 'ADHD meds', g: 'Today' }, { k: 'weight', t: 'Weight', g: 'Today' }, { k: 'habits', t: 'Habits', g: 'Today' }, { k: 'smoke', t: 'Cigarettes', g: 'Today' }, { k: 'signs', t: 'Early signs', g: 'Today' }, { k: 'calm', t: "I'm overwhelmed", g: 'Today' },
   { k: 'food', t: 'Food', g: 'Health' }, { k: 'workouts', t: 'Workouts', g: 'Health' }, { k: 'period', t: 'Period', g: 'Health' }, { k: 'mind', t: 'Mental health', g: 'Health' },
-  { k: 'study', t: 'Study', g: 'Study and plans' }, { k: 'countdown', t: 'Countdown', g: 'Study and plans', of: 'study' }, { k: 'grades', t: 'Grades', g: 'Study and plans', of: 'study' }, { k: 'calendar', t: 'Calendar', g: 'Study and plans' }, { k: 'leave', t: 'When to leave', g: 'Study and plans', of: 'calendar' },
+  { k: 'study', t: 'Study', g: 'Study and plans' }, { k: 'countdown', t: 'Countdown', g: 'Study and plans', of: 'study' }, { k: 'grades', t: 'Grades', g: 'Study and plans', of: 'study' }, { k: 'decks', t: 'Comet decks', g: 'Study and plans', of: 'study' }, { k: 'calendar', t: 'Calendar', g: 'Study and plans' }, { k: 'leave', t: 'When to leave', g: 'Study and plans', of: 'calendar' },
   { k: 'money', t: 'Money', g: 'More' }, { k: 'pickone', t: 'Pick one for me', g: 'More' }, { k: 'lists', t: 'Checklists', g: 'More' }, { k: 'dates', t: 'Important dates', g: 'More' }, { k: 'life', t: 'Life events', g: 'More' }, { k: 'recap', t: 'Monthly recap', g: 'More' }, { k: 'profile', t: 'Profile, horoscope and tarot', g: 'More' },
 ];
 const featureIn = (off, k) => { const f = FEATURES.find((x) => x.k === k); return !f || (!off.includes(k) && (!f.of || featureIn(off, f.of))); };
@@ -13,7 +13,7 @@ const featuresOff = () => Store.data.prefs.get('features')?.off || [], featureOn
 // What each part takes with it: cards on a tab, a whole tab, or one of the views at the top of a tab.
 const FEATCARD = {
   today: { leave: 'leave', count: 'countdown', lists: 'lists', signs: 'signs', meds: 'meds', vit: 'vit', adhd: 'adhd', weight: 'weight', food: 'food', spent: 'money', workout: 'workouts', habits: 'habits', smoke: 'smoke', period: 'period', horo: 'profile', tarot: 'profile' },
-  urgent: { due: 'calendar', next: 'calendar', refill: 'meds', atome: 'money' }, study: { count: 'countdown' },
+  urgent: { due: 'calendar', next: 'calendar', refill: 'meds', atome: 'money' }, study: { count: 'countdown', decks: 'decks' },
   back: { life: 'life', meds: 'meds', weight: 'weight', habits: 'habits', smoke: 'smoke', period: 'period' },
 };
 const cardOn = (tab, k) => { const f = FEATCARD[tab]?.[k]; return !f || featureOn(f); };

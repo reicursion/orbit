@@ -2,7 +2,7 @@
 // split: how many cards go in the left column on a laptop.
 // groups: the headings on the tab and the cards under each. Those that aren't listed stay at the top, with no heading.
 // There, split counts headings.
-const DAYPARTS = [['', 'At the top'], ['body', 'Body', ['sleep', 'meds', 'vit', 'adhd', 'weight', 'food', 'workout', 'smoke', 'period']], ['mind', 'Mind', ['mood', 'levels', 'spending', 'journal']], ['day', 'Day', ['spent', 'habits', 'horo', 'tarot', 'tomorrow']]];
+const DAYPARTS = [['', 'At the top'], ['body', 'Body', ['sleep', 'meds', 'vit', 'adhd', 'weight', 'food', 'workout', 'smoke', 'period']], ['mind', 'Mind', ['mood', 'levels', 'spending']], ['day', 'Day', ['spent', 'habits', 'journal', 'horo', 'tarot', 'tomorrow']]];
 const CARDS = {
   today: { name: 'Today', split: 1, groups: DAYPARTS, list: [['brief', 'Daily briefing'], ['leave', 'When to leave', () => !!(leaveNext() || leaveAsk())], ['count', 'Countdown', () => countdowns().length > 0], ['lists', 'Pinned checklist', () => !!pinnedList()], ['signs', 'Early signs'], ['plans', 'Plans for today'], ['sleep', 'Sleep'], ['meds', 'Daily meds'], ['vit', 'Vitamins'], ['adhd', 'ADHD meds'], ['weight', 'Weight'], ['food', 'What I ate'], ['spent', 'Spent today'], ['mood', 'Mood'], ['levels', 'Energy to anxiety'], ['spending', 'Spending level'], ['workout', 'Workout'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['journal', 'Anything to remember'], ['horo', 'Horoscope', () => profile().horoToday], ['tarot', 'Tarot of the day', () => profile().tarotToday], ['tomorrow', 'Plans for tomorrow']] },
   urgent: { name: 'Urgent', one: true, list: [['due', 'Deadlines'], ['refill', 'Refills'], ['atome', 'Atome bill'], ['next', 'Next 24 hours'], ['todo', 'To-dos for today'], ['notes', 'Bucket']] },
@@ -12,12 +12,12 @@ const CARDS = {
   sleep: { name: 'Health', part: 'Sleep', split: 2, list: [['savg', 'Your averages'], ['stimes', 'Your usual times'], ['snights', 'Each night'], ['smood', 'Sleep and mood']] },
   food: { name: 'Health', part: 'Food', split: 4, list: [['fday', 'The day you picked'], ['week', 'Your week'], ['meals', 'Saved meals'], ['often', 'Most often'], ['log', 'Other days']] },
   period: { name: 'Health', part: 'Period', split: 2, list: [['pnow', 'Your cycle'], ['pday', 'The day you picked'], ['ppast', 'Past cycles'], ['psigns', 'Symptoms'], ['paround', 'Before, during and after']] },
-  study: { name: 'Study', split: 2, list: [['clock', 'Timer'], ['count', 'Countdown'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
+  study: { name: 'Study', split: 3, list: [['clock', 'Timer'], ['decks', 'Comet decks'], ['count', 'Countdown'], ['tasks', 'Tasks'], ['log', 'Sessions'], ['line', 'Your day'], ['share', 'Subjects']] },
   stats: { name: 'Study', part: 'Stats', split: 3, list: [['sfacts', 'What stands out'], ['sdays', 'Each day, or the timeline'], ['ssubs', 'Subjects'], ['slog', 'Sessions, on Day'], ['shours', 'When you study'], ['slong', 'Longest sittings'], ['swith', 'With how you were'], ['sdue', 'Coming up']] },
   mind: { name: 'Health', part: 'Mental health', split: 3, list: [['appoint', 'Next appointment'], ['steps', 'Next steps'], ['sessions', 'Sessions'], ['ask', 'Ask my psychiatrist'], ['ai', "Claude's analysis"], ['review', 'Between sessions']] },
   caught: { name: 'Bucket', list: [] },
   me: { name: 'Profile', split: 2, list: [['who', 'Your signs'], ['chart', 'Birth chart'], ['horo', 'Horoscope'], ['tarot', 'Tarot of the day'], ['sky', 'Moon']] },
-  back: { name: 'Look back', part: 'Days', split: 10, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['tip', 'What changed']] },
+  back: { name: 'Look back', part: 'Days', split: 7, list: [['life', 'Life events'], ['mood', 'Mood'], ['sleep', 'Sleep'], ['energy', 'Energy'], ['fatigue', 'Fatigue'], ['ir', 'Irritability'], ['anxiety', 'Anxiety'], ['meds', 'Daily meds'], ['spending', 'Spending'], ['weight', 'Weight'], ['habits', 'Habits'], ['smoke', 'Cigarettes'], ['period', 'Period'], ['tip', 'What changed']] },
 };
 // The cards a tab has now. A third entry is a switch elsewhere that brings the card in.
 const cardList = (tab) => CARDS[tab].list.filter((c) => cardOn(tab, c[0]) && (!c[2] || c[2]()));

@@ -1,4 +1,4 @@
-// A copy of everything, once a day, in the "Orbit backups" folder of your own Google Drive. The Google script writes it.
+// A copy of everything, once a day, in the backup folder of your own Google Drive. The Google script writes it.
 const BK = { busy: '', list: null, pick: null, say: '', bad: '', tried: 0 };
 const bkSet = (p) => { Object.assign(BK, p); draw(); };
 const canBackup = () => Link.on() && Link.view().v >= 8;
@@ -66,7 +66,7 @@ function RestoreDialog() {
 function BackupSetting() {
   const last = Store.data.prefs.get('backup');
   useEffect(() => { if (keep.get('restored')) { keep.set('restored', null); toast('Your copy is back'); } }, []);
-  return html`<div class="stack" id="backup"><div><h2>Backup</h2><small role="status">${last?.at ? `Last backed up ${L.when(last.at, today(), rollover())}.` : 'Not backed up yet.'}</small><small>${canBackup() ? 'Once a day when you open Orbit, into the “Orbit backups” folder in your Google Drive. It keeps the last 14 days and one from each month.' : `${Link.on() ? 'Update your Google script' : 'Set up your Google script'} in the Calendar tab’s settings, and Orbit backs itself up to your Google Drive every day.`}</small></div>
+  return html`<div class="stack" id="backup"><div><h2>Backup</h2><small role="status">${last?.at ? `Last backed up ${L.when(last.at, today(), rollover())}.` : 'Not backed up yet.'}</small><small>${canBackup() ? 'Once a day when you open Orbit, into your backup folder in Google Drive. It keeps the last 14 days and one from each month.' : `${Link.on() ? 'Update your Google script' : 'Set up your Google script'} in the Calendar tab’s settings, and Orbit backs itself up to your Google Drive every day.`}</small></div>
     ${canBackup() && html`<div class="two"><button class="line" disabled=${!!BK.busy} onClick=${backupNow}>${BK.busy === 'save' || BK.busy === 'auto' ? 'Backing up…' : 'Back up now'}</button><button class="line" aria-expanded=${!!BK.list} disabled=${!!BK.busy} onClick=${() => BK.list ? bkSet({ list: null }) : listBackups()}>${BK.busy === 'list' ? 'Looking…' : 'Restore'}</button></div>`}
     ${BK.say && html`<p role="status">${BK.say}</p>`}${BK.bad && !BK.pick && html`<p role="alert">${BK.bad}</p>`}
     ${BK.list && html`<div>${BK.list.length ? html`<small>Pick one to see what's in it. Nothing changes yet.</small>${BK.list.map((f) => html`<button class="item" key=${f.id} disabled=${!!BK.busy} onClick=${() => openCopy(f)}><span>${copyName(f)}<small>${L.clock(f.at)}, ${sizeText(f.size)}</small></span>${BK.busy === f.id && html`<small>Opening…</small>`}</button>`)}` : html`<p>No copies yet.</p>`}</div>`}

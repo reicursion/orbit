@@ -1,5 +1,5 @@
 // Sleep times on a clock, sleep beside mood, and the deeper patterns
-const I=require('./kit/public/insight.js'),L=require('./kit/public/logic.js'),A=require('assert'),t='2026-12-24';
+const I=require('../web/public/insight.js'),L=require('../web/public/logic.js'),A=require('assert'),t='2026-12-24';
 let u=I.usualTime(['23:50','00:10','00:00']);A.equal(u.text,'00:00');A.equal(u.half,10);u=I.usualTime(['05:40','06:00',null,'06:20','05:50']);A.equal(u.text,'05:55');A.equal(u.n,4);A.equal(I.usualTime([null]),null);
 let sd=11;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647,back=n=>[...Array(n)].map((_,i)=>L.addDays(t,-i));
 let D={},load={};back(40).forEach((d,i)=>{const s=5+(i%5)*.75;D[d]={sleep:s,hi:Math.round(s-6),lo:Math.round(s-7),ir:s<6?3:1,en:3,ax:1,fa:2};load[d]=i%3?1:6});

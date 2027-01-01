@@ -1,5 +1,5 @@
-const L=globalThis.L=require('./kit/public/logic.js');const M=require('./kit/public/mind.js');globalThis.readDate=M.readDate;
-const {healthTime:t,readHealth:r0,healthPatch:p0}=require('./kit/public/health.js'),p=(...a)=>{const o=p0(...a);for(const k of['lifth','cardioh','danceh'])delete o[k];return o},r=(...a)=>{const o=r0(...a);for(const d in o){delete o[d].bt;delete o[d].wu}return o},A=require('assert'),N='2026-12-23',want=Date.parse('2026-12-23T05:40Z')/6e4;
+const L=globalThis.L=require('../web/public/logic.js');const M=require('../web/public/mind.js');globalThis.readDate=M.readDate;
+const {healthTime:t,readHealth:r0,healthPatch:p0}=require('../web/public/health.js'),p=(...a)=>{const o=p0(...a);for(const k of['lifth','cardioh','danceh'])delete o[k];return o},r=(...a)=>{const o=r0(...a);for(const d in o){delete o[d].bt;delete o[d].wu}return o},A=require('assert'),N='2026-12-23',want=Date.parse('2026-12-23T05:40Z')/6e4;
 for(const x of['2026-12-23T05:40:00+08:00','2026-12-23 05:40','Dec 23, 2026 at 5:40\u202fAM','23 Dec 2026 at 05:40','December 23, 2026 at 5:40:10 AM','12/23/26, 5:40 AM','23/12/2026, 05:40','23.12.2026 05:40'])A.equal(t(x,N),want,x);
 A.equal(t('3/1/2026, 05:40','2026-01-03'),Date.parse('2026-01-03T05:40Z')/6e4);A.equal(t('1/3/2026, 05:40','2026-01-03'),Date.parse('2026-01-03T05:40Z')/6e4);A.equal(t('12:10 AM','x'),null);A.equal(t('Dec 23, 2026 at 12:10 AM',N)%1440,10);A.equal(t('',N),null);
 const z=(d,h)=>`2026-12-${d}T${h}:00+08:00`;
@@ -19,7 +19,7 @@ A.deepEqual(p({},{wt:60}),{wt:60,wth:60});A.deepEqual(p({wt:61},{wt:60}),{});A.d
 console.log('health ok');
 
 // Calories burned: units, grouping, one workout logged by two apps, and never over your own number
-{const e=require('./kit/public/health.js').readEnergy;A.deepEqual(['312 kcal','312.5','1,305.4 kJ','1.305,4 kJ','312,5 kcal','312.125 kcal','1,305 kcal','1306000 J','','Yoga','0','99999','1 305 kcal'].map(e),[312,313,312,312,313,312,1305,312,null,null,null,null,1305]);
+{const e=require('../web/public/health.js').readEnergy;A.deepEqual(['312 kcal','312.5','1,305.4 kJ','1.305,4 kJ','312,5 kcal','312.125 kcal','1,305 kcal','1306000 J','','Yoga','0','99999','1 305 kcal'].map(e),[312,313,312,312,313,312,1305,312,null,null,null,null,1305]);
 const w=`${z(23,'13:00')}|Traditional Strength Training|250 kcal\n${z(23,'13:04')}|Functional Strength Training|300 kcal\n${z(23,'15:00')}|Core Training|50\n${z(23,'16:00')}|Outdoor Walk\n${z(22,'16:00')}|Outdoor Run|400 kcal\n${z(22,'20:00')}|Walk|100 kcal`;
 A.deepEqual(r({workouts:w},N,9),{'2026-12-23':{lift:true,kl:350,cardio:true},'2026-12-22':{cardio:true,kc:500}});
 A.deepEqual(p({},{lift:true,kl:350}),{lift:true,kl:350,klh:350});A.deepEqual(p({lift:null},{lift:true,kl:350}),{});A.deepEqual(p({lift:true},{lift:true,kl:350}),{kl:350,klh:350});A.deepEqual(p({lift:true,kl:200},{lift:true,kl:350}),{});A.deepEqual(p({lift:true,kl:200,klh:200},{lift:true,kl:350}),{kl:350,klh:350});A.deepEqual(p({lift:true,kl:350,klh:350},{lift:true,kl:50}),{});A.deepEqual(p({lift:true,kl:null,klh:350},{lift:true,kl:350}),{});}
