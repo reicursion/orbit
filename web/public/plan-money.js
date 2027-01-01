@@ -7,16 +7,17 @@ function timesOf(f, to) {
   return out;
 }
 // bal: { account: { a, t, d } }, typed by hand at time t on date d. Anything logged from that account after that comes off it.
-function planMoney({ bal, spends, flows, atome, owed = 0, to, today, tries = [] }) {
+function planMoney({ bal, spends, flows, atome, later = [], owed = 0, to, today, tries = [] }) {
   const accounts = Object.keys(bal).filter((p) => L.has(bal[p]?.a)), first = accounts[0], since = (p) => bal[p];
   const parts = accounts.map((p) => {
     const b = since(p), off = spends.filter((x) => x.p === p && x.t > b.t && x.c >= b.d).reduce((n, x) => n + x.a, 0);
-    const ticked = flows.filter((f) => (accounts.includes(f.p) ? f.p : first) === p).reduce((n, f) => n + Object.values(f.did || {}).filter((t) => t > b.t).length * f.a * (f.in ? 1 : -1), 0), card = p === first ? atome.filter((x) => x.paid && x.paidAt > b.t).reduce((n, x) => n + x.a, 0) : 0;
+    const ticked = flows.filter((f) => (accounts.includes(f.p) ? f.p : first) === p).reduce((n, f) => n + Object.values(f.did || {}).filter((t) => t > b.t).length * f.a * (f.in ? 1 : -1), 0), card = p === first ? [...atome, ...later].filter((x) => x.paid && x.paidAt > b.t).reduce((n, x) => n + x.a, 0) : 0;
     return { p, typed: b.a, d: b.d, off: L.cents(off), a: L.cents(b.a - off + ticked - card) };
   });
   const start = L.cents(parts.reduce((n, x) => n + x.a, 0)), day0 = accounts.length ? accounts.map((p) => bal[p].d).sort()[0] : today, lines = [];
   flows.forEach((f) => timesOf(f, to).forEach((d) => { if (f.did?.[d] || (f.rep && d < day0) || (f.end && d > f.end)) return; lines.push({ id: f.id, key: f.id + d, d, n: f.n, a: f.in ? f.a : -f.a, rep: f.rep, kind: 'flow' }); }));
   atome.forEach((x) => { if (!x.paid && x.a > 0 && x.due <= to) lines.push({ key: 'atome' + x.to, d: x.due, n: 'Atome bill', a: -x.a, kind: 'atome', open: x.open, to: x.to }); });
+  later.forEach((x) => { if (!x.paid && x.a > 0 && x.due <= to) lines.push({ key: x.key, d: x.due, n: 'SPayLater bill', a: -x.a, kind: 'later', open: x.open, bill: x }); });
   if (owed > 0) lines.push({ key: 'owed', d: today, n: 'Your wife pays you back', a: owed, kind: 'owed' });
   tries.forEach((x) => { if (x.a > 0 && x.d <= to) lines.push({ key: x.id, id: x.id, d: x.d, n: x.n || 'What if', a: -x.a, kind: 'try' }); });
   lines.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : b.a - a.a); // on the same day, money coming in goes first
@@ -66,12 +67,12 @@ function TryDialog() {
 }
 function moneyPlan(tries = triesOn()) {
   const v = planPrefs(), owe = v.owe ? L.sum(owedList().map((x) => ({ a: x.split.their }))) : 0;
-  return planMoney({ bal: v.bal || {}, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), owed: owe, to: planEnd(), today: L.calDay(Date.now()), tries });
+  return planMoney({ bal: v.bal || {}, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), later: laterBills(), owed: owe, to: planEnd(), today: L.calDay(Date.now()), tries });
 }
 // Looks two months ahead for the next income, whatever date the plan ends on.
 function perDay() {
   const v = planPrefs(), t = L.calDay(Date.now()); if (!Object.values(v.bal || {}).some((b) => L.has(b?.a))) return null;
-  const m = planMoney({ bal: v.bal, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), to: L.addDays(t, 62), today: t }), look = dailyLeft({ ...m, today: t, to: planEnd() }); return look;
+  const m = planMoney({ bal: v.bal, spends: rows('spends'), flows: rows('flows'), atome: atomeBills(), later: laterBills(), to: L.addDays(t, 62), today: t }), look = dailyLeft({ ...m, today: t, to: planEnd() }); return look;
 }
 function PerDay() {
   const x = perDay(); if (!x) return null; const until = x.next ? `${x.next.n || 'your next income'} on ${L.short(x.next.d)}` : L.short(L.addDays(x.until, -1));
@@ -79,13 +80,14 @@ function PerDay() {
 }
 const newFlow = (inn) => pmSet({ bad: '', edit: { n: '', a: '', in: inn, d: L.calDay(Date.now()), rep: '', p: 'MariBank' } });
 function tickFlow(x) {
+  if (x.kind === 'later') return payLater(x.bill);
   if (x.kind === 'atome') { const was = Store.data.bills.get(x.to) || { paid: false }; Store.put('bills', x.to, { paid: true, t: Date.now() }); return toast('Marked paid', () => { Store.put('bills', x.to, { paid: !!was.paid, t: was.t || Date.now() }); set({ toast: null }); }); }
   const f = () => Store.data.flows.get(x.id)?.did || {}; Store.put('flows', x.id, { did: { ...f(), [x.d]: Date.now() } });
   toast(x.a > 0 ? 'Marked received' : 'Marked paid', () => { Store.put('flows', x.id, { did: { ...f(), [x.d]: null } }); set({ toast: null }); });
 }
 function PlanLine({ x }) {
-  const can = x.kind === 'flow' || (x.kind === 'atome' && !x.open), open = () => { if (x.kind === 'try') return openTry(x.id); if (x.kind !== 'flow') return; const { id, ...f } = { id: x.id, ...Store.data.flows.get(x.id) }; pmSet({ bad: '', edit: { id, ...f, a: String(f.a), rep: f.rep || '', on: x.d } }); };
-  const note = [x.kind === 'atome' && (x.open ? 'so far' : 'closed'), x.kind === 'try' && 'what if', x.rep && REPEATS[x.rep].toLowerCase()].filter(Boolean).join(', ');
+  const can = x.kind === 'flow' || ((x.kind === 'atome' || x.kind === 'later') && !x.open), open = () => { if (x.kind === 'try') return openTry(x.id); if (x.kind !== 'flow') return; const { id, ...f } = { id: x.id, ...Store.data.flows.get(x.id) }; pmSet({ bad: '', edit: { id, ...f, a: String(f.a), rep: f.rep || '', on: x.d } }); };
+  const note = [(x.kind === 'atome' || x.kind === 'later') && (x.open ? 'so far' : 'closed'), x.kind === 'try' && 'what if', x.rep && REPEATS[x.rep].toLowerCase()].filter(Boolean).join(', ');
   return html`<div class=${'todo planline' + (x.kind === 'try' ? ' try' : '')}>${can ? html`<button class="tick" role="checkbox" aria-checked="false" aria-label=${`${x.a > 0 ? 'Received' : 'Paid'}: ${x.n}, ${L.short(x.d)}`} title=${x.a > 0 ? 'Received' : 'Paid'} onClick=${() => tickFlow(x)}><i><${Icon} n="check" s="14"/></i></button>` : html`<span class="tick"></span>`}
     <button class="item" disabled=${x.kind !== 'flow' && x.kind !== 'try'} onClick=${open}><span>${x.n}<small>${L.say(x.d, { weekday: 'short', month: 'short', day: 'numeric' })}${note && ', ' + note}</small></span><span class="amounts"><b>${x.a > 0 ? '+' : '−'}${L.peso(Math.abs(x.a))}</b><small>${pesoLeft(x.left)}</small></span></button></div>`;
 }
@@ -102,7 +104,7 @@ function PlanView() {
     ${owing > 0 && html`<label class="check1"><input id="plan-owe" type="checkbox" checked=${!!v.owe} onChange=${(e) => savePlan({ owe: e.target.checked })}/><span>Count what your wife owes you, ${L.peso(owing)}</span></label>`}
     <form class="stack" id="plan-try" onSubmit=${tryIt}><div><${Name} i="idea">What if I buy…<//><small>It stays here so you can plan ahead, and never counts as a purchase. Untick one to leave it out.</small></div><input aria-label="What you might buy" placeholder="New headphones" autocomplete="off" value=${PM.tn} onInput=${(e) => pmSet({ tn: e.target.value })}/><div class="two"><input id="try-a" aria-label="How much" inputmode="decimal" placeholder="₱ 0" autocomplete="off" value=${PM.ta} onInput=${(e) => pmSet({ ta: e.target.value, bad: '' })}/><input id="try-d" aria-label="When" type="date" min=${t} value=${PM.td || t} onInput=${(e) => pmSet({ td: e.target.value })}/></div>${PM.bad && !PM.edit && !PM.tr && html`<p role="alert">${PM.bad}</p>`}<button class="line full">Add to plan</button>${mine.length > 0 && html`<div id="tries">${mine.map((x) => html`<${TryRow} key=${x.id} x=${x} to=${to}/>`)}</div>`}</form></section>
   <section><div class="two"><button class="line" onClick=${() => newFlow(true)}><${Icon} n="plus" s="18"/>Income</button><button class="line" onClick=${() => newFlow(false)}><${Icon} n="plus" s="18"/>Bill</button></div>
-    <div id="plan-lines">${any && html`<div class="between tight"><b>Now</b><b>${pesoLeft(m.start)}</b></div>`}${m.lines.map((x) => html`<${PlanLine} key=${x.key} x=${x}/>`)}${!m.lines.length && html`<p>Add your next income and the bills coming up. Your Atome bill fills in by itself.</p>`}</div>
+    <div id="plan-lines">${any && html`<div class="between tight"><b>Now</b><b>${pesoLeft(m.start)}</b></div>`}${m.lines.map((x) => html`<${PlanLine} key=${x.key} x=${x}/>`)}${!m.lines.length && html`<p>Add your next income and the bills coming up. Your Atome and SPayLater bills fill in by themselves.</p>`}</div>
     ${m.lines.length > 0 && html`<small>The smaller number is what's left after each one. Tick one when it comes in or gets paid. Everyday spending isn't guessed.</small>`}</section></div>`;
 }
 function FlowDialog() {

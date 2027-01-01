@@ -85,7 +85,7 @@
   }
   // Where a line typed in Catch it goes. Food and purchases need a clear sign, everything else is for the Bucket.
   // known: { food: names you logged before, spend: names you bought before }, in small letters.
-  const PAYWORD = /\b(atome|maribank|seabank|gcash|cash)\b/, NOTMONEY = /\b(?:chapters?|ch|pages?|pp?|room|rm|quiz|unit|week|day|module|lesson|exam|part|numbers?|no|bus|gate|level|floor|lab|lecture|version|act|activity|assignment|hw|homework|section|building|batch|year|grade|score|step|top|season|episode|ep|password|passcode|pin|code|locker|wifi|id|plate)\s*#?\s*\d/;
+  const PAYWORD = /\b(atome|spaylater|spay later|spay|maribank|seabank|gcash|cash)\b/, NOTMONEY = /\b(?:chapters?|ch|pages?|pp?|room|rm|quiz|unit|week|day|module|lesson|exam|part|numbers?|no|bus|gate|level|floor|lab|lecture|version|act|activity|assignment|hw|homework|section|building|batch|year|grade|score|step|top|season|episode|ep|password|passcode|pin|code|locker|wifi|id|plate)\s*#?\s*\d/;
   const ATE = /^(?:i |we |just )*(?:ate|had|eat|eating|drank|drink|drinking)\s+/, big = (t) => t ? t[0].toUpperCase() + t.slice(1) : t, num = (t) => Number(String(t).replace(/,(?=\d{3})/g, ''));
   function count(t) { // "2 eggs", "2x rice" and "rice x2"
     let m = t.match(/^(\d{1,2}(?:\.\d+)?)\s*[x×]?\s+(?=\p{L})/iu); if (m && +m[1] > 0) return { n: t.slice(m[0].length), q: +m[1] };
@@ -100,7 +100,7 @@
     const raw = String(text).replace(/\s+/g, ' ').trim(), pay = raw.toLowerCase().match(PAYWORD), t = raw.replace(new RegExp(`\\s*\\b(?:with |using |on |via |by |in )?(?:my )?${PAYWORD.source}`, 'i'), '');
     const M = '\\d[\\d,]*(?:\\.\\d{1,2})?', m = t.match(new RegExp(`(?:₱|php|p(?=\\d))\\s*(${M})`, 'i')) || t.match(new RegExp(`\\b(${M})\\s*(?:pesos?|php|₱)`, 'i')) || t.match(new RegExp(`\\b(${M})$`)) || t.match(new RegExp(`^(?:i )?(?:spent|paid)\\s+(${M})\\b`, 'i'));
     const n = (m ? t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length) : t).replace(/^(?:i |we |just )*(?:bought|spent|paid|got)\b\s*(?:for |on )?/i, '').replace(/\s+/g, ' ').trim().replace(/^(?:for|on)\s+/i, '').replace(/[\s,:-]+(?:for|at|is|was)?$/i, '');
-    return { n: big(n), a: m ? num(m[1]) : null, sure: !!m && /₱|php|pesos?|^p\d/i.test(m[0]), p: pay ? { atome: 'Atome', maribank: 'MariBank', seabank: 'MariBank', gcash: 'GCash', cash: 'Cash' }[pay[1]] : null };
+    return { n: big(n), a: m ? num(m[1]) : null, sure: !!m && /₱|php|pesos?|^p\d/i.test(m[0]), p: pay ? { atome: 'Atome', spaylater: 'SPayLater', 'spay later': 'SPayLater', spay: 'SPayLater', maribank: 'MariBank', seabank: 'MariBank', gcash: 'GCash', cash: 'Cash' }[pay[1]] : null };
   };
   function place(text, base, known = {}) {
     const s = String(text).toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim(), r = read(text, base), has = (l, n) => !!l && l.has(n.trim().toLowerCase());

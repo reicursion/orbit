@@ -2,7 +2,7 @@
 const splitCopy = (x) => ({ n: x.n || x.cat || '', d: x.d, a: x.a, their: x.split.their, how: x.split.how, items: (x.split.items || []).map((i) => ({ n: i.n || '', a: i.a ?? null, w: i.w })), disc: x.split.disc || 0, fee: x.split.fee || 0, back: x.back || null, t: x.t || 0 });
 function pushSplits() {
   if (Store.state !== 'ready') return; Pair.see(Store.data.prefs.get('pair')?.code || ''); if (Pair.state !== 'on') return; Store.need('spends');
-  Pair.push(new Map(rows('spends').filter((x) => x.split && x.split.how !== 'later').map((x) => [x.id, splitCopy(x)])), Store.whole('spends'), (id) => Store.exists('spends', id));
+  Pair.push(new Map(rows('spends').filter((x) => x.split && x.split.how !== 'later' && !x.sp?.gone).map((x) => [x.id, splitCopy(x)])), Store.whole('spends'), (id) => Store.exists('spends', id));
 }
 const PR = { typed: '', msg: '', busy: false, sure: false, open: null, all: false };
 const spaced = (c) => c.replace(/(.{4})(?=.)/g, '$1-');

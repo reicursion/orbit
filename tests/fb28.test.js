@@ -11,8 +11,8 @@ await p.evaluate(()=>{const t=Date.now();[['Milk tea',120,'Food'],['Grab',240,'T
 putDay(today(),{lift:true,meds:'Taken',vit:'Taken',adhd:[t]});putDay(L.addDays(today(),-1),{cardio:true,dance:true,ds:'Halo',meds:'Skipped'});putDay(L.addDays(today(),-2),{yoga:true});
 Store.put('tasks','t1',{n:'Essay outline',sub:'n-sub2',pr:3,st:'In progress',steps:[],t});Store.put('tasks','t2',{n:'Print slides',pr:1,st:'Not started',steps:[],t});Store.put('tasks','t3',{n:'Review notes',pr:2,st:'Finalizing',steps:[],t});
 ['buy shampoo','call mom tomorrow','keys are in the blue bag','idea: a podcast about study tips','the lecture was about memory'].forEach((n,i)=>Store.put('notes','n'+i,{n,t:t-i*1e3}))});
-await nav('Money');await p.waitForSelector('[aria-label=Category] .h-orange');A.equal(await p.locator('[aria-label=Category] .hue').count(),9);
-A.equal(await css('[aria-label=Category] [aria-label=Transport] svg','color'),await css('.item .h-blue svg','color'));await p.click('[aria-label=Category] [aria-label=Fun]');A.equal(await p.evaluate(()=>S.form.c),'Fun');await shot('money',p,1900);await fits('money');
+await nav('Money');const itemBlue=await css('.item .h-blue svg','color');await p.click('main [aria-label="Add purchase"]');await p.waitForSelector('[aria-label=Category] .h-orange');A.equal(await p.locator('[aria-label=Category] .hue').count(),9);
+A.equal(await css('[aria-label=Category] [aria-label=Transport] svg','color'),itemBlue);await p.click('[aria-label=Category] [aria-label=Fun]');A.equal(await p.evaluate(()=>S.edit.c),'Fun');await shot('money',p,1900);await fits('money');await p.click('dialog >> text=Cancel');
 await p.click('text="Week"');await p.waitForSelector('.bars .h-red');A.equal(await p.locator('.bars i.hue').count(),9);await shot('week',p,1300);
 // The switches
 await nav('Settings');A.equal(await p.locator("#colors input:checked").count(),8);await p.locator('#colors').scrollIntoViewIfNeeded();await shot('set',p,1900);await fits('settings');

@@ -101,7 +101,7 @@ Entries save by themselves as you go. Most changes and deletes show an <kbd>Undo
 | --- | --- |
 | The row of icons | Your tabs: Today, Study, Calendar, Money, Health, Look back, Bucket, Profile, Settings |
 | The **Catch it** box | Type anything in one line and Orbit files it for you |
-| The bell | **Urgent**: deadlines, refills, the Atome bill, the next 24 hours and today's to-dos |
+| The bell | **Urgent**: deadlines, refills, the Atome and SPayLater bills, the next 24 hours and today's to-dos |
 | The magnifying glass | Searches everything you've logged. On a computer, press <kbd>Ctrl+K</kbd> or <kbd>Cmd+K</kbd> |
 | The gear on a tab | The settings only that tab uses. On most tabs you can also hide or reorder its cards there |
 
@@ -142,7 +142,7 @@ Your daily check-in. Fill in what fits and skip the rest.
 
 What's happening now is at the top. The rest is under three headings: **Body**, **Mind** and **Day**. Behind the gear you can change the order of the headings and cards. Tap a card's name there to put it under another heading, or at the top. A green checkmark beside the title means everything you log each day is filled in.
 
-- **Daily briefing:** what's next, what's due, Comet cards ready to review, how you slept, and [important dates](#important-dates) a week before.
+- **Daily briefing:** what's next, what's due, Comet cards ready to review, today's part of your [Comet study plan](#comet-study-plan), how you slept, and [important dates](#important-dates) a week before.
 - **When to leave:** the time to go, for your next event with a place. See [When to leave](#when-to-leave).
 - **Countdown:** days left until something you added in [Study](#countdown). It shows only when you have one.
 - **A pinned checklist**, if you put [one](#checklists) here.
@@ -211,6 +211,17 @@ Comet is a separate flashcard app that uses the same account. If you have decks 
 You don't need to press <kbd>Start</kbd> in Orbit. Comet times you while you study and saves it under that subject, in Sessions and Stats. If Orbit's timer is already running, only Orbit counts, so no time is counted twice.
 
 Orbit only reads your decks. Changing cards happens in Comet.
+
+### Comet study plan
+
+If Comet has a study plan for your exams, Orbit shows it too:
+
+- **Your day** on Today shows today's part.
+- The Study tab shows the next 7 days under the Comet decks.
+
+Tap a line to open it in Comet. Orbit only reads the plan, and Comet updates it when you open Comet. Days that have passed are left out.
+
+To hide it, turn off **Comet study plan in Your day** behind Today's gear, or **Comet study plan** under **What you use** in Settings.
 
 ### Countdown
 
@@ -282,26 +293,54 @@ The iPhone app can [remind you](#turn-on-reminders) at both times.
 
 ## Money <img src="docs/readme/icon-money.svg" width="26" alt="">
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/money-dark.webp"><img src="docs/readme/money-light.webp" width="620" alt="A month of spending and the purchase form, with made-up amounts"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/money-dark.webp"><img src="docs/readme/money-light.webp" width="620" alt="A month of spending and the bills still to pay, with made-up amounts"></picture></p>
 
-Five views at the top: **Day**, **Week**, **Month**, **Atome** and **Plan**. Amounts are in Philippine pesos.
+Five views at the top: **Day**, **Week**, **Month**, **Bills** and **Plan**. Amounts are in Philippine pesos.
 
 ### Log a purchase
 
-1. Open Money, or press <kbd>+</kbd> on Today's spending card.
-2. Type what you bought and the amount.
-3. Pick a category, how you paid (Atome, MariBank, GCash or Cash), and <kbd>Planned</kbd> or <kbd>Impulse</kbd>.
-4. Press <kbd>Add</kbd>.
+1. On Day, type it in one line, like `desk fan 750 spay`, and press <kbd>+</kbd>. Or press <kbd>+</kbd> on Today's spending card.
+2. Check what Orbit filled in: the category, how you paid (Atome, SPayLater, MariBank, GCash or Cash), and <kbd>Planned</kbd> or <kbd>Impulse</kbd>.
+3. Press <kbd>Add</kbd>.
 
-**Week** and **Month** show what the money went to and how you paid. Don't use one of the five views? Hide it behind Money's gear.
+Nothing is saved until you press <kbd>Add</kbd>. The category and how you paid come from the last time you bought the same thing.
 
-### Atome
+**Week** and **Month** show what the money went to. Month also shows how you paid, and puts each category beside the month before. While a month is still running, it's compared with the same days of the one before. Don't use one of the five views? Hide it behind Money's gear.
 
-Purchases paid with Atome are grouped into bills by themselves. A bill runs from the 19th to the 18th and is due on the 1st. Tap <kbd>Mark paid</kbd> when it's done.
+### Bills
+
+What you still have to pay on SPayLater and Atome, with the next one at the top and a total for each month. Tap <kbd>Mark paid</kbd> when a bill is done. From five days before it's due, a bill also shows under the bell, in **Your day** and in the weekly reset.
+
+| | The bill runs | Due |
+| --- | --- | --- |
+| **SPayLater** | the 25th to the 24th | the 5th |
+| **Atome** | the 19th to the 18th | the 1st |
+
+### SPayLater
+
+When you pick SPayLater for a purchase, choose <kbd>1 month</kbd> or <kbd>3 months</kbd>. Orbit shows each payment and its date before you save. If there's a fee, type it in.
+
+The whole price counts as spending on the day you bought it. The payments only show in Bills and Plan, so nothing is counted twice.
+
+Tap a purchase on a bill to see what's paid and what's left. There you can:
+
+- move the first payment to the next bill, for an order that SPayLater counts later
+- press <kbd>Paid all of it early</kbd>
+- press <kbd>Returned it</kbd>, which takes it off your bills and your spending
+
+**Check a bill.** Under **Your SPayLater app says**, type the amount from the app. Orbit goes by that amount and tells you if something is missing from the list.
+
+**Type in what you already had.** Press <kbd>Add what is missing</kbd> on a bill:
+
+1. Type the item and its amount on that bill.
+2. Pick which payment it is: <kbd>1 of 3</kbd>, <kbd>2 of 3</kbd>, <kbd>3 of 3</kbd> or <kbd>1 month</kbd>.
+3. Press <kbd>Add</kbd>. Orbit fills in the payments that follow.
+
+It saves as you go, so you can stop and carry on later. These items don't count as new spending.
 
 ### Split a purchase
 
-1. While adding a purchase, tap <kbd>Split with my wife</kbd>.
+1. While adding a purchase, tap the heart beside <kbd>Impulse</kbd>.
 2. Choose how:
    - **50/50:** half each.
    - **By item:** list the items and mark each one Mine, Theirs or Shared. Discounts and delivery fees are split in half.
@@ -328,7 +367,7 @@ Purchases marked <kbd>Split later</kbd> appear once you've split them. What's sh
 See how much you'll have left on a future date.
 
 1. Type what you have now.
-2. Add your next income and bills. They can repeat.
+2. Add your next income and bills. They can repeat. Your Atome and SPayLater bills are already there.
 3. Pick the date to look ahead to.
 4. Under **What if I buy…**, try out a purchase. It never counts as real until you press <kbd>Bought it</kbd>.
 
@@ -671,7 +710,8 @@ Good places to start in `web/public/`:
 - `study.js`, `tasks.js`, `school.js`: the Study tab
 - `calendar.js`, `link.js`: the calendar and syncing with Google and Notion
 - `food.js`, `health-tab.js`, `period.js`, `mind.js`: the Health tab
-- `countdown.js`, `park.js`, `decks.js`: the countdown, Park it in the timer, and Comet decks
+- `plan-money.js`, `later.js`, `split.js`: Money's Plan, SPayLater and the Bills view, and split purchases
+- `countdown.js`, `park.js`, `decks.js`: the countdown, Park it in the timer, and Comet's decks and study plan
 - `lists.js`, `dates.js`: checklists and important dates
 - `recap.js`: the monthly recap
 - `calm.js`: the overwhelmed screen and Pick one for me

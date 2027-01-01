@@ -3,7 +3,7 @@
 - **Project**: `reicursion/orbit`
 - **Purpose**: Personal all-in-one life management app (web, iOS, and edge components)
 - **Tech Stack**: `web/` (zero-build Preact + vanilla JS + Firebase Hosting/Auth/Firestore + optional lazy-loaded Firebase AI Logic), `ios/` (Swift), `edge/` (Edge new-tab extension), `tests/`, GitHub Actions workflows
-- **Current Milestone**: an Update bar, the version number in Settings, and a key check before publishing, on `app-64`.
+- **Current Milestone**: SPayLater and the Bills view in Money, and Comet's study plan, on `app-65`. SPayLater's dates and payments are in `later.js` (`tests/later.test.js`); items typed in from a bill live in the `later` collection and never count as spending; marks for its bills use keys that start with `sp-` in `bills`.
 
 ## Commands
 - **Quick checks (no browser)**: `bash tests/quick.sh` (syntax check, duplicate identifier check, `sw.js` ↔ `index.html` ↔ disk manifest check, and unit tests)

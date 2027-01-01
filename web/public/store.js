@@ -1,7 +1,7 @@
 // Sign-in, saving and syncing with Firebase. The screens only use what is on Store.
 // Each person's data sits under users/<their id>, and firestore.rules lets nobody else in.
 (function () {
-  const COLS = { days: 'd', spends: 't', foods: 't', notes: 't', bills: 't', meds: 't', sessions: 't', plans: 't', studies: 't', subjects: 't', tasks: 't', flows: 't', answers: 't', events: 't', meals: 't', tries: 't', prefs: 't' }; // collection: its sort field
+  const COLS = { days: 'd', spends: 't', foods: 't', notes: 't', bills: 't', meds: 't', sessions: 't', plans: 't', studies: 't', subjects: 't', tasks: 't', flows: 't', answers: 't', events: 't', meals: 't', tries: 't', later: 't', prefs: 't' }; // collection: its sort field
   const PAGE = 500; // newest items kept live; older ones are fetched only when you look back that far
   let auth, db, base, cfg = null, changed = () => {}, stops = [], kept = false;
   const live = {}, older = {}, asked = {}, failed = [];
