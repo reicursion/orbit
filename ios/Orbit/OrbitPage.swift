@@ -37,7 +37,7 @@ final class OrbitPage: NSObject, ObservableObject {
         web.scrollView.backgroundColor = .systemBackground
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
-        web.isInspectable = true
+        if #available(iOS 16.4, *) { web.isInspectable = true }
         NotificationCenter.default.addObserver(forName: Waiting.added, object: nil, queue: .main) { [weak self] _ in Task { @MainActor [weak self] in self?.poke() } }
         open()
     }

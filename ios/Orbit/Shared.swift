@@ -280,14 +280,17 @@ struct TenDone: LiveActivityIntent {
 }
 
 // What the Dynamic Island and the Lock Screen can show: the study timer, the 10-minute timer and what is next.
+@available(iOS 16.2, *)
 struct StudyAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable { var study: Snapshot.Study }
 }
 
+@available(iOS 16.2, *)
 struct TenAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable { var ten: Snapshot.Ten }
 }
 
+@available(iOS 16.2, *)
 struct NextAttributes: ActivityAttributes {
     struct ContentState: Codable, Hashable {
         var event: Snapshot.Event
@@ -295,8 +298,12 @@ struct NextAttributes: ActivityAttributes {
     }
 }
 
+/// Live Activities need iOS 16.2. Older ones skip all of this.
 enum Live {
-    static func show(_ x: Snapshot?) async {
+    static func show(_ x: Snapshot?) async { if #available(iOS 16.2, *) { await put(x) } }
+
+    @available(iOS 16.2, *)
+    private static func put(_ x: Snapshot?) async {
         await keep(StudyAttributes(), (x?.study).map { .init(study: $0) }, stale: Date(ms: (x?.study?.since ?? 0) + 288e5))
         let ten = x?.ten.flatMap { $0.end > Shared.now ? $0 : nil }
         await keep(TenAttributes(), ten.map { .init(ten: $0) }, stale: Date(ms: ten?.end ?? 0))
@@ -305,7 +312,10 @@ enum Live {
 
     /// The next event with a place, from an hour before until 15 minutes in. iOS only lets it start while Orbit is open,
     /// or from the Show next class action, which looks further ahead. Swiped away, it stays away.
-    static func next(_ x: Snapshot?, ahead: Double = 36e5, again: Bool = false) async {
+    static func next(_ x: Snapshot?, ahead: Double = 36e5, again: Bool = false) async { if #available(iOS 16.2, *) { await event(x, ahead: ahead, again: again) } }
+
+    @available(iOS 16.2, *)
+    private static func event(_ x: Snapshot?, ahead: Double, again: Bool) async {
         let now = Shared.now, kept = "next-shown"
         let open = (x?.events ?? []).filter { $0.loc != nil && $0.s + 9e5 > now }
         let mine = Activity<NextAttributes>.activities.first { $0.activityState == .active || $0.activityState == .stale }?.content.state.event
@@ -323,6 +333,7 @@ enum Live {
     }
 
     /// One of each kind at most. Says whether it shows now.
+    @available(iOS 16.2, *)
     @discardableResult
     private static func keep<A: ActivityAttributes>(_ attributes: A, _ state: A.ContentState?, stale: Date, start: Bool = true) async -> Bool {
         let all = Activity<A>.activities

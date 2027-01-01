@@ -12,6 +12,7 @@
     if (Look.theme === 'auto') delete root.dataset.theme; else root.dataset.theme = Look.theme;
     root.style.zoom = Look.size / 100;
     document.querySelector('meta[name=theme-color]').content = dark ? '#191919' : '#ffffff';
+    window.Old?.paint(dark); // older iOS, see old.js
   }
   const Look = window.Look = {
     theme: ['light', 'dark'].includes(look.theme) ? look.theme : 'auto',

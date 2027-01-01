@@ -1,5 +1,8 @@
 import AppIntents
 
+// Shortcuts actions need iOS 16. On an older iPhone they just aren't there.
+
+@available(iOS 16.0, *)
 struct LogMeds: AppIntent {
     static var title: LocalizedStringResource = "Log daily meds"
     static var description = IntentDescription("Marks today's daily meds as taken.")
@@ -7,6 +10,7 @@ struct LogMeds: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("meds"); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct LogVitamins: AppIntent {
     static var title: LocalizedStringResource = "Log vitamins"
     static var description = IntentDescription("Marks today's vitamins as taken.")
@@ -14,6 +18,7 @@ struct LogVitamins: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("vit"); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct LogADHDMeds: AppIntent {
     static var title: LocalizedStringResource = "Log ADHD meds"
     static var description = IntentDescription("Adds one dose at the time it is now.")
@@ -21,6 +26,7 @@ struct LogADHDMeds: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("adhd"); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct StudyTimer: AppIntent {
     static var title: LocalizedStringResource = "Start or pause study timer"
     static var description = IntentDescription("Starts the timer, or pauses it if it's running. Without a subject it uses the last one you studied.")
@@ -29,6 +35,7 @@ struct StudyTimer: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("studyToggle", ["subject": subject ?? ""]); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct FinishStudy: AppIntent {
     static var title: LocalizedStringResource = "Finish study timer"
     static var description = IntentDescription("Stops the timer and saves the time.")
@@ -37,12 +44,14 @@ struct FinishStudy: AppIntent {
 }
 
 // Two for an automation in Shortcuts: when a distracting app opens, if Studying now, then Stay on task.
+@available(iOS 16.0, *)
 struct StudyingNow: AppIntent {
     static var title: LocalizedStringResource = "Studying now"
     static var description = IntentDescription("Says if the study timer is running. It says no on a break, and for 5 minutes after Let me in.")
     func perform() async throws -> some IntentResult & ReturnsValue<Bool> { .result(value: Stay.needed != nil) }
 }
 
+@available(iOS 16.0, *)
 struct StayOnTask: AppIntent {
     static var title: LocalizedStringResource = "Stay on task"
     static var description = IntentDescription("Opens Orbit with your subject and timer. For an automation that runs when you open an app that distracts you.")
@@ -57,6 +66,7 @@ struct ShowNextClass: LiveActivityIntent {
     func perform() async throws -> some IntentResult { await Live.next(Snapshot.read()?.seen(at: Date()), ahead: 108e5, again: true); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct AddPurchase: AppIntent {
     static var title: LocalizedStringResource = "Add a purchase"
     static var description = IntentDescription("Opens the purchase form, already filled with what you give it. You still press Add.")
@@ -69,6 +79,7 @@ struct AddPurchase: AppIntent {
     }
 }
 
+@available(iOS 16.0, *)
 struct OpenCheckIn: AppIntent {
     static var title: LocalizedStringResource = "Open check-in"
     static var description = IntentDescription("Opens today's check-in.")
@@ -76,6 +87,7 @@ struct OpenCheckIn: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("check"); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct CatchThought: AppIntent {
     static var title: LocalizedStringResource = "Catch a thought"
     static var description = IntentDescription("Saves it to your Bucket. Without text, Orbit opens with the box ready.")
@@ -84,6 +96,7 @@ struct CatchThought: AppIntent {
     func perform() async throws -> some IntentResult { Waiting.add("catch", ["text": text ?? ""]); return .result() }
 }
 
+@available(iOS 16.0, *)
 struct OrbitShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: LogMeds(), phrases: ["Log my meds in \(.applicationName)"], shortTitle: "Log daily meds", systemImageName: "pills")
