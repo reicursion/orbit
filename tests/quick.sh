@@ -2,6 +2,9 @@
 # The checks that need no browser: every file parses, no two files use the same name, and the arithmetic holds.
 set -euo pipefail
 cd "$(dirname "$0")"
+# A key or a real script address must never be published. The made-up ones in the tests are short.
+KEYS="$(cd .. && git grep -lIE 'AIza[0-9A-Za-z_-]{35}|AQ\.[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY|macros/s/[0-9A-Za-z_-]{30,}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|(ntn|secret)_[0-9A-Za-z]{30,}|sk-ant-[0-9A-Za-z_-]{20,}' || [ $? -eq 1 ])"
+[ -z "$KEYS" ] || { echo "A key or a script address is in: $KEYS"; exit 1; }
 for f in ../web/public/*.js; do node --check "$f"; done
 TWICE="$(cd ../web/public && grep -ohE "^(const|let|function|async function) +[A-Za-z0-9_]+" *.js | awk '{print $NF}' | sort | uniq -d)"
 [ -z "$TWICE" ] || { echo "Used twice: $TWICE"; exit 1; }

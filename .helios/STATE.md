@@ -3,7 +3,7 @@
 - **Project**: `reicursion/orbit`
 - **Purpose**: Personal all-in-one life management app (web, iOS, and edge components)
 - **Tech Stack**: `web/` (zero-build Preact + vanilla JS + Firebase Hosting/Auth/Firestore + optional lazy-loaded Firebase AI Logic), `ios/` (Swift), `edge/` (Edge new-tab extension), `tests/`, GitHub Actions workflows
-- **Current Milestone**: Markdown that formats as you type, tick boxes in saved notes, and a steadier spending comparison, on `app-63`.
+- **Current Milestone**: an Update bar, the version number in Settings, and a key check before publishing, on `app-64`.
 
 ## Commands
 - **Quick checks (no browser)**: `bash tests/quick.sh` (syntax check, duplicate identifier check, `sw.js` ↔ `index.html` ↔ disk manifest check, and unit tests)

@@ -46,5 +46,6 @@ function Settings() {
       <${SetGo} i="sync" t="Synced data" say="What came in" on=${() => set({ synced: 'Apple Health', smore: 14 })}/></div>
     <div class="stack" id="set-save"><b>Backup</b><${BackupSetting}/><${SaveCopy}/></div>
     <div class="stack"><b>Exports</b><${Exports}/></div>
-    <div class="between"><small>Signed in as ${Store.email}</small><button class="line" onClick=${leave}>Sign out</button></div></section></div>`;
+    <div class="between"><small>Signed in as ${Store.email}</small><button class="line" onClick=${leave}>Sign out</button></div>
+    <${VersionLine}/></section></div>`;
 }

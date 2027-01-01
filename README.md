@@ -206,7 +206,7 @@ Four views at the top: **Timer**, **Tasks**, **Grades** and **Stats**.
 Comet is a separate flashcard app that uses the same account. If you have decks there, the ones for the subject you picked show under the timer.
 
 1. Pick a subject on the Timer view. Each deck shows how many cards it has, how many are ready to review and how many are new.
-2. Tap a deck to open it in Comet, and start the round there. The first time on a device, Comet asks you to sign in.
+2. Tap a deck and its round starts in Comet. The first time on a device, Comet asks you to sign in.
 
 You don't need to press <kbd>Start</kbd> in Orbit. Comet times you while you study and saves it under that subject, in Sessions and Stats. If Orbit's timer is already running, only Orbit counts, so no time is counted twice.
 
@@ -478,6 +478,7 @@ The row at the top jumps to a part: <kbd>Look</kbd>, <kbd>Day</kbd>, <kbd>Featur
 - Colors for each part of the app, and for the icons.
 - <kbd>Change birth details</kbd>, for your [Profile](#profile-).
 - Connections, backup and exports.
+- **Version:** the number of the Orbit on this device, at the bottom. Press <kbd>Check for updates</kbd> to look for a newer one.
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/readme/line-dark.svg"><img src="docs/readme/line-light.svg" width="560" alt=""></picture></p>
 
@@ -616,7 +617,7 @@ Keep the folder where it is, because Edge reads it from there.
 
 ## Backups and exports <img src="docs/readme/icon-save.svg" width="26" alt="">
 
-**Backups.** After the Google setup, Orbit saves a copy to **Orbit backups** in your Google Drive once a day, when you open it. It keeps the last 14 days and one copy from each month.
+**Backups.** After the Google setup, Orbit saves a copy to your backup folder in Google Drive once a day, when you open it. It keeps the last 14 days and one copy from each month.
 
 To go back to an older copy:
 
@@ -686,10 +687,13 @@ Good places to start in `web/public/`:
 ## How updates go live <img src="docs/readme/icon-update.svg" width="26" alt="">
 
 1. Change something in `web/`.
-2. In `web/public/sw.js`, raise the number in the name, for example `app-38` to `app-39`. Without a new number, devices keep the old version.
+2. In `web/public/sw.js`, raise the number in the name, for example `app-64` to `app-65`. Without a new number, devices keep the old version.
 3. Run the quick checks with Node.js 22: `bash tests/quick.sh`.
 4. Merge the change into `main`.
 5. GitHub runs the checks and puts the new version online. You can follow it in the **Actions** tab.
+6. Orbit switches to it by itself when you aren't using it. If you're in the middle of something, a bar on top says a newer Orbit is ready. Press <kbd>Update</kbd> when it suits you. The bar waits while you have something unsaved, and a running timer carries on.
+
+The quick checks also stop the update if a key or a script address is in the code. Gemini needs no key here: Orbit reaches it through Firebase.
 
 Changes outside `web/`, like this file, don't trigger an update.
 

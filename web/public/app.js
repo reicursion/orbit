@@ -688,7 +688,7 @@ function App() {
   const wait = { opening: Store.slow ? "Your data is taking a while to load. Still trying." : 'Opening your data…', offline: "Can't reach the app's setup. Check your internet, then open it again.", lost: `The connection to your data ended. Close the app and open it again.${Store.lostReason ? ` (${Store.lostReason})` : ''}` }[st];
   if (S.locked && st !== 'signedout') return html`<${Lock}/>`;
   if (st === 'signedout') return html`<main id="main"><${Login}/></main>`;
-  return html`<main id="main" data-tab=${S.tab}>${wait ? html`<div class="wait" role="status">${wait}</div>` : html`<${View}/>`}</main>
+  return html`<${Newer}/><main id="main" data-tab=${S.tab}>${wait ? html`<div class="wait" role="status">${wait}</div>` : html`<${View}/>`}</main>
   ${!wait && html`<footer>${!Store.error && !navigator.onLine && html`<div class="warn"><span>${Store.kept() ? 'Offline. New entries stay on this device and sync later.' : 'Offline. Keep this page open until you are back online.'}</span></div>`}${Store.error && html`<div class="warn" role="alert"><span>${Store.error === 'full' ? "Today's free limit is used up, so this isn't synced yet. Try again tomorrow." : 'Not saved yet. Keep this page open.'}</span><button onClick=${Store.retry}>Try again</button></div>`}
     ${(tenNow() || running()?.on || (onBreak() && BR.say)) && html`<div class="timers"><${StudyBar}/><${BreakBar}/>${tenNow() && html`<${Timer} key=${tenNow().end} t=${tenNow()}/>`}</div>`}
     <${CatchBar} due=${due}/>
@@ -725,16 +725,42 @@ const settle = setInterval(() => { if (Store.state === 'opening') return; clearI
 // Orbit opens from the copy on this device. When a newer one has been saved, it is shown at a quiet moment: before you touch anything, or once you look away. Never while something is open, typed, unsent or being timed.
 const NEWER = { reg: null, used: false, typed: false, asked: false, late: false, had: !!navigator.serviceWorker?.controller };
 const quiet = () => !NEWER.typed && !Store.busy() && !S.note && !running() && !tenNow() && !document.querySelector('dialog[open]');
+// A bar on top says so when it can't switch by itself. It waits while a reload would lose something: an open window, a form or a note you haven't saved, or an answer on its way.
+const TYPED = new Set(), isText = (el) => !!el?.matches?.('textarea, input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color])');
+const midway = () => !!(S.note.trim() || S.form.n || S.fe.n || AI.busy || AI.mindBusy || (Store.busy() && !Store.kept()) || document.querySelector('dialog[open]')) || [...TYPED].some((el) => el.isConnected && el.value && (el.form || el === document.activeElement));
+const ready = () => NEWER.late || (NEWER.had && !!NEWER.reg?.waiting);
+function updateNow() { if (NEWER.late || !NEWER.reg?.waiting) return location.reload(); NEWER.asked = NEWER.now = true; NEWER.reg.waiting.postMessage('go'); }
+const Newer = () => ready() && !midway() && html`<div class="newbar" role="status"><span>A newer Orbit is ready.</span><button class="line" onClick=${updateNow}>Update</button></div>`;
+// The number of the copy this page opened from. Without a saved copy the page came straight from the website, so its number is the one there.
+const netVersion = () => fetch('/sw.js', { cache: 'no-store' }).then((r) => r.text()).then((t) => t.match(/app-(\d+)/)?.[1] || '');
+(async () => {
+  const sw = navigator.serviceWorker?.controller;
+  NEWER.v = await (sw ? new Promise((ok) => { const c = new MessageChannel(); c.port1.onmessage = (e) => ok(String(e.data).replace('app-', '')); sw.postMessage('version', [c.port2]); }) : netVersion()).catch(() => ''); draw();
+})();
+async function checkNewer() {
+  NEWER.say = 'Checking…'; draw();
+  try {
+    if (NEWER.reg) { await NEWER.reg.update(); NEWER.say = NEWER.reg.installing ? 'Getting the newer version…' : 'This is the newest version.'; }
+    else { const v = await netVersion(); if (v && NEWER.v && v !== NEWER.v) NEWER.late = true; NEWER.say = 'This is the newest version.'; }
+  } catch { NEWER.say = "Couldn't check. Try again when you're online."; }
+  draw();
+}
+const VersionLine = () => html`<div class="between" id="version"><span>${NEWER.v ? `Version ${NEWER.v}` : 'Version'}<small class="under" role="status">${ready() ? (midway() ? 'A newer one is ready. Save or clear what you started typing first.' : 'A newer one is ready.') : NEWER.say || ''}</small></span>${ready() ? html`<button class="line" disabled=${midway()} onClick=${updateNow}>Update</button>` : html`<button class="line" onClick=${checkNewer}>Check for updates</button>`}</div>`;
 function showNewer() {
+  draw();
   if ((NEWER.used && !document.hidden) || !quiet()) return;
   if (NEWER.late) return location.reload();
   if (NEWER.reg?.waiting) { NEWER.asked = true; NEWER.reg.waiting.postMessage('go'); }
 }
 function newer(reg) {
   NEWER.reg = reg; showNewer();
-  reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') showNewer(); }); });
+  reg.addEventListener('updatefound', () => { const w = reg.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') showNewer(); else if (w.state === 'redundant' && !ready()) { NEWER.say = ''; draw(); } }); });
 }
 ['pointerdown', 'keydown'].forEach((k) => addEventListener(k, () => { NEWER.used = true; }, true));
-addEventListener('input', () => { NEWER.typed = true; }, true);
-addEventListener('visibilitychange', () => { if (document.hidden) showNewer(); });
-navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!NEWER.had) { NEWER.had = true; return; } NEWER.late = true; if (NEWER.asked && quiet()) location.reload(); else showNewer(); });
+addEventListener('input', (e) => { NEWER.typed = true; if (isText(e.target)) { TYPED.forEach((el) => { if (!el.isConnected) TYPED.delete(el); }); TYPED.add(e.target); if (ready()) setTimeout(draw); } }, true);
+addEventListener('submit', (e) => { TYPED.forEach((el) => { if (el.form === e.target) TYPED.delete(el); }); }, true);
+// The bar comes a moment after you leave a box, so a button you are about to tap doesn't move.
+['focusout', 'close'].forEach((k) => addEventListener(k, () => { if (ready()) setTimeout(draw, 400); }, true));
+const lookNewer = () => NEWER.reg?.update().catch(() => {});
+addEventListener('visibilitychange', () => { if (document.hidden) showNewer(); else lookNewer(); }); setInterval(lookNewer, 36e5);
+navigator.serviceWorker?.addEventListener('controllerchange', () => { if (!NEWER.had) { NEWER.had = true; return; } NEWER.late = true; if (NEWER.now || (NEWER.asked && quiet())) location.reload(); else showNewer(); });
